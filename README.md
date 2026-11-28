@@ -66,7 +66,7 @@ for use outside the book.
 
 ## CIZ examples
 
-The original CIZ examples remain in `size.qmd`, `momentum-ciz.qmd`,
+The original CIZ examples remain in `size-ciz.qmd`, `momentum-ciz.qmd`,
 `fama-macbeth.qmd`, and `illiquidity.qmd` outside the active book
 configuration. They use AnomalyLab as an optional numerical reference.
 The original comparisons used [commit ab045b8](https://github.com/FinPhD/AnomalyLab/commit/ab045b8e1aa4de8d4c2c854538013f00f420f2de).

@@ -1,263 +1,324 @@
 ---
 jupyter: python3
+aliases:
+  - size-replication.html
 ---
 
-# Size portfolios {#sec-size}
+# The Size Effect {#sec-size-replication}
 
-This pilot forms monthly size quintiles and measures their next-month returns.
-It uses CRSP CIZ, a short historical subset (2000–2002 holding months), and breakpoints
-computed from all eligible observations rather than NYSE-only breakpoints.
-Its purpose is to compare the Polars sort with AnomalyLab on identical inputs,
-not to match the textbook's tables.
+{{< include _draft-warning.qmd >}}
 
-## Read the stock-month panel
+[]{#sec-size}
 
-Use ordinary US-incorporated common shares of corporations on the NYSE,
-AMEX, and Nasdaq at **formation**. Use positive market capitalization for
-both the sort and the portfolio weights. Don't require a stock to meet the same
-screen in the holding month: keep its reported CIZ return if present, including
-a return for a delisting month when available.
+I follow Chapter 9 of @bali2016.
+I compare monthly and June-based size, then examine how each relates to subsequent stock returns.
+Formation months run from June 1963 through November 2012.
 
-```{python}
-import polars as pl
-from eap_pl import load_parquet
+## Calculating Market Capitalization {#reconstruct-the-published-sample}
 
-first = pl.date(2000, 1, 1)
-last = pl.date(2002, 12, 1)
-monthly = (
-    load_parquet("msf_v2", "crsp")
-    .with_columns(month=pl.col("mthcaldt").dt.month_start())
-    .filter(pl.col("month").is_between(first.dt.offset_by("-1mo"), last))
-)
-stock_months = monthly.select("permno", "month")
-assert stock_months.collect().is_duplicated().sum() == 0, "Duplicate stock-months"
+The book was published in 2016, well before CRSP's CIZ format.
+This replication uses the legacy (SIZ) monthly stock and names files, not the CIZ files used in the earlier chapters.
+I use a newer legacy snapshot than the authors, with the same sample dates.
+See @tbl-data-vintages for the embedded update dates.
 
-formation = (
-    monthly.filter(
-        pl.col("securitytype") == "EQTY",
-        pl.col("securitysubtype") == "COM",
-        pl.col("sharetype") == "NS",
-        pl.col("usincflg") == "Y",
-        pl.col("issuertype").is_in(["ACOR", "CORP"]),
-        pl.col("primaryexch").is_in(["A", "N", "Q"]),
-        pl.col("tradingstatusflg") == "A",
-        pl.col("conditionaltype") == "RW",
-        pl.col("mthcap") > 0,
-    )
-    .select(
-        "permno",
-        pl.col("month").dt.offset_by("1mo").alias("month"),
-        pl.col("mthcap").alias("size"),
-    )
-    .filter(pl.col("month").is_between(first, last))
-)
-returns = monthly.select("permno", "month", pl.col("mthret").alias("ret"))
-panel = formation.join(returns, on=["permno", "month"], how="left").collect()
-complete = panel.filter(pl.col("ret").is_finite())
-print(f"{panel.height:,} formation observations; {complete.height:,} with a usable return.")
-```
+Use the share code in force at the end of each month.
+Keep share codes 10 and 11, without adding an exchange screen.
+The book's measure uses the absolute alternate price and shares outstanding.
+CRSP records shares in thousands; dividing their product by 1,000 gives market capitalization in millions of dollars.
+Treat zeros as missing.
 
-The join advances the calendar by exactly one month. It does not jump a gap
-to the next available observed return. For this parity check, we follow
-AnomalyLab by dropping missing holding-period returns **before** computing
-breakpoints. That can change the portfolios using information that wasn't
-known at formation. A backtest should instead freeze the breakpoints and
-assignments at formation, then handle missing returns separately.
-
-## Sort within each month
-
-Use linear quantiles and right-closed bins, like the reference's
-`pandas.qcut` quintiles. Values equal to a breakpoint stay in the lower bin.
-Stop rather than silently breaking ties if quantile edges coincide.
-
-```{python}
-probs = [0, .2, .4, .6, .8, 1]
-edges = [f"q{i}" for i in range(len(probs))]
-cutoffs = complete.group_by("month").agg(
-    pl.col("size").quantile(q, interpolation="linear").alias(edge)
-    for q, edge in zip(probs, edges)
-)
-assert cutoffs.height > 0, "No complete stock-months"
-assert not cutoffs.select(
-    pl.any_horizontal(pl.col(a) >= pl.col(b) for a, b in zip(edges, edges[1:])).any()
-).item(), "Non-unique quantile edges"
-
-members = (
-    complete.join(cutoffs, on="month")
-    .with_columns(
-        quintile=1 + pl.sum_horizontal(
-            (pl.col("size") > pl.col(edge)).cast(pl.Int32) for edge in edges[1:-1]
-        )
-    )
-    .select("permno", "month", "size", "ret", "quintile")
-)
-```
-
-## Compare returns
-
-Compute one equal-weighted and one value-weighted return per month and quintile.
-Then take the arithmetic mean over months. The spread is large minus small.
-Returns in the table are percentages per month; the calculations use decimals.
-
-```{python}
-monthly_returns = members.group_by("month", "quintile").agg(
-    equal_weighted=pl.col("ret").mean(),
-    value_weighted=(pl.col("ret") * pl.col("size")).sum() / pl.col("size").sum(),
-).sort("month", "quintile")
-assert monthly_returns.group_by("month").len()["len"].eq(5).all()
-
-small = monthly_returns.filter(pl.col("quintile") == 1)
-large = monthly_returns.filter(pl.col("quintile") == 5)
-spread = large.join(small, on="month", suffix="_small").select(
-    "month",
-    pl.lit(6, dtype=pl.Int32).alias("quintile"),
-    (pl.col("equal_weighted") - pl.col("equal_weighted_small")).alias("equal_weighted"),
-    (pl.col("value_weighted") - pl.col("value_weighted_small")).alias("value_weighted"),
-)
-all_returns = pl.concat([monthly_returns, spread])
-summary = all_returns.group_by("quintile").agg(
-    pl.len().alias("months"),
-    (100 * pl.col("equal_weighted").mean()).round(3).alias("equal_weighted_pct"),
-    (100 * pl.col("value_weighted").mean()).round(3).alias("value_weighted_pct"),
-).sort("quintile").with_columns(
-    portfolio=pl.when(pl.col("quintile") == 6).then(pl.lit("Large − small"))
-    .otherwise(pl.col("quintile").cast(pl.String))
-).drop("quintile").select("portfolio", "months", "equal_weighted_pct", "value_weighted_pct")
-summary
-```
-
-## Risk-adjusted returns
-
-A portfolio's average return includes compensation for exposures to common
-risk factors. We estimate Fama–French three-factor alphas by regressing
-each portfolio's **excess** return on the market excess return, SMB, and HML.
-Subtract the risk-free rate from each quintile's return. For the long–short
-spread the two risk-free rates cancel.
-
-```{python}
-factors = (
-    load_parquet("factors_monthly", "ff")
-    .with_columns(month=pl.col("date").dt.month_start())
-    .select("month", "mktrf", "smb", "hml", "rf")
-    .filter(pl.col("month").is_between(first, last))
-    .collect()
-)
-factor_data = (
-    all_returns
-    .join(factors, on="month", validate="m:1")
-    .unpivot(
-        on=["equal_weighted", "value_weighted"],
-        index=["month", "quintile", "mktrf", "smb", "hml", "rf"],
-        variable_name="weighting",
-        value_name="ret",
-    )
-    .with_columns(
-        excess=pl.when(pl.col("quintile") == 6)
-        .then(pl.col("ret"))
-        .otherwise(pl.col("ret") - pl.col("rf"))
-    )
-    .sort("month")
-)
-```
-
-The intercept is monthly alpha. We use Bartlett Newey–West standard errors
-with three lags and no small-sample correction, matching the numeric
-AnomalyLab calculation. The regressions use only 36 months, so these are
-illustrations of the method rather than a test of the size premium.
-
-```{python}
-import statsmodels.formula.api as smf
-
-assert factor_data.height == 2 * all_returns.height
-assert not any(factor_data.select("mktrf", "smb", "hml", "rf").null_count().row(0))
-
-fits = {
-    key: smf.ols("excess ~ mktrf + smb + hml", data=series.to_pandas()).fit(
-        cov_type="HAC", cov_kwds={"maxlags": 3, "use_correction": False}
-    )
-    for key, series in factor_data.group_by("quintile", "weighting")
-}
-alphas = pl.DataFrame([
-    {"quintile": quintile, "weighting": weighting, "months": int(fm.nobs),
-     "alpha_pct": 100 * fm.params["Intercept"], "t": fm.tvalues["Intercept"]}
-    for (quintile, weighting), fm in fits.items()
-]).sort("quintile", "weighting")
-alphas.with_columns(
-    portfolio=pl.when(pl.col("quintile") == 6).then(pl.lit("Large − small"))
-    .otherwise(pl.col("quintile").cast(pl.String)),
-    alpha_pct=pl.col("alpha_pct").round(3), t=pl.col("t").round(3),
-).select("portfolio", "weighting", "months", "alpha_pct", "t")
-```
+{{< include _show-code.qmd >}}
 
 ```{python}
 #| include: false
 
-# Optional parity check, against an unmodified upstream checkout.
+from eap_pl import build_sizes
+```
+
+```{python}
+#| echo: false
+#| output: asis
+
+show_code(build_sizes, "prices", "names", "classified_months")
+```
+
+For the annual measure, join each stock to its capitalization at the most recent June.
+A stock without a record for that particular June has no annual value.
+I do not carry forward an older June observation.
+
+```{python}
+#| echo: false
+#| output: asis
+
+show_code(build_sizes, "june_caps", "june_year", "stock_months")
+```
+
+[]{#compare-four-measures-of-size-and-their-logs}
+
+Convert nominal market capitalization to December 2012 dollars using the [BLS CPI-U, not seasonally adjusted](https://fred.stlouisfed.org/series/CPIAUCNS).
+Use the CPI for the current observation month for both the monthly and the June-based measures, as in the book.
+
+```{python}
+#| echo: false
+#| output: asis
+
+show_code(build_sizes, "cpi", "cpi_2012", "all_sizes")
+```
+
+```{python}
+import polars as pl
+
+from eap_pl import build_sizes
+
+first = pl.date(1963, 6, 1)
+last = pl.date(2012, 11, 1)
+all_sizes = build_sizes()
+sizes = all_sizes.filter(
+    pl.col("common"), pl.col("month").is_between(first, last),
+)
+```
+
+The table includes the earlier December market equity needed for book-to-market and December 2012 for the methodologies sample.
+It records common-stock eligibility separately so the prior December price remains available when a stock's share code changes.
+
+```{python}
+#| include: false
+
 import os
 
-if checkout := os.environ.get("ANOMALYLAB_CHECKOUT"):
-    import sys
-    from pathlib import Path
+from eap_pl import write_eap_table
 
-    import numpy as np
-    import pandas as pd
-
-    sys.path.insert(0, str(Path(checkout).expanduser().resolve(strict=True)))
-    from anomalylab import Panel
-
-    reference = Panel(complete.sort("month", "permno").to_pandas(),
-                      id="permno", time="month", frequency="M", ret="ret")
-    reference_members = reference.group("ret", "size", "size", 5)
-    expected_keys = (
-        reference_members[["month", "permno", "size_g5"]]
-        .rename(columns={"size_g5": "quintile"})
-        .sort_values(["month", "permno"]).reset_index(drop=True)
-    )
-    actual_keys = members.sort("month", "permno").select(
-        "month", "permno", "quintile"
-    ).to_pandas()
-    actual_keys["month"] = actual_keys["month"].dt.to_period("M")
-    pd.testing.assert_frame_equal(actual_keys, expected_keys, check_dtype=False)
-
-    ew, vw = reference.univariate_analysis("ret", "size", "size", 5, factor_return=True)
-    actual = all_returns.to_pandas()
-    actual["month"] = actual["month"].dt.to_period("M")
-    actual["quintile"] = actual["quintile"].replace({6: "H-L"})
-    actual = actual.set_index(["month", "quintile"])
-    errors = {}
-    for col, expected in [("equal_weighted", ew), ("value_weighted", vw)]:
-        assert len(actual) == len(expected) and set(actual.index) == set(expected.index)
-        obs = actual[col].reindex(expected.index).to_numpy()
-        np.testing.assert_allclose(obs, expected.to_numpy(), atol=1e-12, rtol=0)
-        errors[col] = float(np.max(np.abs(obs - expected.to_numpy())))
-    from anomalylab import TimeSeries
-
-    excess_stocks = (complete
-        .join(factors.select("month", "rf"), on="month", validate="m:1")
-        .select("permno", "month", "size", excess=pl.col("ret") - pl.col("rf"))
-        .sort("month", "permno")
-    )
-    excess_panel = Panel(excess_stocks.to_pandas(), id="permno", time="month",
-                         frequency="M", ret="excess")
-    ref_factors = TimeSeries(factors.drop("rf").to_pandas(), time="month")
-    ref = excess_panel.portfolio_analysis_processor(
-        endog="excess", weight="size", models={"FF3": ["mktrf", "smb", "hml"]},
-        factors_series=ref_factors,
-    )
-    # Use the underlying numeric results; the presentation path is incompatible
-    # with pandas 3's typed column assignment.
-    ref_ew, ref_vw = ref.univariate_analysis("size", 5, factor_return=True)
-    for (quintile, weighting), fm in fits.items():
-        candidate = ref_ew if weighting == "equal_weighted" else ref_vw
-        label = quintile if quintile < 6 else "H-L"
-        data = candidate.xs(label, level="size").to_frame("excess").reset_index()
-        expected = ref._calculate_alpha_and_t_value(data, lag=3)
-        np.testing.assert_allclose(
-            [fm.params["Intercept"], fm.tvalues["Intercept"]],
-            [expected["FF3-α"], expected["FF3-t"]],
-            atol=1e-11, rtol=0,
-        )
-    print(f"Matched {len(fits)} FF3 alphas and HAC t-statistics.", file=sys.stderr)
-    print(f"Matched {members.height:,} assignments and {len(actual)} portfolio-months;"
-          f" maximum absolute differences: {errors}", file=sys.stderr)
+assert sizes["month"].n_unique() == 594
+assert all_sizes.select(pl.struct("permno", "month").n_unique()).item() == all_sizes.height
+assert all_sizes.filter(pl.col("cap").is_not_null())["cap_real"].null_count() == 0
+if os.environ.get("EAP_WRITE_SIZES") == "1":
+    write_eap_table(all_sizes, "sizes")
 ```
+
+## Summary Statistics
+
+The mean of the monthly medians describes the middle stock in a typical month.
+It is not a median calculated once on the pooled stock-month data.
+
+```{python}
+from eap_pl import mean_cross_sections
+
+stats = mean_cross_sections(sizes, {
+    "cap": "`cap`", "cap_real": "`cap_real`",
+    "log_cap": "`log_cap`", "log_cap_real": "`log_cap_real`",
+    "cap_june": "`cap_june`", "cap_june_real": "`cap_june_real`",
+    "log_cap_june": "`log_cap_june`", "log_cap_june_real": "`log_cap_june_real`",
+})
+```
+
+```{python}
+#| label: tbl-bem9-summary
+#| tbl-cap: Monthly summary statistics for size (BEM Table 9.1)
+#| code-fold: true
+
+stats.eap.show_table()
+```
+
+The average monthly mean market capitalization is much larger than the average monthly median, reflecting the concentration of market capitalization in a few stocks.
+
+```{python}
+#| label: fig-bem9-concentration
+#| fig-cap: Share of market capitalization held by the largest stocks (BEM Figure 9.1)
+#| code-fold: true
+
+from plotnine_polars import aes
+
+caps = sizes.filter(pl.col("cap").is_not_null()).sort(
+    ["month", "cap", "permno"], descending=[False, True, False],
+)
+fractions = [.01, .05, .10, .25]
+shares = (
+    caps.with_columns(rank=pl.col("cap").cum_count().over("month"))
+    .group_by("month").agg(
+        (pl.col("cap").filter(pl.col("rank") <= (p * pl.len()).round()).sum()
+         / pl.col("cap").sum()).alias(f"Largest {p:.0%}")
+        for p in fractions
+    )
+    .sort("month")
+)
+(
+    shares.unpivot(index="month", variable_name="group", value_name="share")
+    .with_columns(pl.col("group").cast(pl.Enum([f"Largest {p:.0%}" for p in fractions])))
+    .ggplot(aes(x="month", y="share", color="group"))
+    .geom_line()
+    .scale_x_date(date_breaks="10 years", date_labels="%Y")
+    .scale_y_continuous(limits=(0, 1), labels=lambda values: [f"{value:.0%}" for value in values])
+    .scale_color_brewer(type="qual", palette="Dark2")
+    .labs(x="Month", y="Share of market capitalization", color="")
+    .theme_minimal()
+    .add_theme(figure_size=(8, 4), legend_position="top")
+)
+```
+
+## Correlations {#correlation-and-persistence}
+
+Join the size measures to the twelve-month daily beta from @sec-bem-beta.
+I take the mean of the monthly cross-sectional correlations.
+Below the diagonal are Pearson correlations on winsorized observations, and above it are Spearman correlations on the original ranks.
+
+```{python}
+from eap_pl import correlation_matrix, monthly_panel, period_correlations, persistence
+
+panel = monthly_panel(sizes, first, last)
+measures = {"cap": "`cap`", "log_cap": "`log_cap`", "cap_june": "`cap_june`",
+            "log_cap_june": "`log_cap_june`", "beta": "Beta"}
+corr = period_correlations(panel, measures, "month").select(pl.exclude("month").mean())
+```
+
+```{python}
+#| label: tbl-bem9-correlations
+#| tbl-cap: Cross-sectional correlations for size and beta (BEM Table 9.2)
+#| code-fold: true
+correlation_matrix(corr.row(0, named=True), measures).eap.show_table()
+```
+
+## Persistence
+
+For persistence, match the same stock at a fixed calendar lag, then winsorize both sides within the matched sample at the 0.5th and 99.5th percentiles.
+
+```{python}
+#| label: tbl-bem9-persistence
+#| tbl-cap: Persistence of nominal size measures (BEM Table 9.3)
+#| code-fold: true
+size_measures = {k: v for k, v in measures.items() if k != "beta"}
+persistence(panel, size_measures, [1, 3, 6, 12, 24, 36, 48, 60, 120]).eap.show_table()
+```
+
+## Size and Stock Returns {#size-and-future-returns}
+
+### Univariate Portfolio Analysis
+
+Sort stocks at the end of month $t$ and measure their excess returns in $t+1$, using the delisting rules in @sec-bem-returns.
+First use NYSE stocks to calculate the breakpoints, then use all eligible stocks.
+In both cases, assign stocks from the full eligible sample.
+For the June-based sort, the value weights use June capitalization, as in BEM.
+Returns and CAPM alphas are in percent per month.
+The $t$-statistics use six Newey–West lags.
+
+```{python}
+from eap_pl import bivariate_months, bivariate_panel, fama_macbeth_table, univariate_panel
+
+def size_deciles(nyse):
+    return pl.concat([
+        univariate_panel(
+            panel.with_columns(total=pl.col(cap).sum().over("month")), cap, nyse,
+            [
+                pl.col(cap).mean().alias("Market cap"),
+                pl.col(real).mean().alias("Market cap, 2012 dollars"),
+                (100 * pl.col(cap).sum() / pl.col("total").first()).alias("% of market cap"),
+                (100 * (pl.col("exchcd") == 1).fill_null(False).mean()).alias("% NYSE"),
+                pl.len().alias("Stocks"), pl.col("beta").mean().alias("Beta"),
+            ],
+            weight=cap,
+        ).with_columns(pl.lit(label).alias("Sort"))
+        for cap, real, label in [
+            ("cap", "cap_real", "Monthly"), ("cap_june", "cap_june_real", "June"),
+        ]
+    ]).select("Sort", pl.exclude("Sort"))
+```
+
+```{python}
+#| label: tbl-bem9-nyse-deciles
+#| tbl-cap: Size deciles using NYSE breakpoints (BEM Table 9.4)
+#| code-fold: true
+size_deciles(nyse=True).eap.show_table()
+```
+
+```{python}
+#| label: tbl-bem9-all-deciles
+#| tbl-cap: Size deciles using all-stock breakpoints (BEM Table 9.5)
+#| code-fold: true
+size_deciles(nyse=False).eap.show_table()
+```
+
+The equal-weighted large-minus-small spread for monthly size is −0.49% per month with NYSE breakpoints and −1.54% with all-stock breakpoints.
+The difference comes primarily from the smallest decile.
+
+### Bivariate Portfolio Analysis {#sort-on-beta-and-size}
+
+For a dependent sort, form beta quintiles first and compute size breakpoints within each beta quintile.
+For an independent sort, compute beta and size breakpoints separately across the reference universe.
+The rows are size quintiles and the columns are beta quintiles.
+Average portfolios give each constituent portfolio equal weight each month.
+
+```{python}
+def size_quintiles(nyse, dependent):
+    monthly = bivariate_months(panel, "beta", "cap", nyse=nyse, dependent=dependent)
+    return pl.concat([
+        bivariate_panel(monthly, weight, independent=not dependent)
+        .with_columns(pl.lit(weight).alias("Weights"))
+        for weight in ("EW", "VW")
+    ]).select("Weights", pl.exclude("Weights")).rename({"Target": "Size"})
+```
+
+```{python}
+#| label: tbl-bem9-nyse-dependent
+#| tbl-cap: Dependent beta and size sorts using NYSE breakpoints (BEM Table 9.6)
+#| code-fold: true
+size_quintiles(nyse=True, dependent=True).eap.show_table()
+```
+
+```{python}
+#| label: tbl-bem9-all-dependent
+#| tbl-cap: Dependent beta and size sorts using all-stock breakpoints (BEM Table 9.7)
+#| code-fold: true
+size_quintiles(nyse=False, dependent=True).eap.show_table()
+```
+
+```{python}
+#| label: tbl-bem9-nyse-independent
+#| tbl-cap: Independent beta and size sorts using NYSE breakpoints (BEM Table 9.8)
+#| code-fold: true
+size_quintiles(nyse=True, dependent=False).eap.show_table()
+```
+
+```{python}
+#| label: tbl-bem9-all-independent
+#| tbl-cap: Independent beta and size sorts using all-stock breakpoints (BEM Table 9.9)
+#| code-fold: true
+size_quintiles(nyse=False, dependent=False).eap.show_table()
+```
+
+### Fama–MacBeth Regression Analysis {#famamacbeth-regressions}
+
+Regress the next month's excess return on log market capitalization, with and without beta.
+Winsorize the regressors by month at the 0.5th and 99.5th percentiles.
+Apply six Newey–West lags to the time series of monthly coefficient estimates.
+
+```{python}
+#| label: tbl-bem9-fm
+#| tbl-cap: Fama–MacBeth regressions of returns on size (BEM Table 9.10)
+#| code-fold: true
+
+specifications = [
+    ["log_cap"], ["log_cap", "beta"], ["log_cap_june"], ["log_cap_june", "beta"],
+]
+fama_macbeth_table(panel, specifications,
+                             {"log_cap": "Size", "log_cap_june": "Size FF", "beta": "Beta"}).eap.show_table()
+```
+
+## The Size Factor
+
+`smb` is the average of three small-stock portfolios less the average of three big-stock portfolios.
+The three portfolios in each size group cover low, middle, and high book-to-market.
+Using the same book-to-market groups on both sides reduces the factor's exposure to the value spread.
+
+For the historical factor series I use the monthly Fama–French `smb` from July 1926 through December 2012.
+
+```{python}
+#| label: fig-bem9-smb
+#| fig-cap: Cumulative returns on the Fama–French `smb` factor (BEM Figure 9.2)
+#| code-fold: true
+from eap_pl import plot_factor
+
+plot_factor("smb")
+```
+
+## Summary
+
+## References {.unnumbered}
