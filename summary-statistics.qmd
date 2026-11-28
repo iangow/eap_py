@@ -23,6 +23,75 @@ This gives each year's cross-section equal weight.
 
 ## Implementation
 
+### Skewness and Excess Kurtosis
+
+Skewness describes the asymmetry of a distribution.
+A long right tail typically gives positive skewness, and a long left tail gives negative skewness.
+Excess kurtosis is especially sensitive to observations far from the mean, in either tail.
+A distribution can be symmetric and still have high excess kurtosis.
+
+For a given year's cross-section, subtract the mean $\bar{x}$ from each of the $n$ available observations $x_i$ and divide by the standard deviation computed with divisor $n$.
+Call the resulting values $z_i$.
+The unadjusted sample skewness $g_1$ and excess kurtosis $g_2$ are
+
+$$
+g_1 = \frac{1}{n}\sum_{i=1}^n z_i^3,
+\qquad
+g_2 = \frac{1}{n}\sum_{i=1}^n z_i^4 - 3.
+$$
+
+Cubing preserves the sign of each deviation, so large deviations on opposite sides of the mean can offset one another.
+Taking fourth powers makes both contributions positive and gives the largest deviations even more weight.
+The subtraction of 3 puts excess kurtosis on a scale where a normal distribution has value zero.
+
+In the left panel of @fig-bem2-distribution-shape, the gamma curve extends farther to the right of its mean than to the left.
+In the right panel, the Laplace and normal curves are both symmetric, with skewness zero.
+The Laplace distribution puts more probability far out in the tails and has excess kurtosis of 3.
+About 0.35% of its probability lies more than four standard deviations from the mean, compared with 0.006% for the normal distribution.
+
+```{python}
+#| code-fold: true
+#| label: fig-bem2-distribution-shape
+#| fig-cap: Illustrative densities for skewness and excess kurtosis. All three distributions have mean zero and standard deviation one.
+#| fig-alt: The left panel compares the symmetric normal density with a gamma density that has a long right tail. The right panel compares the normal density with a symmetric Laplace density that has more probability in the far tails.
+
+import numpy as np
+import polars as pl
+from plotnine_polars import aes
+from scipy.stats import gamma, laplace, norm
+
+z = np.linspace(-5, 5, 501)
+densities = pl.concat([
+    pl.DataFrame({
+        "panel": "Skewness",
+        "z": z,
+        "Normal": norm.pdf(z),
+        "Gamma": gamma.pdf(z, a=4, loc=-2, scale=0.5),
+    }).unpivot(index=["panel", "z"], variable_name="distribution", value_name="density"),
+    pl.DataFrame({
+        "panel": "Excess kurtosis",
+        "z": z,
+        "Normal": norm.pdf(z),
+        "Laplace": laplace.pdf(z, scale=1 / np.sqrt(2)),
+    }).unpivot(index=["panel", "z"], variable_name="distribution", value_name="density"),
+]).with_columns(pl.col("panel").cast(pl.Enum(["Skewness", "Excess kurtosis"])))
+
+colors = {"Normal": "#555555", "Gamma": "#15627c", "Laplace": "#9b552a"}
+(
+    densities.ggplot(aes(x="z", y="density", color="distribution", linetype="distribution"))
+    .geom_line(size=0.9)
+    .facet_wrap("panel", ncol=2)
+    .scale_color_manual(values=colors, breaks=list(colors))
+    .scale_linetype_manual(
+        values={"Normal": "dashed", "Gamma": "solid", "Laplace": "solid"},
+        breaks=list(colors),
+    )
+    .labs(x="Standard deviations from the mean", y="Density", color="", linetype="")
+    .theme_minimal()
+    .add_theme(figure_size=(7.5, 3.4), legend_position="bottom")
+)
+```
+
 ### Periodic Cross-Sectional Summary Statistics {#annual-cross-sections}
 
 The *methodologies sample* [@bali2016, sec. 1.1] covers US common stocks at each December 31 from 1988 through 2012.
@@ -30,15 +99,14 @@ I take the December value of the 12-month daily beta from @sec-bem-beta.
 It uses all available daily excess returns in the calendar year and requires at least 200 matched observations.
 
 ```{python}
-import polars as pl
-
 from eap_pl import build_annual_panel, load_annual_betas
 
 annual_beta = load_annual_betas().collect()
 ```
 
 For each year, compute the statistics across the stocks with a beta.
-I use the sample standard deviation, bias-adjusted skewness and excess kurtosis, and linearly interpolated percentiles.
+I use the sample standard deviation and linearly interpolated percentiles.
+For skewness and kurtosis, `bias=False` applies finite-sample corrections to the moments above, and `fisher=True` gives excess kurtosis.
 The count is the number of available values in that cross-section.
 
 ```{python}
@@ -187,9 +255,10 @@ table_2_3 = (
 table_2_3.eap.show_table()
 ```
 
-Market capitalization has a long right tail.
+Market capitalization has a long right tail, like the gamma curve in @fig-bem2-distribution-shape.
 In @tbl-bem2-characteristics, the mean is about $2 billion while the median is about $188 million.
-Taking logs reduces skewness.
+Taking logs compresses the largest market capitalizations and reduces both skewness and excess kurtosis.
+Next-year excess returns have positive skewness and high excess kurtosis on average, with a few very large gains stretching the right tail.
 The annual mean excess return averages 12.40%, and the annual median averages about 0.90%.
 
 ```{python}
