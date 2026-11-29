@@ -56,7 +56,8 @@ def fit_portfolios(returns, columns, model="Excess return"):
     sample = returns.sort("year")
     if terms:
         sample = (
-            sample.with_columns((pl.col("year") + 1).alias("Holding year"))
+            sample
+            .with_columns((pl.col("year") + 1).alias("Holding year"))
             .join(factors.select("Holding year", *terms), on="Holding year",
                   how="left", validate="1:1", maintain_order="left")
         )
@@ -181,7 +182,8 @@ def form_portfolios(stocks, variable, breaks, by, label):
         for group, (lower, upper) in enumerate(pairwise(edges), 1)
     ])
     return (
-        stocks.join(intervals, on=by)
+        stocks
+        .join(intervals, on=by)
         .filter(pl.col(variable).is_between("lower", "upper"))
         .drop("lower", "upper")
     )
@@ -195,9 +197,12 @@ beta_members = form_portfolios(beta_stocks, "Beta", beta_breaks, ["year"], "port
 #| code-fold: true
 
 (
-    beta_members.group_by("year", "portfolio").len()
+    beta_members
+    .group_by("year", "portfolio")
+    .len()
     .pivot(on="portfolio", index="year", values="len", sort_columns=True)
-    .sort("year").rename({"year": "Year"})
+    .sort("year")
+    .rename({"year": "Year"})
     .eap.show_table()
 )
 ```
@@ -227,7 +232,8 @@ last_holding_year = 2012
 
 def univariate_series(cells, outcome):
     return (
-        cells.pivot(on="portfolio", index="year", values=outcome)
+        cells
+        .pivot(on="portfolio", index="year", values=outcome)
         .sort("year")
         .select("year", *portfolio_columns, (pl.col("7") - pl.col("1")).alias("7–1"))
     )
@@ -236,7 +242,8 @@ r = pl.col("excess")
 valid = pl.all_horizontal(r.is_finite(), pl.col("MktCap").is_finite())
 w = pl.col("MktCap").filter(valid)
 beta_returns = (
-    beta_members.filter(pl.col("year") < last_holding_year)
+    beta_members
+    .filter(pl.col("year") < last_holding_year)
     .group_by("year", "portfolio")
     .agg(EW=r.mean(), VW=(w * r.filter(valid)).sum() / w.sum())
     .with_columns(pl.col("VW").fill_nan(None))
@@ -349,8 +356,10 @@ univariate_means = {"Beta": beta_means}
 for variable in ["MktCap", "BM"]:
     members = univariate_sort(variable)
     returns = (
-        members.filter(pl.col("year") < last_holding_year)
-        .group_by("year", "portfolio").agg(pl.col("excess").mean())
+        members
+        .filter(pl.col("year") < last_holding_year)
+        .group_by("year", "portfolio")
+        .agg(pl.col("excess").mean())
     )
     series = univariate_series(returns, "excess")
     univariate_means[variable] = fit_portfolios(series, univariate_columns)
@@ -532,7 +541,8 @@ Pivot the portfolio cells so that the beta groups are columns and the market-cap
 ```{python}
 def control_grid(cells, value):
     return (
-        cells.pivot(on="control", index=["year", "target"], values=value)
+        cells
+        .pivot(on="control", index=["year", "target"], values=value)
         .sort("year", "target")
         .select("year", "target", *control_ports)
     )
@@ -617,22 +627,30 @@ This preserves the covariance between the portfolio legs in the reported standar
 ```{python}
 def bivariate_returns(members, *, dependent=False):
     cells = (
-        members.filter(pl.col("year") < last_holding_year)
-        .group_by("year", "control", "target").agg(pl.col("excess").mean())
+        members
+        .filter(pl.col("year") < last_holding_year)
+        .group_by("year", "control", "target")
+        .agg(pl.col("excess").mean())
     )
     grid = control_grid(cells, "excess")
     control_returns = pl.col(control_ports)
-    spread = grid.group_by("year").agg(
-        control_returns.filter(pl.col("target") == 4).first()
-        - control_returns.filter(pl.col("target") == 1).first()
-    ).with_columns(target=pl.lit(5))
+    spread = (
+        grid
+        .group_by("year")
+        .agg(
+            control_returns.filter(pl.col("target") == 4).first()
+            - control_returns.filter(pl.col("target") == 1).first()
+        )
+        .with_columns(target=pl.lit(5))
+    )
 
     rows = [grid, spread.select(grid.columns)]
     if not dependent:
         average = grid.group_by("year").agg(pl.col(control_ports).mean()).with_columns(target=pl.lit(6))
         rows.append(average.select(grid.columns))
     return (
-        pl.concat(rows).sort("year", "target")
+        pl.concat(rows)
+        .sort("year", "target")
         .with_columns(Diff=pl.col("3") - pl.col("1"),
                       Avg=pl.mean_horizontal(control_ports, ignore_nulls=False))
     )
@@ -761,7 +779,8 @@ dependent, beta_cutoffs, conditional_cutoffs = bivariate_sort("Beta", "MktCap", 
 #| code-fold: true
 
 (
-    conditional_cutoffs.join(beta_cutoffs, on="year", validate="m:1")
+    conditional_cutoffs
+    .join(beta_cutoffs, on="year", validate="m:1")
     .sort("year", "control")
     .select("year", "control", "30%", "70%", "25%", "50%", "75%")
     .rename({"year": "Year", "control": "Beta group", "30%": "Beta 30%", "70%": "Beta 70%",
@@ -805,13 +824,16 @@ In the independent sort, the largest stocks are much more common in the high-bet
 
 sort_methods = ["Independent", "Dependent"]
 average_counts = pl.concat(
-    counts.group_by("control", "target").agg(count=pl.col("len").mean())
+    counts
+    .group_by("control", "target")
+    .agg(count=pl.col("len").mean())
     .with_columns(method=pl.lit(method, dtype=pl.Enum(sort_methods)))
     for method, counts in zip(sort_methods, [independent_counts, dependent_counts], strict=True)
 )
 max_count = average_counts["count"].max()
 (
-    average_counts.with_columns(
+    average_counts
+    .with_columns(
         label=pl.col("count").round().cast(pl.Int64),
         label_color=pl.when(pl.col("count") > 0.58 * max_count)
         .then(pl.lit("white")).otherwise(pl.lit("#172b4d")),
@@ -950,10 +972,14 @@ A dependent sort can classify a stock as large among low-beta stocks even if its
 ```{python}
 def average_capitalization(members):
     return (
-        members.group_by("year", "control", "target").agg(pl.col("MktCap").mean())
-        .group_by("control", "target").agg(pl.col("MktCap").mean())
+        members
+        .group_by("year", "control", "target")
+        .agg(pl.col("MktCap").mean())
+        .group_by("control", "target")
+        .agg(pl.col("MktCap").mean())
         .pivot(on="control", index="target", values="MktCap")
-        .sort("target").select("target", *control_ports)
+        .sort("target")
+        .select("target", *control_ports)
     )
 
 independent_caps = average_capitalization(independent)
@@ -985,12 +1011,14 @@ dependent_caps.with_columns(pl.col(control_ports).round().cast(pl.Int64)).eap.sh
 #| code-fold: true
 
 capitalization = pl.concat(
-    caps.unpivot(index="target", variable_name="group", value_name="cap")
+    caps
+    .unpivot(index="target", variable_name="group", value_name="cap")
     .with_columns(method=pl.lit(method, dtype=pl.Enum(sort_methods)))
     for method, caps in zip(sort_methods, [independent_caps, dependent_caps], strict=True)
 )
 (
-    capitalization.ggplot(aes(x="target", y="cap", color="group"))
+    capitalization
+    .ggplot(aes(x="target", y="cap", color="group"))
     .geom_line()
     .geom_point(aes(shape="group"))
     .facet_wrap("method", nrow=1)

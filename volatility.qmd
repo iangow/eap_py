@@ -112,14 +112,19 @@ from eap_pl._data import monthly_stock_returns
 from eap_pl._skewness import rolling_skewness
 
 with ptime():
-    usable_days = daily.filter(
-        pl.all_horizontal(pl.col("ret", "prc", "vol").is_finite()),
-        pl.col("prc") > 0,
-        pl.col("vol") > 0,
-    ).with_columns(month=pl.col("date").dt.month_start())
+    usable_days = (
+        daily
+        .filter(
+            pl.all_horizontal(pl.col("ret", "prc", "vol").is_finite()),
+            pl.col("prc") > 0,
+            pl.col("vol") > 0,
+        )
+        .with_columns(month=pl.col("date").dt.month_start())
+    )
 
     illiquidity = (
-        usable_days.filter(pl.col("month") >= first)
+        usable_days
+        .filter(pl.col("month") >= first)
         .group_by(keys)
         .agg(illiq=(1e6 * pl.col("ret").abs() / (pl.col("prc") * pl.col("vol"))).mean(),
              days=pl.len())
@@ -133,7 +138,8 @@ with ptime():
     betas = load_monthly_betas(first, last)
     adjusted = monthly_stock_returns(first.dt.offset_by("1mo"), last_holding).rename({"ret": "adjusted"})
     holding_returns = (
-        monthly.select("permno", month="date", unadjusted="ret")
+        monthly
+        .select("permno", month="date", unadjusted="ret")
         .filter(pl.col("month").is_between(first.dt.offset_by("1mo"), last_holding))
         .join(adjusted, on=keys, how="full", coalesce=True, validate="1:1")
         .join(monthly_factors.lazy().select("rf", month="date", market=100 * pl.col("mktrf")),
@@ -145,7 +151,8 @@ with ptime():
     )
 
     panel = (
-        volatility.join(skewness.select(*keys, "coskew_5y", "idioskew_5y"), on=keys, validate="1:1")
+        volatility
+        .join(skewness.select(*keys, "coskew_5y", "idioskew_5y"), on=keys, validate="1:1")
         .join(betas, on=keys, how="left", validate="1:1")
         .join(sizes.select(*keys, "cap", "log_cap"), on=keys, how="left", validate="1:1")
         .join(build_book_to_market(sizes).select(*keys, "bm"), on=keys, how="left", validate="1:1")
@@ -212,8 +219,11 @@ def average_pairs(pairs):
             pl.corr(a, b, method="spearman").alias(f"Spearman {left}–{right}"),
         ])
     return (
-        panel.group_by("month").agg(expressions)
-        .select(pl.exclude("month").fill_nan(None).mean()).row(0, named=True)
+        panel
+        .group_by("month")
+        .agg(expressions)
+        .select(pl.exclude("month").fill_nan(None).mean())
+        .row(0, named=True)
     )
 
 
@@ -316,9 +326,11 @@ from eap_pl import format_fit, hac, load_pastor_stambaugh_2013
 from eap_pl._portfolios import assign_portfolio, portfolio_months, spread
 
 factor_returns = (
-    monthly_factors.select(month="date", mkt=100 * pl.col("mktrf"),
-                           smb=100 * pl.col("smb"), hml=100 * pl.col("hml"),
-                           mom_factor=100 * pl.col("mom"))
+    monthly_factors
+    .select(
+        month="date", mkt=100 * pl.col("mktrf"),
+        smb=100 * pl.col("smb"), hml=100 * pl.col("hml"), mom_factor=100 * pl.col("mom"),
+    )
     .join(load_pastor_stambaugh_2013().select(month="date", ps=100 * pl.col("psl")),
           on="month", how="left", validate="1:1")
 )
@@ -329,7 +341,8 @@ models["FFCPS α"] = [*models["FFC α"], "ps"]
 
 def spread_statistics(series, weight):
     sample = (
-        series.select(pl.col("month").dt.offset_by("1mo"), weight)
+        series
+        .select(pl.col("month").dt.offset_by("1mo"), weight)
         .join(factor_returns, on="month", how="left", validate="1:1")
         .sort("month")
     )
@@ -405,8 +418,12 @@ characteristics = {target: "`iv_ff_1m`",
                       for term, name in controls.items()}}
 members = assign_portfolio(panel.filter(pl.col(target).is_finite()), target, 10, "month")
 trait_means = (
-    members.group_by("month", "portfolio").agg(pl.col(list(characteristics)).mean())
-    .group_by("portfolio").agg(pl.col(list(characteristics)).mean()).sort("portfolio")
+    members
+    .group_by("month", "portfolio")
+    .agg(pl.col(list(characteristics)).mean())
+    .group_by("portfolio")
+    .agg(pl.col(list(characteristics)).mean())
+    .sort("portfolio")
 )
 pl.DataFrame({
     "Characteristic": list(characteristics.values()),

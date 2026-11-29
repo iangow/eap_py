@@ -133,8 +133,10 @@ caps = sizes.filter(pl.col("cap").is_not_null()).sort(
 )
 fractions = [.01, .05, .10, .25]
 shares = (
-    caps.with_columns(rank=pl.col("cap").cum_count().over("month"))
-    .group_by("month").agg(
+    caps
+    .with_columns(rank=pl.col("cap").cum_count().over("month"))
+    .group_by("month")
+    .agg(
         (pl.col("cap").filter(pl.col("rank") <= (p * pl.len()).round()).sum()
          / pl.col("cap").sum()).alias(f"Largest {p:.0%}")
         for p in fractions
@@ -142,7 +144,8 @@ shares = (
     .sort("month")
 )
 (
-    shares.unpivot(index="month", variable_name="group", value_name="share")
+    shares
+    .unpivot(index="month", variable_name="group", value_name="share")
     .with_columns(pl.col("group").cast(pl.Enum([f"Largest {p:.0%}" for p in fractions])))
     .ggplot(aes(x="month", y="share", color="group"))
     .geom_line()

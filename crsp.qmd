@@ -145,7 +145,8 @@ def plot_composition(data, group, labels, measure, y_label):
     if "Total" in palette:
         palette["Total"] = "black"
     return (
-        data.ggplot(aes(x="month", y=measure, color=group))
+        data
+        .ggplot(aes(x="month", y=measure, color=group))
         .geom_line()
         .scale_x_date(date_breaks="10 years", date_labels="%Y")
         .scale_y_continuous(limits=(0, None), expand=(0, 0, 0.05, 0))
@@ -427,7 +428,8 @@ series_labels = {
 }
 returns = pl.col(*series_labels)
 market_summary = (
-    market.select(
+    market
+    .select(
         pl.lit(list(series_labels.values())).alias("Series"),
         pl.concat_list(returns.mean() * 100).alias("Monthly mean (%)"),
         pl.concat_list(returns.std() * 100).alias("Monthly SD (%)"),
@@ -513,9 +515,13 @@ The daily Fama–French file shows the individual crash-day returns in October 1
 ```{python}
 #| code-fold: true
 daily_market = load_parquet("factors_daily", "ff")
-daily_market.filter(
-    pl.col("date").is_in([date(1929, 10, 28), date(1929, 10, 29), date(1987, 10, 19)])
-).select("date", market_excess_pct=(100 * pl.col("mktrf")).round(2)).sort("date").collect()
+(
+    daily_market
+    .filter(pl.col("date").is_in([date(1929, 10, 28), date(1929, 10, 29), date(1987, 10, 19)]))
+    .select("date", market_excess_pct=(100 * pl.col("mktrf")).round(2))
+    .sort("date")
+    .collect()
+)
 ```
 
 ## The CAPM Risk Model {#sec-bem7-capm}

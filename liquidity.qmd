@@ -53,7 +53,8 @@ monthly_factors = (
     .collect()
 )
 unadjusted = (
-    stock_months.collect()
+    stock_months
+    .collect()
     .join(monthly_factors.select("month", "rf"), on="month", validate="m:1")
     .select("permno", month=pl.col("month").dt.offset_by("-1mo"),
             unadjusted=100 * (pl.col("stock_return") - pl.col("rf")))
@@ -81,7 +82,8 @@ daily = load_parquet("dsf", "crsp").filter(
     pl.col("vol") > 0,
 )
 monthly = (
-    daily.with_columns(
+    daily
+    .with_columns(
         month=pl.col("date").dt.month_start(),
         daily_illiq=pl.col("ret").abs() / (pl.col("prc") * pl.col("vol") / 1e6),
     )
@@ -96,7 +98,8 @@ monthly = (
 panel = formation
 for k, minimum in minimum_days.items():
     window = (
-        monthly.rolling(index_column="month", period=f"{k}mo", group_by="permno")
+        monthly
+        .rolling(index_column="month", period=f"{k}mo", group_by="permno")
         .agg(pl.col("total", "days").sum())
         .select(*keys, pl.when(pl.col("days") >= minimum)
                 .then(pl.col("total") / pl.col("days")).alias(f"illiq{k}"))
@@ -178,7 +181,8 @@ def archived_factor(filename, name):
 
 
 factors = (
-    monthly_factors.drop("rf")
+    monthly_factors
+    .drop("rf")
     .join(archived_factor("data/momentum-202412.csv", "mom_factor"), on="month", validate="1:1")
     .join(archived_factor("data/st-reversal-202412.csv", "str_factor"), on="month", validate="1:1")
 )
@@ -190,7 +194,8 @@ models = {"Return": "1", "FFC α": ffc, "FFCSTR α": ffcstr}
 
 def factor_fit(series, weight, rhs):
     sample = (
-        series.select(pl.col("month").dt.offset_by("1mo"), weight)
+        series
+        .select(pl.col("month").dt.offset_by("1mo"), weight)
         .join(factors, on="month", how="left", validate="1:1")
         .drop_nulls(weight)
         .sort("month")
@@ -233,8 +238,10 @@ for term in raw:
 #|   - Five-factor alphas and loadings of value-weighted one-month illiquidity deciles
 
 means = (
-    decile_results["illiq12"].group_by("portfolio")
-    .agg(pl.col(*characteristics.values()).mean()).sort("portfolio")
+    decile_results["illiq12"]
+    .group_by("portfolio")
+    .agg(pl.col(*characteristics.values()).mean())
+    .sort("portfolio")
 )
 pl.DataFrame([
     {"Characteristic": label, **dict(zip(deciles, means[label]))}
@@ -325,16 +332,22 @@ size_cells = portfolio_months(
 
 def size_grid(value):
     grid = (
-        size_cells.group_by("target", "control").agg(pl.col(value).mean())
+        size_cells
+        .group_by("target", "control")
+        .agg(pl.col(value).mean())
         .with_columns(group=pl.format("Q{}", pl.col("control")))
         .pivot(on="group", index="target", values=value)
     )
     month_averages = (
-        size_cells.group_by("month", "target").agg(pl.col(value).mean())
-        .group_by("target").agg(pl.col(value).mean().alias("Average"))
+        size_cells
+        .group_by("month", "target")
+        .agg(pl.col(value).mean())
+        .group_by("target")
+        .agg(pl.col(value).mean().alias("Average"))
     )
     return (
-        grid.join(month_averages, on="target", validate="1:1")
+        grid
+        .join(month_averages, on="target", validate="1:1")
         .sort("target")
         .select(pl.format("`illiq12` {}", pl.col("target")).alias("Portfolio"), *group_labels)
     )
@@ -476,7 +489,8 @@ assert liquidity.select(pl.all_horizontal(pl.col("level", "innovation").is_finit
 
 def plot_liquidity(series, label):
     return (
-        liquidity.ggplot(aes(x="date", y=series))
+        liquidity
+        .ggplot(aes(x="date", y=series))
         .geom_hline(yintercept=0, color="#777777", size=0.45)
         .geom_line(color="#15627c", size=0.55)
         .scale_x_date(date_breaks="10 years", date_labels="%Y")
@@ -541,7 +555,8 @@ At portfolio formation, the innovations used in this regression are estimated wi
 from eap_pl import plot_cumulative_returns
 
 traded = (
-    liquidity.filter(pl.col("date") >= pl.date(1968, 1, 1))
+    liquidity
+    .filter(pl.col("date") >= pl.date(1968, 1, 1))
     .with_columns(
         compounded=(1 + pl.col("psl")).cum_prod() - 1,
         cumulative_log=pl.col("psl").log1p().cum_sum(),
@@ -556,7 +571,8 @@ The series ends December 2012 at `{python} f'{traded["compounded"][-1]:.2%}'` co
 ```{python}
 #| code-fold: true
 psl_sample = (
-    traded.select(month="date", psl_pct=100 * pl.col("psl"))
+    traded
+    .select(month="date", psl_pct=100 * pl.col("psl"))
     .join(factors, on="month", validate="1:1")
     .sort("month")
 )

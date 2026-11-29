@@ -111,7 +111,8 @@ monthly_market = load_parquet("factors_monthly", "ff").select(
     pl.col("date").dt.month_start().alias("month"), "mktrf", "rf",
 )
 monthly_excess = (
-    monthly_stock.join(monthly_market, on="month", validate="m:1")
+    monthly_stock
+    .join(monthly_market, on="month", validate="m:1")
     .select(*keys, "mktrf", retrf=pl.col("ret") - pl.col("rf"))
     .filter(pl.all_horizontal(pl.col("retrf", "mktrf").is_finite()))
 )
@@ -130,7 +131,8 @@ daily_windows = {"1M": (1, 15), "3M": (3, 50), "6M": (6, 100),
                  "12M": (12, 200), "24M": (24, 450)}
 
 monthly_returns = (
-    universe.lazy()
+    universe
+    .lazy()
     .join(monthly_excess, on=keys, how="full", coalesce=True, validate="1:1")
     .sort(keys)
     .collect()
@@ -197,7 +199,8 @@ def adjusted_window(returns, anchors, predictors, lead, *, joint=False):
     )
     windows = roll_moments(add_anchors(monthly, anchors), 12)
     return (
-        anchors.join(windows, on=keys, validate="1:1")
+        anchors
+        .join(windows, on=keys, validate="1:1")
         .join(unavailable, on=keys, how="left", validate="1:1", suffix="_unavailable")
         .select(*keys, *(
             (pl.col(col) - pl.col(f"{col}_unavailable").fill_null(0)).alias(col)
@@ -211,7 +214,8 @@ formation_months = universe.select("month").unique().with_columns(
     end=pl.col("month").dt.month_end(),
 )
 market_rho = (
-    daily_factors.select("date", "mktrf", lag=sw_predictors[0], lag_date=pl.col("date").shift(1))
+    daily_factors
+    .select("date", "mktrf", lag=sw_predictors[0], lag_date=pl.col("date").shift(1))
     .join_where(
         formation_months,
         pl.col("lag_date") >= pl.col("start"),
@@ -309,7 +313,8 @@ beta_long = betas.unpivot(
 )
 b = pl.col("beta")
 summary = (
-    beta_long.group_by("measure", "month")
+    beta_long
+    .group_by("measure", "month")
     .agg(
         mean=b.mean(), sd=b.std(), skew=b.skew(bias=False),
         kurt=b.kurtosis(fisher=True, bias=False), min=b.min(),
@@ -330,7 +335,8 @@ summary = (
 
 beta_order = pl.DataFrame({"measure": beta_labels})
 (
-    beta_order.join(summary, on="measure", maintain_order="left")
+    beta_order
+    .join(summary, on="measure", maintain_order="left")
     .with_columns(pl.col("n").round().cast(pl.Int64))
     .rename({"measure": "Beta", "mean": "Mean", "sd": "SD", "skew": "Skew",
              "kurt": "Kurt.", "min": "Min", "p05": "5%", "p25": "25%",
@@ -355,7 +361,8 @@ clipped = betas.with_columns(
 
 def mean_correlations(panel, method):
     return (
-        panel.group_by("month")
+        panel
+        .group_by("month")
         .agg(
             pl.corr(a, b, method=method).alias(f"{a}:{b}")
             for i, a in enumerate(beta_labels) for b in beta_labels[i + 1:]
@@ -400,7 +407,8 @@ def persistence(lag):
     current = clipped.select(*keys, *columns)
     future = current.with_columns(month=pl.col("month").dt.offset_by(f"-{lag}mo"))
     return (
-        current.join(future, on=keys, suffix="_future", validate="1:1")
+        current
+        .join(future, on=keys, suffix="_future", validate="1:1")
         .group_by("month")
         .agg(pl.corr(b, f"{b}_future").alias(b) for b in columns)
         .select(pl.lit(lag).alias("Lag (months)"), pl.col(columns).fill_nan(None).mean())
@@ -453,7 +461,8 @@ poor_performance = (
 imputed_delist = pl.when(poor_performance).then(-0.30).otherwise(-1.00)
 
 holding_returns = (
-    monthly_stock.select(*keys, "ret")
+    monthly_stock
+    .select(*keys, "ret")
     .join(delist, on=keys, how="full", coalesce=True, validate="1:1")
     .join(monthly_market, on="month", validate="m:1")
     .with_columns(ret_adj=pl.when(pl.col("dlstcd").is_not_null())
@@ -464,7 +473,9 @@ holding_returns = (
     )
 )
 outcomes = (
-    universe.lazy().join(monthly_stock.select(*keys, "cap"), on=keys, how="left", validate="1:1")
+    universe
+    .lazy()
+    .join(monthly_stock.select(*keys, "cap"), on=keys, how="left", validate="1:1")
     .with_columns(holding=pl.col("month").dt.offset_by("1mo"))
     .join(holding_returns, on=["permno", "holding"], how="left", validate="1:1")
     .collect()
@@ -478,7 +489,8 @@ decile = 1 + pl.sum_horizontal(
     for i in range(1, 10)
 )
 members = (
-    beta_long.lazy()
+    beta_long
+    .lazy()
     .filter(pl.col("beta").is_not_null())
     .with_columns(decile=decile.over("measure", "month").cast(pl.String))
     .join(outcomes.lazy(), on=keys, validate="m:1")
@@ -489,7 +501,8 @@ has_weight = pl.all_horizontal(pl.col("cap", "excess").is_finite())
 cap = pl.col("cap").filter(has_weight)
 r = pl.col("excess").filter(has_weight)
 portfolios = (
-    members.group_by("measure", "holding", "decile")
+    members
+    .group_by("measure", "holding", "decile")
     .agg(
         beta=pl.col("beta").mean(),
         equal=pl.col("excess").filter(pl.col("excess").is_finite()).mean(),
@@ -509,7 +522,8 @@ import statspai as sp
 
 decile_values = pl.col("beta", "equal", "value")
 spread = (
-    portfolios.filter(pl.col("decile").is_in(["1", "10"]))
+    portfolios
+    .filter(pl.col("decile").is_in(["1", "10"]))
     .group_by("measure", "holding")
     .agg(
         decile_values.filter(pl.col("decile") == "10").first()
@@ -589,7 +603,8 @@ The CAPM predicts that the mean slope estimates the market risk premium and the 
 
 ```{python}
 fm_data = (
-    clipped.unpivot(on=beta_labels, index=keys, variable_name="measure", value_name="beta")
+    clipped
+    .unpivot(on=beta_labels, index=keys, variable_name="measure", value_name="beta")
     .join(outcomes.select(*keys, "excess"), on=keys, validate="m:1")
     .filter(pl.all_horizontal(pl.col("beta", "excess").is_finite()))
 )

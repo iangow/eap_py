@@ -35,7 +35,9 @@ term_labels = {"BM": "Book-to-market"}
 fits = []
 for terms in specifications:
     sample = (
-        annual_panel.select("year", "excess", *terms).drop_nulls()
+        annual_panel
+        .select("year", "excess", *terms)
+        .drop_nulls()
         .with_columns(
             pl.col(terms).eap.winsorize(prob=0.005, quantile_method="linear").over("year")
         )

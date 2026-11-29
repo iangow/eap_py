@@ -78,7 +78,8 @@ densities = pl.concat([
 
 colors = {"Normal": "#555555", "Gamma": "#15627c", "Laplace": "#9b552a"}
 (
-    densities.ggplot(aes(x="z", y="density", color="distribution", linetype="distribution"))
+    densities
+    .ggplot(aes(x="z", y="density", color="distribution", linetype="distribution"))
     .geom_line(size=0.9)
     .facet_wrap("panel", ncol=2)
     .scale_color_manual(values=colors, breaks=list(colors))
@@ -128,7 +129,8 @@ def cross_section(variable):
     ]
 
 annual_stats = (
-    annual_beta.group_by("year")
+    annual_beta
+    .group_by("year")
     .agg(cross_section("Beta"))
     .sort("year")
 )
@@ -244,7 +246,8 @@ all_stats = (
 #| code-fold: true
 
 table_2_3 = (
-    pl.DataFrame({"Measure": variables}).join(all_stats, on="Measure", maintain_order="left")
+    pl.DataFrame({"Measure": variables})
+    .join(all_stats, on="Measure", maintain_order="left")
     .with_columns(
         pl.col("n").round().cast(pl.Int64),
         pl.col("Measure").replace({

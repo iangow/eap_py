@@ -45,16 +45,19 @@ stock_returns = (
 sizes = build_sizes()
 book_to_market = build_book_to_market(sizes).select(*keys, "bm")
 panel = (
-    monthly_panel(sizes, first, last).lazy()
+    monthly_panel(sizes, first, last)
+    .lazy()
     .join(book_to_market.lazy(), on=keys, how="left", validate="1:1")
     .join(build_momentum(first, last).select(*keys, "mom").lazy(),
           on=keys, how="left", validate="1:1")
     .join(stock_returns, on=keys, how="left", validate="1:1")
 )
 for k in range(1, 12):
-    lagged = stock_returns.select(
-        "permno", month=pl.col("month").dt.offset_by(f"{k}mo"), **{f"lag{k}": pl.col("rev")},
-    ).filter(pl.col("month").is_between(first, last))
+    lagged = (
+        stock_returns
+        .select("permno", month=pl.col("month").dt.offset_by(f"{k}mo"), **{f"lag{k}": pl.col("rev")})
+        .filter(pl.col("month").is_between(first, last))
+    )
     panel = panel.join(lagged, on=keys, how="left", validate="1:1")
 
 panel = panel.collect()
@@ -151,7 +154,8 @@ weights = {"EW": "Equal weighted", "VW": "Value weighted"}
 
 def portfolio_statistics(series, weight, specifications):
     sample = (
-        series.select(pl.col("month").dt.offset_by("1mo"), weight)
+        series
+        .select(pl.col("month").dt.offset_by("1mo"), weight)
         .join(factors, on="month", how="left", validate="m:1")
         .drop_nulls(weight)
         .sort("month")
@@ -469,7 +473,8 @@ The regression outcome is in percentage points per month.
 
 ```{python}
 str_sample = (
-    reversal_factor.select(month="date", str_pct=100 * pl.col("str"))
+    reversal_factor
+    .select(month="date", str_pct=100 * pl.col("str"))
     .join(factors.drop_nulls("mom_factor"), on="month", validate="1:1")
     .sort("month")
 )

@@ -109,7 +109,8 @@ cpi = pl.read_csv("data/cpi-aucns.csv", try_parse_dates=True).rename(
 )
 cpi_2012 = cpi.filter(pl.col("month") == pl.date(2012, 12, 1))["cpi"].item()
 value_panel = (
-    panel.filter(pl.col("bm").is_not_null())
+    panel
+    .filter(pl.col("bm").is_not_null())
     .join(cpi, on="month", validate="m:1")
     .with_columns(
         be_real=pl.col("be") * cpi_2012 / pl.col("cpi"),

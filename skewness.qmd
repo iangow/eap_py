@@ -94,7 +94,8 @@ I also need the one-month Amihud illiquidity control from @sec-liquidity-replica
 
 ```{python}
 illiq = (
-    daily_stocks.filter(
+    daily_stocks
+    .filter(
         pl.col("date") >= first,
         pl.all_horizontal(pl.col("ret", "prc", "vol").is_finite()),
         pl.col("prc") > 0,
@@ -109,7 +110,8 @@ illiq = (
     .collect()
 )
 panel = (
-    formation.join(daily_measures, on=keys, validate="1:1")
+    formation
+    .join(daily_measures, on=keys, validate="1:1")
     .join(monthly_measures, on=keys, validate="1:1")
     .join(illiq, on=keys, how="left", validate="1:1")
 )
@@ -200,7 +202,9 @@ def average_pairs(pairs):
             pl.corr(a.filter(valid), b.filter(valid), method="spearman").alias(f"Spearman {left} {right}"),
         ])
     return (
-        panel.group_by("month").agg(expressions)
+        panel
+        .group_by("month")
+        .agg(expressions)
         .select(pl.exclude("month").fill_nan(None).mean())
         .row(0, named=True)
     )
@@ -303,8 +307,11 @@ momentum_factor = get_ff_factors("momentum", vintage=vintage).select(
     month="date", mom_factor=100 * pl.col("mom"),
 )
 factors = (
-    monthly_factors.select(month="date", mkt=100 * pl.col("mktrf"),
-                           smb=100 * pl.col("smb"), hml=100 * pl.col("hml"))
+    monthly_factors
+    .select(
+        month="date", mkt=100 * pl.col("mktrf"),
+        smb=100 * pl.col("smb"), hml=100 * pl.col("hml"),
+    )
     .join(momentum_factor, on="month", validate="1:1")
     .join(load_pastor_stambaugh_2013().select(month="date", ps=100 * pl.col("psl")),
           on="month", how="left", validate="1:1")
@@ -326,7 +333,8 @@ for family, terms in labels.items():
             sample = (
                 spread(monthly, 10, 1, "portfolio", weight)
                 .select(pl.col("month").dt.offset_by("1mo"), weight)
-                .join(factors, on="month", validate="1:1").sort("month")
+                .join(factors, on="month", validate="1:1")
+                .sort("month")
             )
             fits = {
                 name: hac(f"{weight} ~ {rhs}", sample.drop_nulls("ps") if name == "FFCPS α" else sample)
@@ -399,7 +407,8 @@ spreads = pl.DataFrame(spread_estimates).with_columns(
 dodge = position_dodge(width=0.48)
 
 (
-    spreads.ggplot(aes(x="window", y="estimate", color="weight", shape="weight"))
+    spreads
+    .ggplot(aes(x="window", y="estimate", color="weight", shape="weight"))
     .geom_hline(yintercept=0, color="#777777", size=0.4)
     .geom_errorbar(aes(ymin="lower", ymax="upper"), position=dodge, width=0.18,
                    show_legend=False)

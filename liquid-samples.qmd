@@ -67,7 +67,8 @@ with ptime():
     )
     anchors = formation.select(keys)
     illiquidity = (
-        daily.filter(
+        daily
+        .filter(
             pl.all_horizontal(pl.col("ret", "prc", "vol").is_finite()),
             pl.col("prc") > 0,
             pl.col("vol") > 0,
@@ -82,7 +83,8 @@ with ptime():
     )
     skew = rolling_skewness(anchors, monthly, monthly_factors, {"5y": (60, 24)})
     daily_excess = (
-        daily.join(daily_factors.lazy(), on="date", how="left", validate="m:1")
+        daily
+        .join(daily_factors.lazy(), on="date", how="left", validate="m:1")
         .with_columns(excess=pl.col("ret") - pl.col("rf"))
     )
     idio = rolling_ols(daily_excess, y="excess", x=["mktrf", "smb", "hml"],
@@ -91,18 +93,22 @@ with ptime():
         *keys, idio_vol=pl.col("rmse") * (100 * 252**0.5),
     )
     panel = (
-        formation.join(illiquidity, on=keys, how="left", validate="1:1")
+        formation
+        .join(illiquidity, on=keys, how="left", validate="1:1")
         .join(skew.select(*keys, "coskew_5y", "idioskew_5y"), on=keys, validate="1:1")
         .join(idio, on=keys, validate="1:1")
     )
 
 nyse_cutoff = (
-    panel.filter((pl.col("exchcd") == 1) & pl.col("cap").is_finite())
-    .group_by("month").agg(cutoff=pl.col("cap").quantile(0.1, interpolation="linear"))
+    panel
+    .filter((pl.col("exchcd") == 1) & pl.col("cap").is_finite())
+    .group_by("month")
+    .agg(cutoff=pl.col("cap").quantile(0.1, interpolation="linear"))
 )
 price_sample = panel.filter(pl.col("price").is_finite() & pl.col("price").is_between(5, 1000))
 size_sample = (
-    price_sample.join(nyse_cutoff, on="month", validate="m:1")
+    price_sample
+    .join(nyse_cutoff, on="month", validate="m:1")
     .filter(pl.col("cap").is_finite() & (pl.col("cap") >= pl.col("cutoff")))
 )
 samples = {"CRSP": panel, "Price": price_sample, "Size": size_sample}
@@ -120,22 +126,27 @@ def coverage_totals(sample):
     return sample.group_by("month").agg(stocks=pl.len(), capitalization=pl.col("cap").sum())
 
 full_totals = coverage_totals(panel)
-coverage = pl.concat([
-    coverage_totals(sample).join(full_totals, on="month", validate="1:1", suffix="_full")
-    .select(
-        "month", sample=pl.lit(name),
-        Stocks=pl.col("stocks") / pl.col("stocks_full"),
-        Capitalization=pl.col("capitalization") / pl.col("capitalization_full"),
+coverage = (
+    pl.concat([
+        coverage_totals(sample)
+        .join(full_totals, on="month", validate="1:1", suffix="_full")
+        .select(
+            "month", sample=pl.lit(name),
+            Stocks=pl.col("stocks") / pl.col("stocks_full"),
+            Capitalization=pl.col("capitalization") / pl.col("capitalization_full"),
+        )
+        for name, sample in samples.items() if name != "CRSP"
+    ])
+    .unpivot(index=["month", "sample"], variable_name="measure", value_name="share")
+    .with_columns(
+        pl.col("measure").cast(pl.Enum(["Stocks", "Capitalization"])),
     )
-    for name, sample in samples.items() if name != "CRSP"
-]).unpivot(
-    index=["month", "sample"], variable_name="measure", value_name="share",
-).with_columns(
-    pl.col("measure").cast(pl.Enum(["Stocks", "Capitalization"])),
-).sort("month")
+    .sort("month")
+)
 
 (
-    coverage.ggplot(aes(x="month", y="share", color="sample"))
+    coverage
+    .ggplot(aes(x="month", y="share", color="sample"))
     .geom_line()
     .facet_wrap("measure", ncol=1)
     .scale_y_continuous(limits=(0, 1), labels=lambda values: [f"{value:.0%}" for value in values])
@@ -191,7 +202,8 @@ from eap_pl import correlation_matrix, period_correlations
 for sample in samples.values():
     means = (
         period_correlations(sample, regressors, "month")
-        .select(pl.exclude("month").mean()).row(0, named=True)
+        .select(pl.exclude("month").mean())
+        .row(0, named=True)
     )
     correlation_matrix(means, regressors).eap.show_table()
 ```
@@ -235,7 +247,8 @@ from eap_pl._portfolios import assign_portfolio, portfolio_months, spread
 
 momentum_factor = get_ff_factors("momentum", vintage=vintage)
 factor_returns = (
-    monthly_factors.join(momentum_factor, on="date", validate="1:1")
+    monthly_factors
+    .join(momentum_factor, on="date", validate="1:1")
     .select(month="date", mkt=100 * pl.col("mktrf"), smb=100 * pl.col("smb"),
             hml=100 * pl.col("hml"), mom_factor=100 * pl.col("mom"))
     .join(load_pastor_stambaugh_2013().select(month="date", ps=100 * pl.col("psl")),
@@ -256,7 +269,8 @@ def portfolio_tables(sample):
             series = (
                 spread(monthly_returns, 10, 1, "portfolio", weight)
                 .select(pl.col("month").dt.offset_by("1mo"), weight)
-                .join(factor_returns, on="month", validate="1:1").sort("month")
+                .join(factor_returns, on="month", validate="1:1")
+                .sort("month")
             )
             models = {"10–1": [], "FFC alpha": factors, "FFCPS alpha": [*factors, "ps"]}
             results = {

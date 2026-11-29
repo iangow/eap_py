@@ -132,18 +132,22 @@ def build_book_to_market(sizes: pl.DataFrame | pl.LazyFrame) -> pl.DataFrame:
                 start="ulinkdt", end="ulinkenddt")
     )
     linked_book = (
-        funda.join(links, on="gvkey")
+        funda
+        .join(links, on="gvkey")
         .filter(pl.col("datadate") >= pl.col("start"),
                 (pl.col("datadate") <= pl.col("end")) | pl.col("end").is_null())
-        .select("gvkey", *annual_keys, "be").unique()
+        .select("gvkey", *annual_keys, "be")
+        .unique()
     )
     cusips = load_parquet("msenames", "crsp").select("permno", "namedt", "nameendt", cusip="ncusip")
     cusip_book = (
-        funda.join(linked_book.select("gvkey", "year"), on=["gvkey", "year"], how="anti")
+        funda
+        .join(linked_book.select("gvkey", "year"), on=["gvkey", "year"], how="anti")
         .filter(pl.col("cusip").str.len_chars() == 8)
         .join(cusips, on="cusip")
         .filter(pl.col("datadate").is_between("namedt", "nameendt"))
-        .select("gvkey", *annual_keys, "be").unique()
+        .select("gvkey", *annual_keys, "be")
+        .unique()
         .filter(pl.len().over("gvkey", "year") == 1)
     )
     book = (
@@ -153,11 +157,14 @@ def build_book_to_market(sizes: pl.DataFrame | pl.LazyFrame) -> pl.DataFrame:
     )
 
     december_cap = (
-        sizes.lazy().filter(pl.col("month").dt.month() == 12)
+        sizes
+        .lazy()
+        .filter(pl.col("month").dt.month() == 12)
         .select("permno", year=pl.col("month").dt.year(), me="cap")
     )
     book_to_market = (
-        book.join(december_cap, on=["permno", "year"], validate="1:1")
+        book
+        .join(december_cap, on=["permno", "year"], validate="1:1")
         .with_columns(
             available=pl.date(pl.col("year") + 1, 6, 1),
             bm_raw=pl.col("be") / pl.col("me"),

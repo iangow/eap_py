@@ -157,8 +157,12 @@ weights = {"VW": "Value weighted", "EW": "Equal weighted"}
 
 
 def spread_statistics(series, weight, *, ff_factors=ff3, capm=True):
-    sample = (series.select("month", weight)
-              .join(factors, on="month", validate="m:1").sort("month"))
+    sample = (
+        series
+        .select("month", weight)
+        .join(factors, on="month", validate="m:1")
+        .sort("month")
+    )
     models = {"Return": "1"}
     if capm:
         models["CAPM α"] = "market"
@@ -183,7 +187,8 @@ members = {
 one_month = panel.select(*keys, "market", "excess")
 decile_returns = {
     signal: portfolio_months(
-        stocks.join(one_month, on=keys, validate="1:1")
+        stocks
+        .join(one_month, on=keys, validate="1:1")
         .with_columns(pl.col("month").dt.offset_by("1mo")),
         ["portfolio"],
     )
@@ -201,10 +206,13 @@ decile_returns = {
 
 characteristics = {"mom": "`mom`", "beta": "Beta", "cap": "Market cap (millions)", "bm": "`bm`"}
 mom_groups = (
-    members["mom"].drop("cap")
+    members["mom"]
+    .drop("cap")
     .join(panel.select(*keys, *characteristics), on=keys, validate="1:1")
-    .group_by("month", "portfolio").agg(pl.col(*characteristics).mean())
-    .group_by("portfolio").agg(pl.col(*characteristics).mean())
+    .group_by("month", "portfolio")
+    .agg(pl.col(*characteristics).mean())
+    .group_by("portfolio")
+    .agg(pl.col(*characteristics).mean())
     .sort("portfolio")
 )
 pl.DataFrame([
@@ -247,7 +255,8 @@ holding_returns = (
 
 def returns_at_horizon(stocks, k):
     realized = (
-        stocks.with_columns(holding=pl.col("month").dt.offset_by(f"{k}mo"))
+        stocks
+        .with_columns(holding=pl.col("month").dt.offset_by(f"{k}mo"))
         .drop("month")
         .join(holding_returns, on=["permno", "holding"], validate="1:1")
         .rename({"holding": "month"})

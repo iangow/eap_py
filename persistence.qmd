@@ -47,7 +47,8 @@ characteristics = annual_panel.select("permno", "year", *measures)
 def annual_persistence(lag):
     future = characteristics.with_columns(year=pl.col("year") - lag)
     return (
-        characteristics.join(future, on=["permno", "year"], suffix="_future", validate="1:1")
+        characteristics
+        .join(future, on=["permno", "year"], suffix="_future", validate="1:1")
         .group_by("year")
         .agg(
             winsorized_corr(pl.col(x), pl.col(f"{x}_future")).fill_nan(None).alias(x)
@@ -65,7 +66,8 @@ annual = pl.concat([annual_persistence(lag) for lag in lags]).sort("Lag", "year"
 #| code-fold: true
 
 beta_by_year = (
-    annual.pivot(on="Lag", index="year", values="Beta", sort_columns=True)
+    annual
+    .pivot(on="Lag", index="year", values="Beta", sort_columns=True)
     .sort("year")
     .rename({"year": "Year", **{str(lag): f"Lag {lag}" for lag in lags}})
 )
@@ -85,7 +87,8 @@ The companion plot in @fig-bem4-annual shows how much beta persistence varies ac
 from plotnine_polars import aes
 
 (
-    annual.with_columns(lag=pl.col("Lag").cast(pl.String))
+    annual
+    .with_columns(lag=pl.col("Lag").cast(pl.String))
     .ggplot(aes(x="year", y="Beta", color="lag", linetype="lag"))
     .geom_line()
     .scale_x_continuous(breaks=range(1988, 2013, 4))
@@ -156,7 +159,8 @@ At five years, beta and book-to-market are at 0.42 and 0.47.[^bm-persistence]
 #| fig-alt: Average size persistence stays near 0.9. Book-to-market falls from 0.76 to 0.47 and beta from 0.61 to 0.42 between the one- and five-year lags.
 
 (
-    average.rename({"BM": "Book-to-market"})
+    average
+    .rename({"BM": "Book-to-market"})
     .unpivot(index="Lag", variable_name="characteristic", value_name="correlation")
     .with_columns(pl.col("characteristic").cast(pl.Enum(["Beta", "Size", "Book-to-market"])))
     .ggplot(aes(x="Lag", y="correlation", color="characteristic"))

@@ -110,7 +110,8 @@ from plotnine_polars import aes
 def plot_correlations(pairs):
     labels = [f"{variables[a]} and {variables[b]}" for a, b in pairs]
     correlations = pl.concat(
-        annual.select("year", Pearson=f"Pearson {a}–{b}", Spearman=f"Spearman {a}–{b}")
+        annual
+        .select("year", Pearson=f"Pearson {a}–{b}", Spearman=f"Spearman {a}–{b}")
         .unpivot(index="year", variable_name="method", value_name="correlation")
         .with_columns(pair=pl.lit(label))
         for (a, b), label in zip(pairs, labels, strict=True)
