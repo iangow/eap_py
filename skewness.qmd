@@ -20,7 +20,7 @@ from eap_pl import (
     build_book_to_market, build_momentum, build_sizes, correlation_matrix,
     fama_macbeth_table, format_fit, get_ff_factors, hac, load_parquet,
     load_pastor_stambaugh_2013, mean_cross_sections, monthly_panel,
-    period_correlations, persistence, winsorized_corr,
+    period_correlations, persistence, ptime, winsorized_corr,
 )
 from eap_pl._portfolios import assign_portfolio, portfolio_months, spread
 from eap_pl._skewness import rolling_skewness
@@ -108,8 +108,9 @@ daily_stocks = load_parquet("dsf", "crsp").filter(
     pl.col("date").is_between(first.dt.offset_by("-11mo"), last.dt.month_end()),
 )
 
-daily_measures = rolling_skewness(anchors, daily_stocks, daily_factors, daily_windows)
-monthly_measures = rolling_skewness(anchors, monthly_stocks, monthly_factors, monthly_windows)
+with ptime():
+    daily_measures = rolling_skewness(anchors, daily_stocks, daily_factors, daily_windows)
+    monthly_measures = rolling_skewness(anchors, monthly_stocks, monthly_factors, monthly_windows)
 ```
 
 I also need the one-month Amihud illiquidity control from @sec-liquidity-replication. It averages absolute returns per million dollars traded across at least 15 valid days.
@@ -472,14 +473,28 @@ def fm_panel(family, controls):
 
 ```{python}
 #| code-fold: true
+
+with ptime():
+    skew_regressions = [fm_panel("skew", terms) for terms in ({}, controls)]
+```
+
+```{python}
+#| code-fold: true
 #| label: tbl-bem14-skew-fm
 #| tbl-cap: Fama–MacBeth regressions of returns on total skewness (BEM Table 14.13)
 #| tbl-subcap:
 #|   - Univariate regressions
 #|   - Regressions with controls
 
-fm_panel("skew", {}).eap.show_table()
-fm_panel("skew", controls).eap.show_table()
+for table in skew_regressions:
+    table.eap.show_table()
+```
+
+```{python}
+#| code-fold: true
+
+with ptime():
+    coskew_regressions = [fm_panel("coskew", terms) for terms in ({}, controls)]
 ```
 
 ```{python}
@@ -490,8 +505,15 @@ fm_panel("skew", controls).eap.show_table()
 #|   - Univariate regressions
 #|   - Regressions with controls
 
-fm_panel("coskew", {}).eap.show_table()
-fm_panel("coskew", controls).eap.show_table()
+for table in coskew_regressions:
+    table.eap.show_table()
+```
+
+```{python}
+#| code-fold: true
+
+with ptime():
+    idioskew_regressions = [fm_panel("idioskew", terms) for terms in ({}, controls)]
 ```
 
 ```{python}
@@ -502,6 +524,6 @@ fm_panel("coskew", controls).eap.show_table()
 #|   - Univariate regressions
 #|   - Regressions with controls
 
-fm_panel("idioskew", {}).eap.show_table()
-fm_panel("idioskew", controls).eap.show_table()
+for table in idioskew_regressions:
+    table.eap.show_table()
 ```

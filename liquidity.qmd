@@ -23,7 +23,7 @@ from eap_pl import (
     bivariate_months, build_book_to_market, build_momentum, build_sizes,
     correlation_matrix, fama_macbeth_table, format_fit, hac, load_parquet,
     load_pastor_stambaugh_2013, mean_cross_sections, monthly_panel,
-    period_correlations, persistence, plot_cumulative_returns,
+    period_correlations, persistence, plot_cumulative_returns, ptime,
 )
 from eap_pl._portfolios import assign_portfolio, portfolio_months, spread
 ```
@@ -460,15 +460,24 @@ for term in ("illiq12", "log_illiq12"):
 
 ```{python}
 #| code-fold: true
+
+window_regressions = []
+with ptime():
+    for terms in (raw, logged):
+        specifications = [[term, *extra] for term in terms for extra in ([], list(controls))]
+        window_regressions.append(illiquidity_regressions(specifications, terms | controls))
+```
+
+```{python}
+#| code-fold: true
 #| label: tbl-bem13-fm-windows
 #| tbl-cap: Fama–MacBeth regressions by illiquidity window (BEM Table 13.11)
 #| tbl-subcap:
 #|   - Raw illiquidity with and without controls
 #|   - Log-transformed illiquidity with and without controls
 
-for terms in (raw, logged):
-    specifications = [[term, *extra] for term in terms for extra in ([], list(controls))]
-    illiquidity_regressions(specifications, terms | controls).eap.show_table()
+for table in window_regressions:
+    table.eap.show_table()
 ```
 
 ## Liquidity Factors

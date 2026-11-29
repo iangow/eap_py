@@ -22,7 +22,7 @@ import polars as pl
 from eap_pl import (
     bivariate_months, build_book_to_market, build_momentum, build_sizes,
     fama_macbeth_table, format_fit, hac, load_parquet, mean_cross_sections,
-    monthly_panel, period_correlations, plot_cumulative_returns,
+    monthly_panel, period_correlations, plot_cumulative_returns, ptime,
 )
 from eap_pl._portfolios import assign_portfolio, portfolio_months, spread
 ```
@@ -409,12 +409,19 @@ The reversal slope is −0.048 without controls and −0.062 with all four contr
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem12-lagged-fama-macbeth
-#| tbl-cap: Fama–MacBeth regressions with individual past monthly returns (BEM Table 12.11)
 
 lag_terms = list(lag_labels)
 specifications = [[term] for term in lag_terms] + [lag_terms]
-fama_macbeth_table(panel, specifications, lag_labels, digits=3).eap.show_table()
+with ptime():
+    lagged_regressions = fama_macbeth_table(panel, specifications, lag_labels, digits=3)
+```
+
+```{python}
+#| code-fold: true
+#| label: tbl-bem12-lagged-fama-macbeth
+#| tbl-cap: Fama–MacBeth regressions with individual past monthly returns (BEM Table 12.11)
+
+lagged_regressions.eap.show_table()
 ```
 
 ```{python}

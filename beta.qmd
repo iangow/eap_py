@@ -29,7 +29,7 @@ See @tbl-data-vintages for the source vintages.
 import polars as pl
 import statspai as sp
 
-from eap_pl import load_daily_beta_inputs, load_parquet
+from eap_pl import load_daily_beta_inputs, load_parquet, ptime
 ```
 
 ## Estimating Beta {#estimate-market-beta}
@@ -303,16 +303,17 @@ def daily_betas(anchors):
 #| echo: false
 
 # Batch by security to bound the memory needed for the daily cross-products.
-permnos = universe["permno"].unique().sort().to_list()
-batches = [permnos[start:start + 1000] for start in range(0, len(permnos), 1000)]
-daily = pl.concat([
-    daily_betas(universe.filter(pl.col("permno").is_between(batch[0], batch[-1])))
-    for batch in batches
-])
+with ptime():
+    permnos = universe["permno"].unique().sort().to_list()
+    batches = [permnos[start:start + 1000] for start in range(0, len(permnos), 1000)]
+    daily = pl.concat([
+        daily_betas(universe.filter(pl.col("permno").is_between(batch[0], batch[-1])))
+        for batch in batches
+    ])
 
-betas = daily
-for label, (months, minimum) in monthly_windows.items():
-    betas = betas.join(monthly_beta(label, months, minimum), on=keys, how="left", validate="1:1")
+    betas = daily
+    for label, (months, minimum) in monthly_windows.items():
+        betas = betas.join(monthly_beta(label, months, minimum), on=keys, how="left", validate="1:1")
 
 beta_labels = [*daily_windows, *monthly_windows, "SW", "D"]
 window_months = {label: months for label, (months, _) in (daily_windows | monthly_windows).items()}
@@ -636,19 +637,20 @@ I use the same winsorization as for the Pearson correlations and apply six Newey
 The CAPM predicts that the mean slope estimates the market risk premium and the mean intercept is zero.
 
 ```{python}
-fm_data = (
-    clipped
-    .unpivot(on=beta_labels, index=keys, variable_name="measure", value_name="beta")
-    .join(outcomes.select(*keys, "excess"), on=keys, validate="m:1")
-    .filter(pl.all_horizontal(pl.col("beta", "excess").is_finite()))
-)
-fm = {
-    b: sp.fama_macbeth(
-        "excess ~ beta", data=fm_data.filter(pl.col("measure") == b),
-        time="month", lags=6,
+with ptime():
+    fm_data = (
+        clipped
+        .unpivot(on=beta_labels, index=keys, variable_name="measure", value_name="beta")
+        .join(outcomes.select(*keys, "excess"), on=keys, validate="m:1")
+        .filter(pl.all_horizontal(pl.col("beta", "excess").is_finite()))
     )
-    for b in beta_labels
-}
+    fm = {
+        b: sp.fama_macbeth(
+            "excess ~ beta", data=fm_data.filter(pl.col("measure") == b),
+            time="month", lags=6,
+        )
+        for b in beta_labels
+    }
 ```
 
 ```{python}
