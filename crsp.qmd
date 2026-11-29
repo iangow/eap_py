@@ -16,8 +16,6 @@ See @tbl-data-vintages for source update dates.
 
 ### The CRSP US-Based Common Stock Sample {#build-the-monthly-common-stock-sample}
 
-At each calendar month-end, keep securities with a historical share code of 10 or 11.
-I do not restrict the exchange or require a price to count a stock.
 For market capitalization, use the absolute alternate price times shares outstanding.
 Dividing by 1,000 gives millions of dollars because CRSP reports shares in thousands.
 
@@ -39,7 +37,12 @@ msf = (
         .then((pl.col("altprc") * pl.col("shrout")).abs() / 1000),
     )
 )
+```
 
+At each calendar month-end, keep securities with a historical share code of 10 or 11.
+The names records define the universe, so the left join retains eligible stocks across exchanges and when price is missing.
+
+```{python}
 names = (
     load_parquet("msenames", "crsp")
     .filter(
@@ -59,13 +62,21 @@ names = (
     .select("permno", "month", "exchcd", "siccd")
 )
 universe = names.join(msf, on=["permno", "month"], how="left", validate="1:1")
+```
 
+I put the Fama–French factors on the same month-start dates as the stock data for the later return comparisons.
+
+```{python}
 factors = (
     load_parquet("factors_monthly", "ff")
     .select(pl.col("date").dt.month_start().alias("month"), "mktrf", "rf")
     .filter(pl.col("month").is_between(first, last))
 )
+```
 
+For the market-value figures, I load the monthly CPI and take December 2012 as the base month.
+
+```{python}
 cpi = (
     pl.read_csv("data/cpi-aucns.csv", try_parse_dates=True)
     .rename({"observation_date": "month", "CPIAUCNS": "cpi"})
@@ -109,7 +120,11 @@ composition = (
 assert composition["cpi"].is_not_null().all()
 assert composition["cpi"].gt(0).all()
 assert composition["month"].n_unique() == 1045
+```
 
+For each month and exchange, count stocks and sum their real market capitalization. The grid includes months in which an exchange has no stocks, so those groups get a zero.
+
+```{python}
 def summarize_composition(sample, group, labels):
     summary = sample.group_by("month", group).agg(
         stocks=pl.len(),
@@ -135,7 +150,11 @@ total = (
     .select(by_exchange.columns)
 )
 by_exchange = pl.concat([total, by_exchange])
+```
 
+I use the same plotting function for the count and market-value series, with the total shown in black.
+
+```{python}
 def plot_composition(data, group, labels, measure, y_label):
     colors = [
         "#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b",
@@ -269,7 +288,11 @@ poor_performance = (
     | pl.col("dlstcd").is_between(551, 574)
 )
 imputed_delist = pl.when(poor_performance).then(-0.30).otherwise(-1.00)
+```
 
+I join the regular and delisting returns to the formation universe by holding month. Subtracting that month's risk-free return gives the two excess-return series.
+
+```{python}
 return_panel = (
     universe
     .with_columns(formation_month="month")
@@ -294,7 +317,6 @@ return_panel = (
 )
 ```
 
-The Fama–French risk-free return applies to the holding month, not the formation month.
 I first calculate the statistics across stocks for each return month, then average those monthly statistics.
 In particular, the means give each month equal weight, irrespective of the number of stocks in that month.
 I use sample standard deviations, bias-adjusted skewness and excess kurtosis, and linearly interpolated quantiles.
@@ -327,7 +349,11 @@ def summarize_returns(start):
         .agg(pl.exclude("month", "series").mean())
         .collect()
     )
+```
 
+I arrange the four return series as columns and calculate the summary for each of the two sample periods.
+
+```{python}
 def display_returns(table):
     labels = {
         "excess_adj": "Adjusted excess",

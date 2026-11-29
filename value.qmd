@@ -96,9 +96,7 @@ sizes = all_sizes.filter(
 
 ## Summary Statistics
 
-The numerator and denominator come from the same annual vintage.
-For the dollar amounts in the table, express both in December 2012 dollars using the CPI for the observation month.
-The common deflator leaves the book-to-market ratio unchanged.
+I join the book-to-market data to the monthly panel by stock and formation month.
 
 ```{python}
 from eap_pl import mean_cross_sections, monthly_panel
@@ -108,6 +106,13 @@ panel = (
     .join(book_to_market.lazy(), on=keys, how="left", validate="1:1")
     .collect()
 )
+```
+
+The numerator and denominator come from the same annual vintage.
+For the dollar amounts in the table, express both in December 2012 dollars using the CPI for the observation month.
+The common deflator leaves the book-to-market ratio unchanged.
+
+```{python}
 cpi = pl.read_csv("data/cpi-aucns.csv", try_parse_dates=True).rename(
     {"observation_date": "month", "CPIAUCNS": "cpi"}
 )

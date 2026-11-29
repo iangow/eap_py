@@ -66,7 +66,11 @@ windows = daily_windows | monthly_windows
 vintage = "201406"
 daily_factors = get_ff_factors("daily", vintage=vintage)
 monthly_factors = get_ff_factors("monthly", vintage=vintage)
+```
 
+I assemble the formation panel with next-month excess returns and the size, book-to-market, momentum, and reversal controls.
+
+```{python}
 sizes = build_sizes()
 monthly_stocks = (
     load_parquet("msf", "crsp")
@@ -86,6 +90,11 @@ formation = (
     .collect()
 )
 anchors = formation.select(keys)
+```
+
+I estimate the daily and monthly measures at the formation dates in that panel. The return histories start before the first formation month so those first windows can include earlier observations.
+
+```{python}
 daily_stocks = load_parquet("dsf", "crsp").filter(
     pl.col("date").is_between(first.dt.offset_by("-11mo"), last.dt.month_end()),
 )
@@ -113,6 +122,11 @@ illiq = (
     .select(*keys, "illiq")
     .collect()
 )
+```
+
+I join the two sets of skewness estimates and the illiquidity control to the formation panel.
+
+```{python}
 panel = (
     formation
     .join(daily_measures, on=keys, validate="1:1")
@@ -325,6 +339,11 @@ specifications = {
     "FFC α": "mkt + smb + hml + mom_factor",
     "FFCPS α": "mkt + smb + hml + mom_factor + ps",
 }
+```
+
+For each skewness measure and window, I form deciles and estimate the spread under both weighting schemes. I save the fitted spread and its standard error for the figure.
+
+```{python}
 portfolio_tables = {}
 spread_estimates = []
 for family, terms in labels.items():

@@ -107,6 +107,11 @@ monthly_stock = (
         .then(pl.col("altprc").abs() * pl.col("shrout")),
     )
 )
+```
+
+I match each stock-month to the market and risk-free returns. The monthly beta calculation uses observations with both stock and market excess returns.
+
+```{python}
 monthly_market = load_parquet("factors_monthly", "ff").select(
     pl.col("date").dt.month_start().alias("month"), "mktrf", "rf",
 )
@@ -116,9 +121,6 @@ monthly_excess = (
     .select(*keys, "mktrf", retrf=pl.col("ret") - pl.col("rf"))
     .filter(pl.all_horizontal(pl.col("retrf", "mktrf").is_finite()))
 )
-
-def beta_slope(stock, market):
-    return pl.cov(stock, market) / pl.col(market).var()
 ```
 
 The covariance-over-variance formula applies directly to monthly returns.
@@ -126,6 +128,10 @@ I include the formation dates in the rolling index so a window is evaluated even
 The window is open at its left endpoint and includes the formation month.
 
 ```{python}
+def beta_slope(stock, market):
+    return pl.cov(stock, market) / pl.col(market).var()
+
+
 monthly_windows = {"1Y": (12, 10), "2Y": (24, 20), "3Y": (36, 24), "5Y": (60, 24)}
 daily_windows = {"1M": (1, 15), "3M": (3, 50), "6M": (6, 100),
                  "12M": (12, 200), "24M": (24, 450)}
@@ -137,7 +143,11 @@ monthly_returns = (
     .sort(keys)
     .collect()
 )
+```
 
+For each window length, I apply the slope formula and retain estimates with enough matched observations.
+
+```{python}
 def monthly_beta(label, months, minimum):
     return (
         monthly_returns
@@ -495,7 +505,11 @@ members = (
     .with_columns(decile=decile.over("measure", "month").cast(pl.String))
     .join(outcomes.lazy(), on=keys, validate="m:1")
 )
+```
 
+I calculate equal- and value-weighted holding returns within each beta decile. For value weights, the same stocks enter the numerator and denominator.
+
+```{python}
 # Use the same stocks in the numerator and denominator of the weighted return.
 has_weight = pl.all_horizontal(pl.col("cap", "excess").is_finite())
 cap = pl.col("cap").filter(has_weight)

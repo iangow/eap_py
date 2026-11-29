@@ -155,8 +155,11 @@ factors = (
 )
 ff3 = ["market", "smb", "hml"]
 weights = {"VW": "Value weighted", "EW": "Equal weighted"}
+```
 
+I match each spread to the factors in the month when the return is earned, then fit the chosen set of models.
 
+```{python}
 def spread_statistics(series, weight, *, ff_factors=ff3, capm=True):
     sample = (
         series
@@ -340,8 +343,11 @@ def two_way_results(
         **{label: value[metric] for label, value in stats.items()},
     } for metric in ("Return", "CAPM α", "FF α"))
     return [{"Weights": weights[weight], **row} for row in rows]
+```
 
+I apply this summary to dependent sorts on capitalization and momentum.
 
+```{python}
 quintiles = [str(i) for i in range(1, 6)]
 size_momentum = bivariate_months(sort_panel, "cap", "mom", nyse=False, dependent=True)
 ```

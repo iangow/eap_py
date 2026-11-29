@@ -102,7 +102,11 @@ with ptime():
         .join(skew.select(*keys, "coskew_5y", "idioskew_5y"), on=keys, validate="1:1")
         .join(idio, on=keys, validate="1:1")
     )
+```
 
+With the full panel assembled, I calculate the monthly NYSE size cutoff. I then apply the price screen and impose the size cutoff within that sample.
+
+```{python}
 nyse_cutoff = (
     panel
     .filter((pl.col("exchcd") == 1) & pl.col("cap").is_finite())
@@ -120,9 +124,6 @@ samples = {"CRSP": panel, "Price": price_sample, "Size": size_sample}
 
 ```{python}
 #| code-fold: true
-#| label: fig-bem16-coverage
-#| fig-cap: Share of the full CRSP sample retained by the price and size screens
-#| fig-alt: Two time-series panels compare the fractions of stocks and market capitalization retained by the price screen and the additional size screen.
 
 from plotnine_polars import aes
 
@@ -147,6 +148,15 @@ coverage = (
     )
     .sort("month")
 )
+```
+
+The figure shows the fractions of stocks and market capitalization retained each month, relative to the full CRSP sample.
+
+```{python}
+#| code-fold: true
+#| label: fig-bem16-coverage
+#| fig-cap: Share of the full CRSP sample retained by the price and size screens
+#| fig-alt: Two time-series panels compare the fractions of stocks and market capitalization retained by the price screen and the additional size screen.
 
 (
     coverage
@@ -260,7 +270,11 @@ factor_returns = (
 )
 sorts = {term: label for term, label in variables.items() if term != "log_cap"}
 omitted_factors = {"cap": "smb", "bm": "hml", "mom": "mom_factor"}
+```
 
+Within each screened sample, I form the deciles and estimate the high-minus-low return and alphas for both portfolio weights.
+
+```{python}
 def portfolio_tables(sample):
     rows = {"VW": [], "EW": []}
     for variable, label in sorts.items():

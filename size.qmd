@@ -121,9 +121,9 @@ stats.eap.show_table()
 
 The average monthly mean market capitalization is much larger than the average monthly median, reflecting the concentration of market capitalization in a few stocks.
 
+Within each month I rank stocks by market capitalization and calculate the share held by the largest 1%, 5%, 10%, and 25%.
+
 ```{python}
-#| label: fig-bem9-concentration
-#| fig-cap: Share of market capitalization held by the largest stocks (BEM Figure 9.1)
 #| code-fold: true
 
 from plotnine_polars import aes
@@ -143,6 +143,15 @@ shares = (
     )
     .sort("month")
 )
+```
+
+@fig-bem9-concentration tracks those shares over time.
+
+```{python}
+#| label: fig-bem9-concentration
+#| fig-cap: Share of market capitalization held by the largest stocks (BEM Figure 9.1)
+#| code-fold: true
+
 (
     shares
     .unpivot(index="month", variable_name="group", value_name="share")

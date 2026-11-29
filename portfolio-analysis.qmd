@@ -18,6 +18,8 @@ from eap_pl import build_annual_panel
 annual_panel = build_annual_panel()
 ```
 
+I read the annual Fama–French and momentum factors and join them by holding year.
+
 ```{python}
 #| code-fold: true
 
@@ -41,6 +43,13 @@ def read_annual_factors(path, columns):
 ff3 = read_annual_factors("data/ff3-201607.csv", ["Holding year", "MKT", "SMB", "HML", "RF"])
 momentum = read_annual_factors("data/momentum-202412.csv", ["Holding year", "MOM"])
 factors = ff3.drop("RF").join(momentum, on="Holding year", validate="1:1")
+```
+
+I fit each portfolio's mean or factor-adjusted return over holding years.
+I match returns on portfolios formed in year $t$ to the factors in year $t+1$.
+
+```{python}
+#| code-fold: true
 
 factor_models = {
     "Excess return": [],
@@ -66,7 +75,12 @@ def fit_portfolios(returns, columns, model="Excess return"):
         column: hac(f"outcome ~ {rhs}", sample.select(pl.col(column).alias("outcome"), *terms))
         for column in columns
     }
+```
 
+The table helpers show the holding year explicitly and arrange the estimates for the portfolio grids and spreads.
+
+```{python}
+#| code-fold: true
 
 def show_holding_year(returns):
     (
@@ -237,7 +251,11 @@ def univariate_series(cells, outcome):
         .sort("year")
         .select("year", *portfolio_columns, (pl.col("7") - pl.col("1")).alias("7–1"))
     )
+```
 
+I compute equal- and value-weighted returns within each portfolio and year, then use the same reshaping function to calculate each 7–1 spread.
+
+```{python}
 r = pl.col("excess")
 valid = pl.all_horizontal(r.is_finite(), pl.col("MktCap").is_finite())
 w = pl.col("MktCap").filter(valid)

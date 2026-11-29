@@ -24,14 +24,18 @@ annual_panel = build_annual_panel()
 
 Compare three univariate regressions with a regression that includes beta, size, and book-to-market together.
 The outcome is the next year's excess return in percent.
-Following @bali2016 [chap. 6], winsorize the regressors at 0.5% in each year's regression sample.
-Use six Newey–West lags when estimating standard errors for the averages.
 
 ```{python}
 import statspai as sp
 
 specifications = [["Beta"], ["Size"], ["BM"], ["Beta", "Size", "BM"]]
 term_labels = {"BM": "Book-to-market"}
+```
+
+Following @bali2016 [chap. 6], winsorize the regressors at 0.5% in each year's regression sample.
+Use six Newey–West lags when estimating standard errors for the averages.
+
+```{python}
 fits = []
 for terms in specifications:
     sample = (

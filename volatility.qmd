@@ -73,7 +73,11 @@ keys = ["permno", "month"]
 daily_windows = {"1m": (1, 15), "3m": (3, 50), "6m": (6, 100), "12m": (12, 200)}
 monthly_windows = {"1y": (12, 10), "2y": (24, 20), "3y": (36, 24), "5y": (60, 24)}
 windows = daily_windows | monthly_windows
+```
 
+I identify the formation stock-months and load enough earlier returns for the longest daily and monthly windows.
+
+```{python}
 anchors = load_beta_universe(first, last).sort(keys).collect()
 daily = load_parquet("dsf", "crsp").filter(
     pl.col("date").is_between(first.dt.offset_by("-11mo"), last.dt.month_end())
@@ -84,7 +88,11 @@ monthly = (
     .select("permno", "ret", date=pl.col("date").dt.month_start())
     .with_columns(pl.when(pl.col("ret").is_finite()).then("ret").alias("ret"))
 )
+```
 
+I match momentum to the other factors by date at each frequency.
+
+```{python}
 vintage = "201406"
 daily_factors = get_ff_factors("daily", vintage=vintage).join(
     get_ff_factors("momentum_daily", vintage=vintage), on="date", how="left", validate="1:1"
@@ -92,10 +100,16 @@ daily_factors = get_ff_factors("daily", vintage=vintage).join(
 monthly_factors = get_ff_factors("monthly", vintage=vintage).join(
     get_ff_factors("momentum", vintage=vintage), on="date", how="left", validate="1:1"
 )
+```
 
+I annualize daily volatility using 252 trading days.
+
+```{python}
 with ptime():
     daily_vol = rolling_volatility(anchors, daily, daily_factors, daily_windows, 252)
 ```
+
+I annualize monthly volatility using 12 months and join both sets of estimates by stock and formation month.
 
 ```{python}
 with ptime():
@@ -340,8 +354,11 @@ factor_returns = (
 
 models = {"Return": [], "FFC α": ["mkt", "smb", "hml", "mom_factor"]}
 models["FFCPS α"] = [*models["FFC α"], "ps"]
+```
 
+I fit the spread regressions on holding-month returns and factors.
 
+```{python}
 def spread_statistics(series, weight):
     sample = (
         series
@@ -354,8 +371,11 @@ def spread_statistics(series, weight):
                              sample.drop_nulls([weight, *terms])), "Intercept")
         for name, terms in models.items()
     }
+```
 
+I use the same decile assignments and table calculations for both return series. The return column determines whether the delisting adjustment enters the portfolio outcome.
 
+```{python}
 def decile_returns(return_column):
     sample = panel.with_columns(excess=pl.col(return_column))
     return {

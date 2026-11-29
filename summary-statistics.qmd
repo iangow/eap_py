@@ -127,7 +127,11 @@ def cross_section(variable):
         x.max().alias("Max"),
         x.count().alias("n"),
     ]
+```
 
+I apply this set of expressions to beta within each year. The same expressions will summarize the other characteristics below.
+
+```{python}
 annual_stats = (
     annual_beta
     .group_by("year")
@@ -175,22 +179,38 @@ The time-series average hides that change.
 {{< include _show-code.qmd >}}
 
 The December beta observations already calculated for @tbl-bem2-annual define the stock-years in the panel.
-The helper uses `permno` and formation year as the join keys.
-`build_sizes()` provides December market capitalization and its log, as described in @sec-size-replication.
-`build_book_to_market()` supplies the ratio of prior-year fiscal book equity to prior December market capitalization, as described in @sec-value-replication.
-I use its signed ratio, consistent with the negative observations in BEM Table 2.3.
+I use `permno` and `year` as the join keys, with `year` denoting the formation year.
 
 ```{python}
 #| echo: false
 #| output: asis
 
-show_code(build_annual_panel, "betas", "keys", "sizes", "capitalizations", "book_to_market")
+show_code(build_annual_panel, "betas", "keys")
+```
+
+`build_sizes()` provides monthly market capitalization and its log, as described in @sec-size-replication.
+I keep the December observations and use their calendar year as the formation year.
+
+```{python}
+#| echo: false
+#| output: asis
+
+show_code(build_annual_panel, "sizes", "capitalizations")
+```
+
+`build_book_to_market()` supplies the ratio of prior-year fiscal book equity to prior December market capitalization, as described in @sec-value-replication.
+I keep the signed ratio for December, consistent with the negative observations in BEM Table 2.3.
+
+```{python}
+#| echo: false
+#| output: asis
+
+show_code(build_annual_panel, "book_to_market")
 ```
 
 It appears that BEM compound the available unadjusted monthly CRSP returns for each stock and holding year in the methodologies sample.[^annual-delisting]
 I follow that approach here.
 However, in @sec-bem-returns I follow BEM's convention of adjusting monthly holding returns for delistings.
-I compound the monthly risk-free returns separately, requiring 12 observations for the year.
 
 [^annual-delisting]: Using unadjusted monthly returns, I obtain an average annual cross-sectional mean and fifth percentile of 12.40% and −67.47%, close to 12.40% and −67.46% in BEM Table 2.3.
     Applying BEM's monthly delisting rule [@bali2016, sec. 7.2] before compounding, with the same formation sample and risk-free returns, gives 11.75% and −69.62%.
@@ -199,7 +219,16 @@ I compound the monthly risk-free returns separately, requiring 12 observations f
 #| echo: false
 #| output: asis
 
-show_code(build_annual_panel, "stock_returns", "risk_free")
+show_code(build_annual_panel, "stock_returns")
+```
+
+I compound the monthly risk-free returns separately, requiring 12 observations for the year.
+
+```{python}
+#| echo: false
+#| output: asis
+
+show_code(build_annual_panel, "risk_free")
 ```
 
 Subtract the annual risk-free return from the stock return and express the difference in percentage points.
