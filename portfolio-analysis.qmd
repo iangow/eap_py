@@ -358,6 +358,32 @@ for variable in characteristics:
 pl.DataFrame(rows, schema=["Outcome", *univariate_columns, "7–1 t-statistic"], orient="row").eap.show_table()
 ```
 
+@fig-bem5-size-by-beta compares stock sizes across the seven beta portfolios formed in December 2012.
+I use log market capitalization, as in @sec-summary-characteristics.
+Each box spans the 25th to the 75th percentile, and the line inside marks the median.
+The whiskers reach the farthest observations within 1.5 interquartile ranges of the box, and points mark observations farther out.
+The two lowest-beta portfolios have the lowest median sizes, but their size distributions overlap with those of the other portfolios.
+
+```{python}
+#| label: fig-bem5-size-by-beta
+#| fig-cap: Log market capitalization by beta portfolio in December 2012. Size is the natural log of market capitalization in millions of dollars.
+#| fig-alt: Seven boxplots compare log market capitalization across beta portfolios. The first two portfolios have lower medians, with overlap in the distributions across portfolios.
+#| code-fold: true
+
+from plotnine_polars import aes, element_blank
+
+(
+    beta_members
+    .filter(pl.col("year") == 2012, pl.col("Size").is_finite())
+    .select(pl.col("portfolio").cast(pl.String), log_cap="Size")
+    .ggplot(aes(x="portfolio", y="log_cap"))
+    .geom_boxplot(fill="#c8e1e8", color="#15627c", outlier_size=1.4, outlier_alpha=0.55)
+    .labs(x="Beta portfolio (low to high)", y="Log market capitalization")
+    .theme_minimal()
+    .add_theme(figure_size=(7.5, 4.0), panel_grid_major_x=element_blank())
+)
+```
+
 []{#sort-on-size-or-book-to-market}
 
 The same percentile cutoffs can be applied to other sort variables.
@@ -404,8 +430,6 @@ Book-to-market has its highest return in the highest-ratio portfolio.
 #| fig-cap: Average next-year excess returns by univariate portfolio
 #| fig-alt: Three lines show average excess returns across seven portfolios. The smallest-cap portfolio and the highest book-to-market portfolio have the largest returns in their respective sorts.
 #| code-fold: true
-
-from plotnine_polars import aes, element_blank
 
 portfolio_returns = pl.DataFrame({
     "portfolio": range(1, 8),

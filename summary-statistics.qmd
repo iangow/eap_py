@@ -297,6 +297,133 @@ Taking logs compresses the largest market capitalizations and reduces both skewn
 Next-year excess returns have positive skewness and high excess kurtosis on average, with a few very large gains stretching the right tail.
 The annual mean excess return averages 12.40%, and the annual median averages about 0.90%.
 
+### Distribution Shapes in the Methodologies Sample
+
+To compare shapes across variables, I express each observation in standard deviations from its own year's mean, using the same standardization as in the chapter's opening example.
+As in @tbl-bem2-characteristics, each available year gets equal weight.
+
+```{python}
+#| code-fold: true
+
+from mizani.labels import label_percent
+
+shape_labels = {
+    "MktCap": "Market capitalization",
+    "Size": "Log market capitalization",
+    "BM": "Book-to-market",
+    "excess": "Next-year excess return",
+}
+cross_section_keys = ["year", "measure"]
+x = pl.col("value")
+shape_data = (
+    annual_panel
+    .unpivot(on=list(shape_labels), index="year", variable_name="measure")
+    .filter(x.is_finite())
+    .with_columns(
+        z=(x - x.mean().over(cross_section_keys)) / x.std(ddof=0).over(cross_section_keys),
+        weight=1 / pl.len().over(cross_section_keys) / pl.col("year").n_unique().over("measure"),
+        measure=pl.col("measure").replace_strict(shape_labels).cast(pl.Enum(list(shape_labels.values()))),
+    )
+)
+```
+
+For the histograms, I keep the two capitalization measures.
+Summing the weights within a bin averages its share of stocks across years.
+In @fig-bem2-capitalization-shape, most raw market capitalizations cluster just below the mean, which a few very large stocks pull to the right.
+The distribution of log market capitalization is much more symmetric, which helps explain why BEM use it as a measure of size [@bali2016, sec. 2.2].
+
+```{python}
+#| label: fig-bem2-capitalization-shape
+#| fig-cap: Distributions of market capitalization and its logarithm. Bars show the average annual share of stocks in each bin. The figure shows the range from −4 to 4 standard deviations and uses separate vertical scales.
+#| fig-alt: Market capitalization is concentrated in one bin just below the mean. Log market capitalization is spread across a roughly bell-shaped range.
+#| code-fold: true
+
+(
+    shape_data
+    .filter(pl.col("measure").is_in([shape_labels["MktCap"], shape_labels["Size"]]))
+    .ggplot(aes(x="z", weight="weight"))
+    .geom_histogram(binwidth=0.25, boundary=0, fill="#15627c")
+    .facet_wrap("measure", ncol=2, scales="free_y")
+    .scale_x_continuous(breaks=[-4, -2, 0, 2, 4], expand=(0, 0))
+    .scale_y_continuous(labels=label_percent())
+    .coord_cartesian(xlim=(-4, 4))
+    .labs(x="Standard deviations from the annual mean", y="Average share of stocks per bin")
+    .theme_minimal()
+    .add_theme(figure_size=(7.5, 3.4))
+)
+```
+
+For each tail, I accumulate the weights from the most distant observation toward the mean to find the share of stocks at least that far from the mean.
+For the normal benchmark, I use the probability of a deviation at least that far into one tail.
+
+```{python}
+#| code-fold: true
+
+# Accumulate the observation weights from farthest to nearest within each tail.
+tail_rates = (
+    shape_data
+    .with_columns(
+        distance=pl.col("z").abs(),
+        tail=pl.when(pl.col("z") < 0).then(pl.lit("Left tail")).otherwise(pl.lit("Right tail")),
+    )
+    .filter(pl.col("distance") >= 1)
+    .group_by("measure", "tail", "distance")
+    .agg(probability=pl.col("weight").sum())
+    .sort("distance", descending=True)
+    .with_columns(pl.col("probability").cum_sum().over("measure", "tail"))
+)
+
+distance = np.linspace(1, 4.4, 121)
+normal_tail = pl.DataFrame({
+    "distance": distance,
+    "probability": norm.sf(distance),
+    "tail": "Normal",
+})
+```
+
+I plot the empirical tail frequencies as steps and overlay the corresponding one-sided normal probabilities.
+In @fig-bem2-empirical-tails the two tails of log market capitalization stay relatively close to the normal benchmark.
+For raw market capitalization and next-year excess returns, large positive deviations reach much farther from the mean than negative ones.
+There is no left-tail curve for raw market capitalization because no stock lies a full standard deviation below its year's mean.
+Book-to-market has extreme observations on both sides.
+Its farthest observations are negative, even though large positive deviations are more frequent at some distances.
+Cubing gives those farthest observations a large weight in skewness, and taking fourth powers gives them an even larger weight in kurtosis.
+
+```{python}
+#| label: fig-bem2-empirical-tails
+#| fig-cap: Average annual tail frequencies in the methodologies sample. The normal benchmark gives the same probability for either tail. Both axes are logarithmic, and each empirical curve ends at its most distant observation.
+#| fig-alt: Raw market capitalization and next-year excess returns have far-reaching right tails. Log market capitalization has shorter and more nearly symmetric tails. Book-to-market extends far on both sides and reaches farthest on the left.
+#| code-fold: true
+
+tail_colors = {"Left tail": "#9b552a", "Right tail": "#15627c", "Normal": "#555555"}
+(
+    tail_rates
+    .ggplot(aes(x="distance", y="probability", color="tail", linetype="tail"))
+    .geom_step(direction="vh", size=0.85)
+    .geom_line(data=normal_tail, size=0.75)
+    .facet_wrap("measure", ncol=2)
+    .scale_color_manual(values=tail_colors, breaks=list(tail_colors))
+    .scale_linetype_manual(
+        values={"Left tail": "dashdot", "Right tail": "solid", "Normal": "dashed"},
+        breaks=list(tail_colors),
+    )
+    .scale_x_continuous(
+        trans="log2", breaks=[1, 2, 4, 8, 16, 32, 64], minor_breaks=None,
+        labels=lambda values: [f"{value:g}" for value in values],
+    )
+    .scale_y_log10(
+        breaks=[0.1, 0.01, 0.001, 0.0001, 0.00001], minor_breaks=None,
+        labels=lambda values: [f"{100 * value:g}%" for value in values],
+    )
+    .labs(
+        x="Distance from the annual mean (standard deviations)", y="Average share of stocks",
+        color="", linetype="",
+    )
+    .theme_minimal()
+    .add_theme(figure_size=(7.5, 5), legend_position="bottom")
+)
+```
+
 ```{python}
 #| include: false
 
