@@ -10,6 +10,8 @@ In Chapter 3, @bali2016 compare the cross-sectional associations among beta, siz
 I use the 1988–2012 annual panel from @sec-summary-statistics.
 
 ```{python}
+from itertools import combinations
+
 import polars as pl
 from plotnine_polars import aes
 
@@ -49,19 +51,33 @@ With ties, give equal values their average rank and compute the Pearson correlat
 This is the calculation used by `pl.corr(method="spearman")`, including when @eq-bem3-spearman applies.
 
 ```{python}
-variables = {"Beta": "Beta", "Size": "Size", "BM": "Book-to-market", "excess": "Next-year return"}
+variables = ["Beta", "Size", "BM", "excess"]
+
 annual = period_correlations(annual_panel, variables, "year").sort("year")
 ```
 
 ```{python}
 #| label: tbl-bem3-annual
-#| tbl-cap: Annual Pearson and Spearman correlations (BEM Table 3.1)
+#| tbl-cap: Annual Pearson and Spearman correlations (BEM Table 3.1) [In formation year $t$, $\rho_t$ denotes Pearson correlation and $\rho_t^S$ denotes Spearman correlation. The variables are market beta ($\beta$), log market capitalization ($\mathit{Size}$), book-to-market ($\mathit{BM}$), and next-year excess return ($r_{t+1}$).]{.table-caption-note}
 #| code-fold: true
-pair_labels = {
-    c: c.replace("excess", "Return").replace("BM", "Book-to-market")
-    for c in annual.columns if "excess" in c or "BM" in c
+
+symbols = {
+    "Beta": r"\beta",
+    "Size": r"\mathit{Size}",
+    "BM": r"\mathit{BM}",
+    "excess": r"r_{t+1}",
 }
-annual.rename(pair_labels).rename({"year": "Year"}).eap.show_table()
+
+
+def correlation_headers(rho):
+    return {
+        f"{method} {a}–{b}": rf"${rho}{superscript}({symbols[a]}, {symbols[b]})$"
+        for a, b in combinations(variables, 2)
+        for method, superscript in [("Pearson", ""), ("Spearman", "^S")]
+    }
+
+
+annual.rename({"year": "$t$", **correlation_headers(r"\rho_t")}).eap.show_table()
 ```
 
 ### Average Cross-Sectional Correlations {#average-across-years}
@@ -70,13 +86,13 @@ Average the annual coefficients for each pair.
 If $\mathcal T_{XY}$ is the set of years with an available coefficient and $N_{XY}$ is its size, the Pearson and Spearman averages are
 
 $$
-\bar\rho(X,Y)=\frac{1}{N_{XY}}\sum_{t\in\mathcal T_{XY}}\rho_t(X,Y)
+\rho(X,Y)=\frac{1}{N_{XY}}\sum_{t\in\mathcal T_{XY}}\rho_t(X,Y)
 $$ {#eq-bem3-average-pearson}
 
 and
 
 $$
-\bar\rho^S(X,Y)=\frac{1}{N_{XY}}\sum_{t\in\mathcal T_{XY}}\rho_t^S(X,Y).
+\rho^S(X,Y)=\frac{1}{N_{XY}}\sum_{t\in\mathcal T_{XY}}\rho_t^S(X,Y).
 $$ {#eq-bem3-average-spearman}
 
 Each available year has the same weight.
@@ -89,9 +105,10 @@ average = annual.select(pl.exclude("year").mean())
 
 ```{python}
 #| label: tbl-bem3-average
-#| tbl-cap: Average annual correlations by pair (BEM Table 3.2)
+#| tbl-cap: Average annual correlations by pair (BEM Table 3.2) [The Pearson averages are denoted by $\rho$ and the Spearman averages by $\rho^S$.]{.table-caption-note}
 #| code-fold: true
-average.rename(pair_labels).eap.show_table()
+
+average.rename(correlation_headers(r"\rho")).eap.show_table()
 ```
 
 ## Interpreting Correlations {#interpret-the-correlations}
@@ -107,7 +124,8 @@ In the second figure, the return paired with year $t$ comes from year $t+1$.
 #| fig-alt: Three line plots compare Pearson and Spearman correlations by formation year. Beta and size move together, while their correlations with book-to-market are usually negative.
 
 def plot_correlations(pairs):
-    labels = [f"{variables[a]} and {variables[b]}" for a, b in pairs]
+    years = annual["year"]
+    labels = [f"${symbols[a]}$ and ${symbols[b]}$" for a, b in pairs]
     correlations = pl.concat(
         annual
         .select("year", Pearson=f"Pearson {a}–{b}", Spearman=f"Spearman {a}–{b}")
@@ -121,7 +139,7 @@ def plot_correlations(pairs):
         .geom_hline(yintercept=0, color="#b3b3b3", size=0.4)
         .geom_line(na_rm=True)
         .facet_wrap("pair", ncol=1)
-        .scale_x_continuous(breaks=range(1988, 2013, 4))
+        .scale_x_continuous(breaks=range(years.min(), years.max() + 1, 4))
         .scale_color_manual(values={"Pearson": "#24639a", "Spearman": "#ac4c27"})
         .scale_linetype_manual(values={"Pearson": "solid", "Spearman": "dashed"})
         .labs(x="Formation year", y="Correlation", color="", linetype="")
@@ -151,11 +169,12 @@ Its average of −0.04 in @tbl-bem3-average conceals that change.
 ## Presenting Correlations {#present-the-correlations}
 
 @tbl-bem3-matrix puts the same averages in a compact matrix.
-Read Pearson correlations below the diagonal and Spearman correlations above it.
 
 ```{python}
 #| label: tbl-bem3-matrix
-#| tbl-cap: Average Pearson (below diagonal) and Spearman (above diagonal) correlations (BEM Table 3.3)
+#| tbl-cap: Average Pearson and Spearman correlations (BEM Table 3.3) [Pearson correlations appear below the diagonal and Spearman correlations above it.]{.table-caption-note}
 #| code-fold: true
-correlation_matrix(average.row(0, named=True), variables).eap.show_table()
+
+matrix_labels = {name: f"${symbol}$" for name, symbol in symbols.items()}
+correlation_matrix(average.row(0, named=True), matrix_labels).eap.show_table()
 ```
