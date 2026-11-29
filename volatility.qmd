@@ -130,7 +130,6 @@ with ptime():
              days=pl.len())
         .filter(pl.col("days") >= 15)
         .select(*keys, "illiq")
-        .collect()
     )
 
     skewness = rolling_skewness(anchors, monthly, monthly_factors, {"5y": monthly_windows["5y"]})
@@ -147,20 +146,24 @@ with ptime():
         .select("permno", pl.col("month").dt.offset_by("-1mo"), "market",
                 excess=100 * (pl.col("adjusted") - pl.col("rf")),
                 raw_excess=100 * (pl.col("unadjusted") - pl.col("rf")))
-        .collect()
     )
 
     panel = (
         volatility
-        .join(skewness.select(*keys, "coskew_5y", "idioskew_5y"), on=keys, validate="1:1")
-        .join(betas, on=keys, how="left", validate="1:1")
+        .lazy()
+        .join(skewness.select(*keys, "coskew_5y", "idioskew_5y").lazy(), on=keys, validate="1:1")
+        .join(betas.lazy(), on=keys, how="left", validate="1:1")
         .join(sizes.select(*keys, "cap", "log_cap"), on=keys, how="left", validate="1:1")
         .join(build_book_to_market(sizes).select(*keys, "bm"), on=keys, how="left", validate="1:1")
-        .join(build_momentum(first, last).select(*keys, "mom"), on=keys, how="left", validate="1:1")
-        .join(monthly.select("permno", month="date", rev=100 * pl.col("ret")).collect(),
+        .join(
+            build_momentum(first, last).select(*keys, "mom").lazy(),
+            on=keys, how="left", validate="1:1",
+        )
+        .join(monthly.select("permno", month="date", rev=100 * pl.col("ret")),
               on=keys, how="left", validate="1:1")
         .join(illiquidity, on=keys, how="left", validate="1:1")
         .join(holding_returns, on=keys, how="left", validate="1:1")
+        .collect()
     )
 
 controls = {

@@ -70,8 +70,9 @@ sizes = build_sizes()
 book_to_market = build_book_to_market(sizes).select(*keys, "bm")
 panel = (
     monthly_panel(sizes, first, last)
-    .join(build_momentum(first, last), on=keys, how="left", validate="1:1")
+    .join(build_momentum(first, last).lazy(), on=keys, how="left", validate="1:1")
     .join(book_to_market, on=keys, how="left", validate="1:1")
+    .collect()
 )
 ```
 

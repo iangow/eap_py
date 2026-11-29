@@ -59,11 +59,15 @@ with ptime():
         monthly_panel(sizes.select(*keys, "cap", "log_cap", "exchcd"), first, last,
                       monthly_factors=monthly_factors)
         .join(build_book_to_market(sizes).select(*keys, "bm"), on=keys, how="left", validate="1:1")
-        .join(build_momentum(first, last).select(*keys, "mom"), on=keys, how="left", validate="1:1")
+        .join(
+            build_momentum(first, last).select(*keys, "mom").lazy(),
+            on=keys, how="left", validate="1:1",
+        )
         .join(monthly.select(
             "permno", "price", month="date",
             rev=pl.when(pl.col("ret").is_finite()).then(100 * pl.col("ret")),
-        ).collect(), on=keys, how="left", validate="1:1")
+        ), on=keys, how="left", validate="1:1")
+        .collect()
     )
     anchors = formation.select(keys)
     illiquidity = (

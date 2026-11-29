@@ -7,7 +7,7 @@ import polars as pl
 from era_pl import load_parquet
 
 
-def build_sizes(cpi_path: str | Path = "data/cpi-aucns.csv") -> pl.DataFrame:
+def build_sizes(cpi_path: str | Path = "data/cpi-aucns.csv") -> pl.LazyFrame:
     """Build monthly and June-based market capitalization for the BEM sample.
 
     Reads legacy CRSP monthly stock and names records. Retains earlier
@@ -19,8 +19,8 @@ def build_sizes(cpi_path: str | Path = "data/cpi-aucns.csv") -> pl.DataFrame:
             December 2012 dollars.
 
     Returns:
-        (polars.DataFrame): Stock-month keys, eligibility, exchange code,
-            nominal and real capitalizations, and their logs.
+        (polars.LazyFrame): Query for stock-month keys, eligibility, exchange
+            code, nominal and real capitalizations, and their logs.
     """
     prices = (
         load_parquet("msf", "crsp")
@@ -83,12 +83,11 @@ def build_sizes(cpi_path: str | Path = "data/cpi-aucns.csv") -> pl.DataFrame:
         .with_columns(
             pl.col("cap", "cap_real", "cap_june", "cap_june_real").log().name.prefix("log_")
         )
-        .collect()
     )
     return all_sizes
 
 
-def build_book_to_market(sizes: pl.DataFrame | pl.LazyFrame) -> pl.DataFrame:
+def build_book_to_market(sizes: pl.DataFrame | pl.LazyFrame) -> pl.LazyFrame:
     """Construct monthly book-to-market using prior-year fiscal book equity.
 
     Uses valid CRSP–Compustat links or unambiguous historical CUSIPs.
@@ -100,7 +99,7 @@ def build_book_to_market(sizes: pl.DataFrame | pl.LazyFrame) -> pl.DataFrame:
         sizes: The stock-month capitalization table from `build_sizes()`.
 
     Returns:
-        (polars.DataFrame): Stock-month keys, book year, book equity,
+        (polars.LazyFrame): Query for stock-month keys, book year, book equity,
             prior December market capitalization, and book-to-market measures.
     """
     last = pl.date(2012, 11, 1)
@@ -180,6 +179,5 @@ def build_book_to_market(sizes: pl.DataFrame | pl.LazyFrame) -> pl.DataFrame:
         .filter(pl.col("month") <= last.dt.offset_by("1mo"))
         .select(*keys, book_year="year", be="be", me="me", bm_raw="bm_raw",
                 bm="bm", log_bm=pl.col("bm").log())
-        .collect()
     )
     return book_to_market

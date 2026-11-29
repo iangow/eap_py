@@ -71,8 +71,8 @@ first = pl.date(1963, 6, 1)
 last = pl.date(2012, 11, 1)
 keys = ["permno", "month"]
 
-all_sizes = build_sizes()
-book_to_market = build_book_to_market(all_sizes)
+all_sizes = build_sizes().collect()
+book_to_market = build_book_to_market(all_sizes).collect()
 ```
 
 For this chapter, use positive book equity so the logarithm is defined.
@@ -103,7 +103,11 @@ The common deflator leaves the book-to-market ratio unchanged.
 ```{python}
 from eap_pl import mean_cross_sections, monthly_panel
 
-panel = monthly_panel(sizes, first, last).join(book_to_market, on=keys, how="left", validate="1:1")
+panel = (
+    monthly_panel(sizes, first, last)
+    .join(book_to_market.lazy(), on=keys, how="left", validate="1:1")
+    .collect()
+)
 cpi = pl.read_csv("data/cpi-aucns.csv", try_parse_dates=True).rename(
     {"observation_date": "month", "CPIAUCNS": "cpi"}
 )

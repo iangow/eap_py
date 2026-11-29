@@ -71,13 +71,13 @@ def build_annual_panel(
     keys = ["permno", "year"]
     sizes = build_sizes()
     capitalizations = (
-        sizes.lazy()
+        sizes
         .filter(pl.col("month").dt.month() == 12)
         .select("permno", year=pl.col("month").dt.year(), MktCap="cap", Size="log_cap")
         .filter(pl.col("year").is_between(start_year, end_year))
     )
     book_to_market = (
-        build_book_to_market(sizes).lazy()
+        build_book_to_market(sizes)
         .filter(pl.col("month").dt.month() == 12)
         .select("permno", year=pl.col("month").dt.year(), BM="bm_raw")
         .filter(pl.col("year").is_between(start_year, end_year))
@@ -141,7 +141,7 @@ def monthly_stock_returns(first, last):
     )
 
 
-def monthly_panel(sizes, first, last, *, monthly_factors=None):
+def monthly_panel(sizes, first, last, *, monthly_factors=None) -> pl.LazyFrame:
     """Join formation-month characteristics to next-month excess returns.
 
     Estimates beta on demand and reads `crsp/msf` and `crsp/msedelist` from
@@ -159,8 +159,8 @@ def monthly_panel(sizes, first, last, *, monthly_factors=None):
             Monthly factor table with date, mktrf, and rf in decimal units.
 
     Returns:
-        (polars.DataFrame): One row per beta observation, including the
-            12-month daily `beta`, the supplied characteristics, and
+        (polars.LazyFrame): Query with one row per beta observation, including
+            the 12-month daily `beta`, the supplied characteristics, and
             next-month `excess` and `market` in percentage points.
     """
     betas = load_monthly_betas(first, last)
@@ -181,7 +181,6 @@ def monthly_panel(sizes, first, last, *, monthly_factors=None):
         .join(market, on="holding", how="left", validate="m:1")
         .with_columns(excess=100 * (pl.col("ret") - pl.col("rf")))
         .drop("ret", "rf", "holding")
-        .collect()
     )
 
 

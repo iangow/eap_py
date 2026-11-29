@@ -54,18 +54,21 @@ monthly_factors = (
 )
 unadjusted = (
     stock_months
-    .collect()
-    .join(monthly_factors.select("month", "rf"), on="month", validate="m:1")
+    .join(monthly_factors.select("month", "rf").lazy(), on="month", validate="m:1")
     .select("permno", month=pl.col("month").dt.offset_by("-1mo"),
             unadjusted=100 * (pl.col("stock_return") - pl.col("rf")))
 )
 formation = (
     monthly_panel(sizes, first, last)
     .join(book_to_market, on=keys, how="left", validate="1:1")
-    .join(build_momentum(first, last).select(*keys, "mom"), on=keys, how="left", validate="1:1")
-    .join(stock_months.select(*keys, rev=100 * pl.col("stock_return")).collect(),
+    .join(
+        build_momentum(first, last).select(*keys, "mom").lazy(),
+        on=keys, how="left", validate="1:1",
+    )
+    .join(stock_months.select(*keys, rev=100 * pl.col("stock_return")),
           on=keys, how="left", validate="1:1")
     .join(unadjusted, on=keys, how="left", validate="1:1")
+    .collect()
 )
 ```
 
