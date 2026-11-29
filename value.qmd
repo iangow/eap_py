@@ -16,7 +16,7 @@ I ask how this ratio varies across stocks and whether it predicts the following 
 import polars as pl
 
 from eap_pl import (
-    bivariate_months, bivariate_panel, build_book_to_market, build_sizes,
+    bivariate_months, bivariate_panel, build_bm, build_sizes,
     correlation_matrix, fama_macbeth_table, mean_cross_sections, monthly_panel,
     period_correlations, persistence, plot_factor, univariate_panel,
 )
@@ -41,7 +41,7 @@ If a firm reports more than one fiscal year-end in a calendar year, I follow BEM
 #| echo: false
 #| output: asis
 
-show_code(build_book_to_market, "funda")
+show_code(build_bm, "funda")
 ```
 
 Use CRSP–Compustat links valid on the fiscal year-end.
@@ -52,7 +52,7 @@ I use the legacy monthly names file for this fallback.
 #| echo: false
 #| output: asis
 
-show_code(build_book_to_market, "annual_keys", "links", "linked_book", "cusips", "cusip_book", "book")
+show_code(build_bm, "annual_keys", "links", "linked_book", "cusips", "cusip_book", "book")
 ```
 
 Divide book equity by the nominal December capitalization for the same calendar year, from @sec-size-replication.
@@ -63,7 +63,7 @@ This gives a December fiscal year-end at least six months before the ratio enter
 #| echo: false
 #| output: asis
 
-show_code(build_book_to_market, "december_cap", "book_to_market")
+show_code(build_bm, "december_cap", "book_to_market")
 ```
 
 ```{python}
@@ -72,7 +72,7 @@ last = pl.date(2012, 11, 1)
 keys = ["permno", "month"]
 
 all_sizes = build_sizes().collect()
-book_to_market = build_book_to_market(all_sizes).collect()
+book_to_market = build_bm(all_sizes).collect()
 ```
 
 For this chapter, use positive book equity so the logarithm is defined.

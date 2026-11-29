@@ -20,7 +20,7 @@ import polars as pl
 from plotnine_polars import aes
 
 from eap_pl import (
-    bivariate_months, build_book_to_market, build_momentum, build_sizes,
+    bivariate_months, build_bm, build_momentum, build_sizes,
     correlation_matrix, fama_macbeth_table, format_fit, hac, load_parquet,
     load_pastor_stambaugh_2013, mean_cross_sections, monthly_panel,
     period_correlations, persistence, plot_cumulative_returns, ptime,
@@ -56,7 +56,7 @@ I prepare the size and book-to-market controls and read the monthly stock and fa
 
 ```{python}
 sizes = build_sizes()
-book_to_market = build_book_to_market(sizes).select(*keys, "bm")
+book_to_market = build_bm(sizes).select(*keys, "bm")
 stock_months = (
     load_parquet("msf", "crsp")
     .filter(pl.col("date").is_between(first, last.dt.offset_by("1mo").dt.month_end()))

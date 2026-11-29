@@ -19,7 +19,7 @@ from pathlib import Path
 import polars as pl
 
 from eap_pl import (
-    bivariate_months, build_book_to_market, build_momentum, build_sizes,
+    bivariate_months, build_bm, build_momentum, build_sizes,
     fama_macbeth_table, format_fit, hac, load_parquet, mean_cross_sections,
     monthly_panel, period_correlations, plot_cumulative_returns,
 )
@@ -79,7 +79,7 @@ signals = {
 }
 
 sizes = build_sizes()
-book_to_market = build_book_to_market(sizes).select(*keys, "bm")
+book_to_market = build_bm(sizes).select(*keys, "bm")
 panel = (
     monthly_panel(sizes, first, last)
     .join(build_momentum(first, last).lazy(), on=keys, how="left", validate="1:1")

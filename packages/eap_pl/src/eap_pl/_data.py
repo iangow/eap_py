@@ -10,7 +10,7 @@ import polars as pl
 from era_pl import load_parquet
 
 from ._beta import load_annual_betas, load_monthly_betas
-from ._characteristics import build_book_to_market, build_sizes
+from ._characteristics import build_bm, build_sizes
 
 KEYS = ["permno", "month"]
 
@@ -77,7 +77,7 @@ def build_annual_panel(
         .filter(pl.col("year").is_between(start_year, end_year))
     )
     book_to_market = (
-        build_book_to_market(sizes)
+        build_bm(sizes)
         .filter(pl.col("month").dt.month() == 12)
         .select("permno", year=pl.col("month").dt.year(), BM="bm_raw")
         .filter(pl.col("year").is_between(start_year, end_year))

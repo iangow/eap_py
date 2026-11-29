@@ -87,7 +87,7 @@ def build_sizes(cpi_path: str | Path = "data/cpi-aucns.csv") -> pl.LazyFrame:
     return all_sizes
 
 
-def build_book_to_market(sizes: pl.DataFrame | pl.LazyFrame) -> pl.LazyFrame:
+def build_bm(sizes: pl.DataFrame | pl.LazyFrame) -> pl.LazyFrame:
     """Construct monthly book-to-market using prior-year fiscal book equity.
 
     Uses valid CRSP–Compustat links or unambiguous historical CUSIPs.
@@ -181,3 +181,6 @@ def build_book_to_market(sizes: pl.DataFrame | pl.LazyFrame) -> pl.LazyFrame:
                 bm="bm", log_bm=pl.col("bm").log())
     )
     return book_to_market
+
+
+build_book_to_market = build_bm

@@ -16,7 +16,7 @@ from itertools import combinations
 import polars as pl
 
 from eap_pl import (
-    bivariate_months, build_book_to_market, build_momentum, build_sizes,
+    bivariate_months, build_bm, build_momentum, build_sizes,
     correlation_matrix, fama_macbeth_table, format_fit, get_ff_factors, hac,
     load_beta_universe, load_monthly_betas, load_parquet, load_pastor_stambaugh_2013,
     mean_cross_sections, persistence, plot_cumulative_returns, ptime,
@@ -176,7 +176,7 @@ with ptime():
         .join(skewness.select(*keys, "coskew_5y", "idioskew_5y").lazy(), on=keys, validate="1:1")
         .join(betas.lazy(), on=keys, how="left", validate="1:1")
         .join(sizes.select(*keys, "cap", "log_cap"), on=keys, how="left", validate="1:1")
-        .join(build_book_to_market(sizes).select(*keys, "bm"), on=keys, how="left", validate="1:1")
+        .join(build_bm(sizes).select(*keys, "bm"), on=keys, how="left", validate="1:1")
         .join(
             build_momentum(first, last).select(*keys, "mom").lazy(),
             on=keys, how="left", validate="1:1",

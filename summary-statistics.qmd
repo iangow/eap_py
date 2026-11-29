@@ -28,7 +28,7 @@ from mizani.labels import label_percent
 from plotnine_polars import aes
 from scipy.stats import gamma, laplace, norm
 
-from eap_pl import build_book_to_market, build_sizes, load_annual_betas, load_parquet
+from eap_pl import build_bm, build_sizes, load_annual_betas, load_parquet
 ```
 
 ## Implementation
@@ -203,12 +203,12 @@ capitalizations = (
 )
 ```
 
-`build_book_to_market()` supplies the ratio of prior-year fiscal book equity to prior December market capitalization, as described in @sec-value-replication.
+`build_bm()` supplies the ratio of prior-year fiscal book equity to prior December market capitalization, as described in @sec-value-replication.
 I keep the signed ratio for December, consistent with the negative observations in BEM Table 2.3.
 
 ```{python}
 book_to_market = (
-    build_book_to_market(sizes)
+    build_bm(sizes)
     .filter(pl.col("month").dt.month() == 12)
     .select("permno", year=pl.col("month").dt.year(), BM="bm_raw")
     .filter(pl.col("year").is_between(start_year, end_year))

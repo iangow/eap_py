@@ -3,7 +3,7 @@
 from era_pl import load_parquet, ptime
 
 from ._beta import load_annual_betas, load_beta_universe, load_daily_beta_inputs, load_monthly_betas
-from ._characteristics import build_book_to_market, build_sizes
+from ._characteristics import build_bm, build_book_to_market, build_sizes
 from ._data import (
     build_annual_panel,
     load_pastor_stambaugh_2013,
@@ -38,6 +38,7 @@ __all__ = [
     "bivariate_months",
     "bivariate_panel",
     "build_annual_panel",
+    "build_bm",
     "build_book_to_market",
     "build_momentum",
     "build_sizes",
