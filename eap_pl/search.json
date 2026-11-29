@@ -649,7 +649,7 @@
     "href": "reference/build_book_to_market.html",
     "title": "build_book_to_market",
     "section": "",
-    "text": "eap_pl.build_book_to_market(sizes)\nConstruct monthly book-to-market using prior-year fiscal book equity.\nUses valid CRSP–Compustat links or unambiguous historical CUSIPs. Each ratio becomes available the June after the book year. The output includes signed ratios for the annual methods chapters and positive ratios for the monthly value replication.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nsizes\npl.DataFrame | pl.LazyFrame\nThe stock-month capitalization table from build_sizes().\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nStock-month keys, book year, book equity, prior December market capitalization, and book-to-market measures.",
+    "text": "eap_pl.build_book_to_market(sizes)\nConstruct monthly book-to-market using prior-year fiscal book equity.\nUses valid CRSP–Compustat links or unambiguous historical CUSIPs. Each ratio becomes available the June after the book year. The output includes signed ratios for the annual methods chapters and positive ratios for the monthly value replication.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nsizes\npl.DataFrame | pl.LazyFrame\nThe stock-month capitalization table from build_sizes().\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nQuery for stock-month keys, book year, book equity, prior December market capitalization, and book-to-market measures.",
     "crumbs": [
       "Reference",
       "Data and Parquet",
@@ -673,7 +673,7 @@
     "href": "reference/build_book_to_market.html#returns",
     "title": "build_book_to_market",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nStock-month keys, book year, book equity, prior December market capitalization, and book-to-market measures.",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nQuery for stock-month keys, book year, book equity, prior December market capitalization, and book-to-market measures.",
     "crumbs": [
       "Reference",
       "Data and Parquet",
@@ -685,7 +685,7 @@
     "href": "reference/build_sizes.html",
     "title": "build_sizes",
     "section": "",
-    "text": "eap_pl.build_sizes(cpi_path='data/cpi-aucns.csv')\nBuild monthly and June-based market capitalization for the BEM sample.\nReads legacy CRSP monthly stock and names records. Retains earlier December capitalizations for book-to-market and marks common-stock eligibility separately from capitalization.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\ncpi_path\nstr | Path\nLocal CPI-U CSV used to express market capitalization in December 2012 dollars.\n'data/cpi-aucns.csv'\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nStock-month keys, eligibility, exchange code, nominal and real capitalizations, and their logs.",
+    "text": "eap_pl.build_sizes(cpi_path='data/cpi-aucns.csv')\nBuild monthly and June-based market capitalization for the BEM sample.\nReads legacy CRSP monthly stock and names records. Retains earlier December capitalizations for book-to-market and marks common-stock eligibility separately from capitalization.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\ncpi_path\nstr | Path\nLocal CPI-U CSV used to express market capitalization in December 2012 dollars.\n'data/cpi-aucns.csv'\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nQuery for stock-month keys, eligibility, exchange code, nominal and real capitalizations, and their logs.",
     "crumbs": [
       "Reference",
       "Data and Parquet",
@@ -709,7 +709,7 @@
     "href": "reference/build_sizes.html#returns",
     "title": "build_sizes",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nStock-month keys, eligibility, exchange code, nominal and real capitalizations, and their logs.",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nQuery for stock-month keys, eligibility, exchange code, nominal and real capitalizations, and their logs.",
     "crumbs": [
       "Reference",
       "Data and Parquet",
@@ -977,7 +977,7 @@
     "href": "reference/monthly_panel.html",
     "title": "monthly_panel",
     "section": "",
-    "text": "eap_pl.monthly_panel(sizes, first, last, *, monthly_factors=None)\nJoin formation-month characteristics to next-month excess returns.\nEstimates beta on demand and reads crsp/msf and crsp/msedelist from the local Parquet repository. By default, it also reads ff/factors_monthly. On a delisting, the recorded delisting return replaces the usual stock return. Missing delisting returns use −30% for poor performance and −100% otherwise.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nsizes\npolars.DataFrame or polars.LazyFrame\nCharacteristics keyed by permno and the first day of the formation month.\nrequired\n\n\nfirst\npolars.Expr\nFirst formation month, such as pl.date(1963, 6, 1).\nrequired\n\n\nlast\npolars.Expr\nLast formation month, inclusive.\nrequired\n\n\nmonthly_factors\npolars.DataFrame or polars.LazyFrame\nMonthly factor table with date, mktrf, and rf in decimal units.\nNone\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nOne row per beta observation, including the 12-month daily beta, the supplied characteristics, and next-month excess and market in percentage points.",
+    "text": "eap_pl.monthly_panel(sizes, first, last, *, monthly_factors=None)\nJoin formation-month characteristics to next-month excess returns.\nEstimates beta on demand and reads crsp/msf and crsp/msedelist from the local Parquet repository. By default, it also reads ff/factors_monthly. On a delisting, the recorded delisting return replaces the usual stock return. Missing delisting returns use −30% for poor performance and −100% otherwise.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nsizes\npolars.DataFrame or polars.LazyFrame\nCharacteristics keyed by permno and the first day of the formation month.\nrequired\n\n\nfirst\npolars.Expr\nFirst formation month, such as pl.date(1963, 6, 1).\nrequired\n\n\nlast\npolars.Expr\nLast formation month, inclusive.\nrequired\n\n\nmonthly_factors\npolars.DataFrame or polars.LazyFrame\nMonthly factor table with date, mktrf, and rf in decimal units.\nNone\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nQuery with one row per beta observation, including the 12-month daily beta, the supplied characteristics, and next-month excess and market in percentage points.",
     "crumbs": [
       "Reference",
       "Data and Parquet",
@@ -1001,7 +1001,7 @@
     "href": "reference/monthly_panel.html#returns",
     "title": "monthly_panel",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nOne row per beta observation, including the 12-month daily beta, the supplied characteristics, and next-month excess and market in percentage points.",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nQuery with one row per beta observation, including the 12-month daily beta, the supplied characteristics, and next-month excess and market in percentage points.",
     "crumbs": [
       "Reference",
       "Data and Parquet",

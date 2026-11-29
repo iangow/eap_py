@@ -372,25 +372,25 @@ div.csl-indent {
       <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./crsp-replication.html" class="sidebar-item-text sidebar-link">
+  <a href="./crsp.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The CRSP Sample and Market Factor</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./beta-replication.html" class="sidebar-item-text sidebar-link">
+  <a href="./beta.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Beta</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./size-replication.html" class="sidebar-item-text sidebar-link">
+  <a href="./size.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">The Size Effect</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./value-replication.html" class="sidebar-item-text sidebar-link">
+  <a href="./value.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">The Value Premium</span></span></a>
   </div>
 </li>
@@ -402,31 +402,31 @@ div.csl-indent {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./reversal-replication.html" class="sidebar-item-text sidebar-link">
+  <a href="./reversal.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Short-Term Reversal</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./liquidity-replication.html" class="sidebar-item-text sidebar-link">
+  <a href="./liquidity.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">Liquidity</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./skewness-replication.html" class="sidebar-item-text sidebar-link">
+  <a href="./skewness.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Skewness</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./volatility-replication.html" class="sidebar-item-text sidebar-link">
+  <a href="./volatility.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Idiosyncratic Volatility</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./liquid-samples-replication.html" class="sidebar-item-text sidebar-link">
+  <a href="./liquid-samples.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Liquid Samples</span></span></a>
   </div>
 </li>
@@ -451,6 +451,7 @@ div.csl-indent {
   <li><a href="#about" id="toc-about" class="nav-link active" data-scroll-target="#about">Preface</a>
   <ul class="collapse">
   <li><a href="#why-python-polars" id="toc-why-python-polars" class="nav-link" data-scroll-target="#why-python-polars">Why Python Polars?</a></li>
+  <li><a href="#data-visualization" id="toc-data-visualization" class="nav-link" data-scroll-target="#data-visualization">Data visualization</a></li>
   </ul></li>
   </ul>
 </nav>
@@ -480,21 +481,42 @@ div.csl-indent {
 
 <section id="about" class="level1 unnumbered">
 <h1 class="unnumbered">Preface</h1>
-<p>This book aims to provide a reader’s companion to <em>Empirical Asset Pricing: The Cross Section of Stock Returns</em> by Bali, Engle, and Murray <span class="citation" data-cites="bali2016">(<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span> (“BEM”). While I purchased a copy of BEM in 2021, I have never managed to read it in much depth. I think one reason for this is that there is such a tight connection between what is presented in the book and the detailed data analysis underlying it. This means one is inevitably thinking about the details of analysis as one is reading the book and, for me at least, wishing that one could run the code while reading the book. Unfortunately, the authors do not provide the source code they used to generate the tables and charts in the book.</p>
-<p>With this book, I aim to fill the gap left by BEM by providing code to reproduce every analysis contained in BEM.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a> This book largely follows <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span>.</p>
-<p>Part I introduces the core ideas using the 1988–2012 “methodologies sample” of <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span>. <a href="data.html" class="quarto-xref"><span>1&nbsp; Preliminaries</span></a> also discusses the software packages used to run the analysis included herein, including the production of tables and charts.</p>
+<p>This book aims to provide a reader’s companion to <em>Empirical Asset Pricing: The Cross Section of Stock Returns</em> by Bali, Engle, and Murray <span class="citation" data-cites="bali2016">(<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span> (“BEM”). While I purchased a copy of BEM in 2021, I had never managed to read it in much depth until recently. I think one reason for this is the tight connection between what is presented in the book and the detailed data analysis underlying it. This means one is inevitably thinking about the details of analysis as one is reading the book and, for me at least, wishing that one could run the code while reading the book. Unfortunately, the authors do not provide the source code they used to generate the tables and charts in the book.</p>
+<p>With this book, I aim to fill the gap left by BEM by providing code to reproduce every analysis contained in BEM.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p>I closely follow the structure of <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span>. For example, Chapter 11 of <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span> and <a href="momentum.html" class="quarto-xref"><span>11&nbsp; The Momentum Effect</span></a> both cover the momentum effect. I generally follow the table and figure numbers of <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span>. Table 11.1 of <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span> corresponds to <a href="momentum.html#tbl-bem11-summary" class="quarto-xref">Table&nbsp;<span>11.1</span></a> here.</p>
+<p><span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span> is divided into two parts and I follow that division here. Part I introduces the core ideas using the 1988–2012 “methodologies sample” of <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span>. However, I supplement the discussion of <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span> in a few respects. First, because I am providing code, I also discuss the software packages I used to run the analysis included herein, including the production of tables and charts. Second, I expand on some of BEM’s discussions to explain assumed background knowledge or fill gaps in the original explanations.</p>
 <p>Part II provides the core empirical analyses of <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span> starting with the construction of the CRSP sample and estimation of market betas before moving on to examine various dimensions studied in prior research on the cross-section of stock returns.</p>
+<p>I also include more data visualization than BEM do.</p>
 <section id="why-python-polars" class="level2">
 <h2 class="anchored" data-anchor-id="why-python-polars">Why Python Polars?</h2>
 <p>My goal here is to allow readers to open the code behind a table, rerun it in a notebook, and change a breakpoint, a sample screen, or a factor model. My hope is that you can carry the workflow I use here into your own research using software that is freely available.<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a> To reproduce the results, you’ll also need an internet connection and access to the relevant data from Wharton Research Data Services (WRDS, pronounced “words”).</p>
-<p>Having chosen Python, one also needs to choose a data frame library. While pandas has been the default data frame library for Python users since about 2012, when it was really the only such library, Python Polars seems to be the better choice in 2026. With ideas such as lazy data frames and expressions, Polars can process large amounts of data more quickly and with fewer computing resources than pandas can. Python Polars has syntax that is often more intuitive for humans than pandas. If you are new to Polars, or even new to Python, <a href="https://iangow.github.io/era_pl_book/py-intro.html">Chapter 2</a> of the Python Polars edition of <em>Empirical Research in Accounting: Tools and Methods</em> provides a fast-paced introduction to the basic ideas.</p>
+<p><span class="citation" data-cites="perignon2024">Pérignon et al. (<a href="references.html#ref-perignon2024" role="doc-biblioref">2024</a>, tbl. 4)</span> report which software 168 research teams used to analyze the same large finance dataset. Stata and Python were each used by 29.2% of teams, followed by R (28.6%), SAS (22.0%), and MATLAB (11.9%).<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a></p>
+<p>My impression is that SAS was even more common than this in the past (e.g., when <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span> was published) and for preparing large datasets in empirical asset pricing. Wharton began using SAS to deliver large financial datasets in the 1990s, and researchers could use SAS to process data on the WRDS server before downloading the results.<a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a> Ordinary data frames in base R (<code>data.frame</code>) and pandas held the data being analyzed in memory. A full extract of the CRSP daily stock file (<code>crsp.dsf</code>), for example, can run to about 20 GB before Parquet compression.<a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a> Stata was also limited to one dataset in memory at a time until <a href="https://www.stata.com/stata16/multiple-datasets-in-memory/">Stata 16 introduced frames</a> in 2019.</p>
+<p>Today it is easier to work with large datasets in Python and R. <a href="https://ibis-project.org/why">Ibis</a> and <a href="https://dbplyr.tidyverse.org/articles/dbplyr.html"><code>dbplyr</code></a> let you write queries in Python or R, respectively, and have the database execute them. For the analyses in this book, I use Polars to work with local Parquet files. <a href="https://docs.pola.rs/api/python/stable/reference/api/polars.scan_parquet.html">Polars can scan Parquet files lazily</a>, reading only the columns a query needs and skipping parts of a file when the filters allow it. Its <a href="https://docs.pola.rs/user-guide/concepts/streaming/">streaming engine</a> can also process many queries in batches, so the full input does not have to fit in RAM. I also often find Polars expressions easier to read than the corresponding pandas code. If you are new to Polars, or even new to Python, <a href="https://iangow.github.io/era_pl_book/py-intro.html">Chapter 2</a> of the Python Polars edition of <em>Empirical Research in Accounting: Tools and Methods</em> provides a fast-paced introduction to the basic ideas.</p>
 <p>With Python Polars, pretty much every analysis in the book can be run in seconds. Even if you are using AI agents to run your analysis, you will appreciate the performance offered by Python Polars, as you will spend less time waiting for output and have less concern that your AI is going to use up all the RAM on your computer.</p>
 <p>More information about how to set up your computer to run the analyses in this book is provided in <a href="data.html#sec-data" class="quarto-xref"><span>Data</span></a>.</p>
+</section>
+<section id="data-visualization" class="level2">
+<h2 class="anchored" data-anchor-id="data-visualization">Data visualization</h2>
+<p>Chapter 2 of <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span> is unusual in providing a detailed discussion of descriptive statistics. This topic is often skipped over in materials aimed at graduate students in finance and economics, even though experienced researchers will often extol the virtues of these kinds of nuts-and-bolts analyses of research data. However, in some ways I feel that <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016, 16</a>)</span> bury the lede: “While the results presented in the summary statistics table may be sufficient for a reader, they are likely not sufficient for the researcher. It is difficult to conduct high-quality research without having an in-depth understanding of the data.” I couldn’t agree more.</p>
+<p>So in this reader’s companion, I occasionally dig a bit deeper than <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span> do. In this regard, I am taking advantage of the fact that I have no publisher-imposed limit on the number of pages I produce. One dimension in particular is that I include more data visualization than is found in <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span>, especially when the plots aim to provide the “in-depth understanding of the data” that <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span> suggest is essential for high-quality research.</p>
+<p>I have speculated <a href="https://iangow.github.io/notes/plotnine_test/beaver68.html#fnref1">elsewhere</a> about the underutilization of data visualization in research. With regard to descriptive statistics, I conjecture that one reason researchers may use data visualization less than they should is the transaction costs and frictions in moving data from the software used for data analysis to the software used to produce plots.</p>
+<p>One approach in empirical finance has been to use SAS to process data and other software to produce figures. <span class="citation" data-cites="jensen2023">Jensen et al. (<a href="references.html#ref-jensen2023" role="doc-biblioref">2023</a>)</span> used SAS to help build their global stock and factor data and R to generate the paper’s figures.<a href="#fn6" class="footnote-ref" id="fnref6" role="doc-noteref"><sup>6</sup></a> Similarly, <span class="citation" data-cites="golez2025">Golez and Matthies (<a href="references.html#ref-golez2025" role="doc-biblioref">2025</a>)</span> used SAS to process minute-by-minute S&amp;P 500 index option quotes and estimate their main variables, MATLAB to produce figures based on those estimates, and R to produce figures for model calibration.<a href="#fn7" class="footnote-ref" id="fnref7" role="doc-noteref"><sup>7</sup></a> Needing to go from one software environment to another to produce plots may discourage a researcher from doing so, especially if the data visualization only serves to understand the data rather than provide output for a paper.</p>
+<p>Because this reader’s companion uses Python Polars and it is very easy to produce high-quality graphs, it seems natural to show readers how data visualization can improve one’s understanding of the data. <a href="data.html#sec-plotnine" class="quarto-xref"><span>plotnine_polars</span></a> provides more discussion of the data visualization package used in this book.</p>
 
 
 <div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
 <div id="ref-bali2016" class="csl-entry" role="listitem">
 Bali, Turan G., Robert F. Engle, and Scott Murray. 2016. <em>Empirical Asset Pricing: The Cross Section of Stock Returns</em>. John Wiley &amp; Sons. <a href="https://www.wiley.com/en-us/empirical-asset-pricing-the-cross-section-of-stock-returns-p-9781118095041">https://www.wiley.com/en-us/empirical-asset-pricing-the-cross-section-of-stock-returns-p-9781118095041</a>.
+</div>
+<div id="ref-golez2025" class="csl-entry" role="listitem">
+Golez, Benjamin, and Ben Matthies. 2025. <span>“<span>Fed</span> Information Effects: Evidence from the Equity Term Structure.”</span> <em>Journal of Financial Economics</em> 165: 103988. <a href="https://doi.org/10.1016/j.jfineco.2024.103988">https://doi.org/10.1016/j.jfineco.2024.103988</a>.
+</div>
+<div id="ref-jensen2023" class="csl-entry" role="listitem">
+Jensen, Theis Ingerslev, Bryan Kelly, and Lasse Heje Pedersen. 2023. <span>“Is There a Replication Crisis in Finance?”</span> <em>The Journal of Finance</em> 78 (5): 2465–518. <a href="https://doi.org/10.1111/jofi.13249">https://doi.org/10.1111/jofi.13249</a>.
+</div>
+<div id="ref-perignon2024" class="csl-entry" role="listitem">
+Pérignon, Christophe, Olivier Akmansoy, Christophe Hurlin, et al. 2024. <span>“Computational Reproducibility in Finance: Evidence from 1,000 Tests.”</span> <em>The Review of Financial Studies</em> 37 (11): 3558–93. <a href="https://doi.org/10.1093/rfs/hhae029">https://doi.org/10.1093/rfs/hhae029</a>.
 </div>
 </div>
 </section>
@@ -504,6 +526,11 @@ Bali, Turan G., Robert F. Engle, and Scott Murray. 2016. <em>Empirical Asset Pri
 <ol>
 <li id="fn1"><p>The current version of this book omits Chapter 17 of BEM because this requires the OptionMetrics database.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn2"><p> <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span> do not specify what software they use in writing their book. However, they do mention obtaining SAS data files using SSH <span class="citation" data-cites="bali2016">(<a href="references.html#ref-bali2016" role="doc-biblioref">Bali et al. 2016, 104</a>)</span>, and it is plausible that they used SAS as the statistical programming language for their book.<a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn3"><p>Teams could use more than one package.<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn4"><p>See <a href="https://support.sas.com/resources/papers/proceedings/proceedings/sugi22/INTERNET/PAPER188.PDF">Ratnaraj’s account of the early WRDS system</a> and <a href="https://bpb-us-e1.wpmucdn.com/sites.dartmouth.edu/dist/5/2293/files/2023/12/Stata-Guide-David-Veenman-v5.0-Sept-2023.pdf#page=171">Veenman’s guide to obtaining data from WRDS</a>.<a href="#fnref4" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn5"><p>See the <a href="https://iangow.github.io/far_book/postgresql.html#getting-the-tables-used-in-this-book">discussion of <code>crsp.dsf</code> in <em>Empirical Research in Accounting</em></a>.<a href="#fnref5" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn6"><p>See the original <a href="https://github.com/bkelly-lab/ReplicationCrisis/blob/master/GlobalFactors/main.sas">SAS data code</a> and <a href="https://github.com/bkelly-lab/ReplicationCrisis/blob/67174c7f170bf8b952b3c86876f187fd9970b5ba/Analysis/4%20-%20Output.R">R figure code</a>. The authors have since rewritten the <a href="https://jkpfactors.com/release-notes">code that builds the global dataset</a> in Python, using Polars and DuckDB.<a href="#fnref6" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn7"><p>See the authors’ <a href="https://prod-dcd-datasets-public-files-eu-west-1.s3.eu-west-1.amazonaws.com/8a0a7879-bcff-4ce6-ba2c-0668275d39dc">replication guide</a>.<a href="#fnref7" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </section>
 
