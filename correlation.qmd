@@ -10,8 +10,6 @@ In Chapter 3, @bali2016 compare the cross-sectional associations among beta, siz
 I use the 1988–2012 annual panel from @sec-summary-statistics.
 
 ```{python}
-from itertools import combinations
-
 import polars as pl
 from plotnine_polars import aes
 
@@ -60,6 +58,7 @@ annual = period_correlations(annual_panel, variables, "year").sort("year")
 #| label: tbl-bem3-annual
 #| tbl-cap: Annual Pearson and Spearman correlations (BEM Table 3.1) [In formation year $t$, $\rho_t$ denotes Pearson correlation and $\rho_t^S$ denotes Spearman correlation. The variables are market beta ($\beta$), log market capitalization ($\mathit{Size}$), book-to-market ($\mathit{BM}$), and next-year excess return ($r_{t+1}$).]{.table-caption-note}
 #| code-fold: true
+from itertools import combinations
 
 symbols = {
     "Beta": r"\beta",
@@ -128,7 +127,10 @@ def plot_correlations(pairs):
     labels = [f"${symbols[a]}$ and ${symbols[b]}$" for a, b in pairs]
     correlations = pl.concat(
         annual
-        .select("year", Pearson=f"Pearson {a}–{b}", Spearman=f"Spearman {a}–{b}")
+        .select("year",
+                Pearson=f"Pearson {a}–{b}",
+                Spearman=f"Spearman {a}–{b}"
+        )
         .unpivot(index="year", variable_name="method", value_name="correlation")
         .with_columns(pair=pl.lit(label))
         for (a, b), label in zip(pairs, labels, strict=True)
@@ -175,6 +177,8 @@ Its average of −0.04 in @tbl-bem3-average conceals that change.
 #| tbl-cap: Average Pearson and Spearman correlations (BEM Table 3.3) [Pearson correlations appear below the diagonal and Spearman correlations above it.]{.table-caption-note}
 #| code-fold: true
 
-matrix_labels = {name: f"${symbol}$" for name, symbol in symbols.items()}
-correlation_matrix(average.row(0, named=True), matrix_labels).eap.show_table()
+matrix_labels = {name: f"${symbol}$"
+                 for name, symbol in symbols.items()}
+correlation_matrix(average.row(0, named=True),
+                   matrix_labels).eap.show_table()
 ```
