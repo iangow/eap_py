@@ -11,6 +11,23 @@ aliases:
 Following Chapter 13 of @bali2016, I ask whether less liquid stocks earn higher subsequent returns.
 I estimate Amihud illiquidity from legacy CRSP daily data and examine the Pástor–Stambaugh liquidity factors separately. The former measures how much an individual stock's price moves for a given trading volume. The latter measure marketwide liquidity and exposure to changes in it.
 
+```{python}
+import re
+from io import StringIO
+from pathlib import Path
+
+import polars as pl
+from plotnine_polars import aes
+
+from eap_pl import (
+    bivariate_months, build_book_to_market, build_momentum, build_sizes,
+    correlation_matrix, fama_macbeth_table, format_fit, hac, load_parquet,
+    load_pastor_stambaugh_2013, mean_cross_sections, monthly_panel,
+    period_correlations, persistence, plot_cumulative_returns,
+)
+from eap_pl._portfolios import assign_portfolio, portfolio_months, spread
+```
+
 ## Measuring Illiquidity
 
 The measure of @amihud2002 averages the absolute daily return per million dollars traded.
@@ -26,10 +43,6 @@ $R_{i,d}$ is the decimal CRSP return, $P_{i,d}$ is the closing trade price, and 
 The minimum counts for the one-, three-, six-, and twelve-month windows are 15, 50, 100, and 200 usable days. I also use $\log(1+\operatorname{Illiq}_{i,t}^{(k)})$, which reduces the influence of large values without changing their ranks.
 
 ```{python}
-import polars as pl
-
-from eap_pl import build_book_to_market, build_momentum, build_sizes, load_parquet, monthly_panel
-
 keys = ["permno", "month"]
 first = pl.date(1963, 6, 1)
 last = pl.date(2012, 11, 1)
@@ -133,8 +146,6 @@ The sample comprises the June 1963 through November 2012 formation months. I com
 #| label: tbl-bem13-summary
 #| tbl-cap: Cross-sectional summary statistics for the illiquidity measures (BEM Table 13.1)
 
-from eap_pl import mean_cross_sections
-
 summary = mean_cross_sections(panel, measures)
 summary.eap.show_table()
 ```
@@ -145,8 +156,6 @@ For Pearson correlations I winsorize each variable at the 0.5th and 99.5th perce
 #| code-fold: true
 #| label: tbl-bem13-correlations
 #| tbl-cap: Average monthly Pearson correlations below the diagonal and Spearman correlations above it (BEM Table 13.2)
-
-from eap_pl import correlation_matrix, period_correlations
 
 controls = {"beta": "Beta", "log_cap": "Size", "bm": "`bm`", "mom": "`mom`", "rev": "`rev`"}
 variables = measures | controls
@@ -161,8 +170,6 @@ For persistence, I match the same stock across an exact calendar-month lag and a
 #| label: tbl-bem13-persistence
 #| tbl-cap: Average monthly cross-sectional illiquidity correlations at nonoverlapping lags (BEM Table 13.3)
 
-from eap_pl import persistence
-
 lags = [1, 3, 6, 12, 24, 36, 48, 60, 120]
 persistence_table = persistence(panel, measures, lags)
 persistence_table.with_columns(
@@ -176,14 +183,6 @@ persistence_table.with_columns(
 I use next-month excess returns, including the delisting treatment in @sec-bem-returns. One panel of @tbl-bem13-univariate uses unadjusted CRSP returns to show the effect of including delistings. The risk models are the four-factor model in @eq-bem11-ffc and that model augmented by the short-term reversal factor in @eq-bem12-str.
 
 ```{python}
-from io import StringIO
-from pathlib import Path
-import re
-
-from eap_pl import format_fit, hac
-from eap_pl._portfolios import assign_portfolio, portfolio_months, spread
-
-
 def archived_factor(filename, name):
     rows = re.findall(r"(?m)^\s*(\d{6},[^\r\n]+)", Path(filename).read_text())
     return (
@@ -299,8 +298,6 @@ Using the unadjusted stock returns raises the equal-weighted spread to 1.01%.
 Each two-way sort uses stocks with both characteristics available. I form quintiles first on a control variable, then on twelve-month illiquidity. In dependent sorts, I calculate the second set of cutoffs within each control quintile. In independent sorts, I calculate both sets of cutoffs from the monthly cross-section and intersect the groups. The average column weights the available control cells equally within each month and illiquidity quintile.
 
 ```{python}
-from eap_pl import bivariate_months
-
 quintiles = [f"Q{i}" for i in range(1, 6)]
 group_labels = [*quintiles, "Average"]
 
@@ -445,9 +442,6 @@ I regress subsequent excess returns on the formation-month characteristics separ
 #|   - Raw twelve-month illiquidity
 #|   - Log-transformed twelve-month illiquidity
 
-from eap_pl import fama_macbeth_table
-
-
 def illiquidity_regressions(specifications, labels):
     tables = [
         fama_macbeth_table(panel.drop_nulls(["excess", *terms]), [terms], labels, digits=3)
@@ -499,10 +493,6 @@ $$ {#eq-bem13-aggregate-liquidity}
 The aggregation uses stocks with a price of $5 to $1,000 at the prior month-end. The plotted level scales the average by $V_m/V_1$, using the total prior month-end capitalization of the eligible stocks and August 1962 as the base month. I use the authors' [December 2013 release](https://web.archive.org/web/20141121162425id_/http://faculty.chicagobooth.edu:80/lubos.pastor/research/liq_data_1962_2013.txt), the same vintage used by BEM. The file comes with `eap_pl` and includes the aggregate level, innovations, and traded factor.
 
 ```{python}
-from plotnine_polars import aes
-
-from eap_pl import load_pastor_stambaugh_2013
-
 end = pl.date(2012, 12, 1)
 liquidity = load_pastor_stambaugh_2013().filter(pl.col("date") <= end)
 assert liquidity["date"].equals(pl.date_range(pl.date(1962, 8, 1), end, "1mo", eager=True))
@@ -573,8 +563,6 @@ At portfolio formation, the innovations used in this regression are estimated wi
 #| label: fig-bem13-traded
 #| fig-cap: Compounded and cumulative log returns for the traded liquidity factor, January 1968 to December 2012 (BEM Figure 13.3)
 #| fig-alt: Separate panels show positive long-run cumulative returns, a sustained drawdown from the late 1980s and sharp fluctuations around 2008–2009.
-
-from eap_pl import plot_cumulative_returns
 
 traded = (
     liquidity

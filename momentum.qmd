@@ -10,6 +10,23 @@ Do stocks that recently outperformed continue to outperform?
 Following Chapter 11 of @bali2016, I compare seven measures of prior returns and examine how their predictive power changes with the return horizon.
 @jegadeeshTitman1993 document that portfolios buying recent winners and selling recent losers earn positive returns over several months.
 
+```{python}
+import re
+from io import StringIO
+from itertools import combinations
+from pathlib import Path
+
+import polars as pl
+
+from eap_pl import (
+    bivariate_months, build_book_to_market, build_momentum, build_sizes,
+    fama_macbeth_table, format_fit, hac, load_parquet, mean_cross_sections,
+    monthly_panel, period_correlations, plot_cumulative_returns,
+)
+from eap_pl._data import monthly_stock_returns
+from eap_pl._portfolios import assign_portfolio, portfolio_months, spread
+```
+
 ## Measuring Momentum
 
 At the end of month $t$, the main measure compounds returns from $t-11$ through $t-1$.
@@ -30,7 +47,6 @@ For the 12-, nine-, six-, and three-month windows that include month $t$, the mi
 ```{python}
 #| include: false
 
-from eap_pl import build_momentum
 from eap_pl._momentum import _compound_trailing_return
 ```
 
@@ -54,10 +70,6 @@ show_code(_compound_trailing_return)
 ```
 
 ```{python}
-import polars as pl
-
-from eap_pl import build_book_to_market, build_momentum, build_sizes, monthly_panel
-
 first = pl.date(1963, 6, 1)
 last = pl.date(2012, 11, 1)
 keys = ["permno", "month"]
@@ -90,8 +102,6 @@ The final column gives the average number of available observations for the sign
 #| tbl-cap: Monthly summary statistics for momentum measures (BEM Table 11.1)
 #| code-fold: true
 
-from eap_pl import mean_cross_sections
-
 mean_cross_sections(panel, signals).eap.show_table()
 ```
 
@@ -105,8 +115,6 @@ The Spearman correlations use the original ranks.
 #| code-fold: true
 #| label: tbl-bem11-correlations
 #| tbl-cap: Correlations of momentum with beta, size, and book-to-market (BEM Table 11.2)
-
-from eap_pl import period_correlations
 
 controls = {"beta": "Beta", "log_cap": "Size", "bm": "`bm`"}
 correlations = (
@@ -139,9 +147,6 @@ For each winner-minus-loser spread, regress the monthly return series on an inte
 Parentheses report six-lag Newey–West $t$-statistics [@neweywest1987].
 
 ```{python}
-from eap_pl import format_fit, hac, load_parquet
-from eap_pl._portfolios import assign_portfolio, portfolio_months, spread
-
 factors = (
     load_parquet("factors_monthly", "ff")
     .select(
@@ -247,8 +252,6 @@ A delisting contributes its adjusted return in the month it occurs.
 I use realized returns through December 2012 and match the factors to the month in which each return is realized.
 
 ```{python}
-from eap_pl._data import monthly_stock_returns
-
 holding_returns = (
     monthly_stock_returns(first.dt.offset_by("1mo"), last.dt.offset_by("1mo"))
     .collect()
@@ -305,8 +308,6 @@ Then compute `mom` quintile breakpoints separately within each capitalization gr
 The last column averages the control portfolios each month before calculating the mean return or estimating an alpha.
 
 ```{python}
-from eap_pl import bivariate_months
-
 sort_panel = panel.select(*keys, "mom", "beta", "cap", "bm", "excess", "market")
 
 
@@ -463,10 +464,6 @@ Report the average monthly coefficients and estimate their standard errors using
 #| label: tbl-bem11-fama-macbeth
 #| tbl-cap: Monthly Fama–MacBeth regressions of next-month excess returns (BEM Table 11.11)
 
-from itertools import combinations
-
-from eap_pl import fama_macbeth_table
-
 terms = {"mom": "`mom`", **controls}
 specifications = [
     ["mom", *subset]
@@ -489,12 +486,6 @@ I use the December 2024 release listed in the book's setup instructions and plot
 #| code-fold: true
 #| label: fig-bem11-mom
 #| fig-cap: Compounded and cumulative log returns of the momentum factor, January 1927–December 2012 (BEM Figure 11.1)
-
-from io import StringIO
-from pathlib import Path
-import re
-
-from eap_pl import plot_cumulative_returns
 
 archive = Path("data/momentum-202412.csv").read_text()
 monthly_rows = re.findall(r"(?m)^\s*(\d{6},[^\r\n]+)", archive)

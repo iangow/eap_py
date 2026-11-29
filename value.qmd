@@ -12,6 +12,16 @@ I follow Chapter 10 of @bali2016.
 Book-to-market compares an accounting measure of equity with what investors pay for the shares.
 I ask how this ratio varies across stocks and whether it predicts the following month's excess return.
 
+```{python}
+import polars as pl
+
+from eap_pl import (
+    bivariate_months, bivariate_panel, build_book_to_market, build_sizes,
+    correlation_matrix, fama_macbeth_table, mean_cross_sections, monthly_panel,
+    period_correlations, persistence, plot_factor, univariate_panel,
+)
+```
+
 ## Calculating Book-to-Market Ratio {#calculate-book-to-market}
 
 BEM calculate the book value of common equity from Compustat's North America Fundamentals Annual file (`comp.funda`) [-@bali2016, sec. 10.1].
@@ -26,12 +36,6 @@ BEM use industrial-format records (`indfmt = "INDL"`) with standard data format 
 If a firm reports more than one fiscal year-end in a calendar year, I follow BEM in taking the record with the latest fiscal year-end (`datadate`).
 
 {{< include _show-code.qmd >}}
-
-```{python}
-#| include: false
-
-from eap_pl import build_book_to_market
-```
 
 ```{python}
 #| echo: false
@@ -63,10 +67,6 @@ show_code(build_book_to_market, "december_cap", "book_to_market")
 ```
 
 ```{python}
-import polars as pl
-
-from eap_pl import build_book_to_market, build_sizes
-
 first = pl.date(1963, 6, 1)
 last = pl.date(2012, 11, 1)
 keys = ["permno", "month"]
@@ -99,8 +99,6 @@ sizes = all_sizes.filter(
 I join the book-to-market data to the monthly panel by stock and formation month.
 
 ```{python}
-from eap_pl import mean_cross_sections, monthly_panel
-
 panel = (
     monthly_panel(sizes, first, last)
     .join(book_to_market.lazy(), on=keys, how="left", validate="1:1")
@@ -148,8 +146,6 @@ The Spearman correlations use the original ranks.
 Since the logarithm preserves order for positive ratios, `bm` and `log_bm` have a Spearman correlation of one and the same rank correlation with each other variable.
 
 ```{python}
-from eap_pl import correlation_matrix, period_correlations, persistence
-
 measures = {"bm": "`bm`", "log_bm": "`log_bm`", "beta": "Beta", "log_cap": "Size"}
 corr = period_correlations(value_panel, measures, "month").select(pl.exclude("month").mean())
 ```
@@ -185,8 +181,6 @@ Value weights use current market capitalization at formation.
 Returns and CAPM alphas are percentages per month, and $t$-statistics use six Newey–West lags.
 
 ```{python}
-from eap_pl import bivariate_months, bivariate_panel, fama_macbeth_table, univariate_panel
-
 characteristics = [
     pl.col("bm").mean().alias("`bm`"), pl.col("log_bm").mean().alias("`log_bm`"),
     pl.col("cap").mean().alias("Market cap"), pl.col("beta").mean().alias("Beta"),
@@ -294,7 +288,6 @@ I use the published monthly Fama–French `hml` series from July 1926 through De
 #| label: fig-bem10-hml
 #| fig-cap: Cumulative returns on the Fama–French `hml` factor (BEM Figure 10.1)
 #| code-fold: true
-from eap_pl import plot_factor
 
 plot_factor("hml")
 ```

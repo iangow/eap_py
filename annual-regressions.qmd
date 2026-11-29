@@ -12,9 +12,12 @@ The second averages the coefficients across years and estimates their standard e
 
 ```{python}
 import polars as pl
+import statspai as sp
 
-from eap_pl import build_annual_panel
+from eap_pl import build_annual_panel, format_fit
+```
 
+```{python}
 annual_panel = build_annual_panel()
 ```
 
@@ -26,8 +29,6 @@ Compare three univariate regressions with a regression that includes beta, size,
 The outcome is the next year's excess return in percent.
 
 ```{python}
-import statspai as sp
-
 specifications = [["Beta"], ["Size"], ["BM"], ["Beta", "Size", "BM"]]
 term_labels = {"BM": "Book-to-market"}
 ```
@@ -106,8 +107,6 @@ The six-lag adjustment changes the significance decision at the 5% level in this
 #| label: tbl-bem6-compact
 #| tbl-cap: Compact Fama–MacBeth regression table (BEM Table 6.3)
 #| code-fold: true
-
-from eap_pl import format_fit
 
 terms = ["Beta", "Size", "BM", "Intercept"]
 labels = [term_labels.get(term, term) for term in terms]

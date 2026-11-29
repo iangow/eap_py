@@ -12,6 +12,21 @@ Do stocks that rose last month continue to outperform, or do they give back some
 Following Chapter 12 of @bali2016, I sort on the most recent monthly return and compare its predictive power with that of earlier returns.
 This complements @sec-momentum-replication, where the main momentum signal skips the formation month.
 
+```{python}
+import re
+from io import StringIO
+from pathlib import Path
+
+import polars as pl
+
+from eap_pl import (
+    bivariate_months, build_book_to_market, build_momentum, build_sizes,
+    fama_macbeth_table, format_fit, hac, load_parquet, mean_cross_sections,
+    monthly_panel, period_correlations, plot_cumulative_returns,
+)
+from eap_pl._portfolios import assign_portfolio, portfolio_months, spread
+```
+
 ## Measuring Short-Term Reversal
 
 In BEM's Equation (12.1), the reversal signal is the formation-month CRSP stock return in percentage points.
@@ -25,10 +40,6 @@ Earlier returns are also expressed in percentage points and matched by calendar 
 The formation sample runs from June 1963 through November 2012, and the outcome is the following month's excess return, including the delisting treatment in @sec-bem-returns.
 
 ```{python}
-import polars as pl
-
-from eap_pl import build_book_to_market, build_momentum, build_sizes, load_parquet, monthly_panel
-
 first = pl.date(1963, 6, 1)
 last = pl.date(2012, 11, 1)
 keys = ["permno", "month"]
@@ -82,8 +93,6 @@ Spearman correlations use the original ranks.
 #| label: tbl-bem12-summary
 #| tbl-cap: Monthly cross-sectional summary statistics for reversal (BEM Table 12.1)
 
-from eap_pl import mean_cross_sections
-
 mean_cross_sections(panel, {"rev": "`rev`"}).eap.show_table()
 ```
 
@@ -91,8 +100,6 @@ mean_cross_sections(panel, {"rev": "`rev`"}).eap.show_table()
 #| code-fold: true
 #| label: tbl-bem12-correlations
 #| tbl-cap: Monthly cross-sectional correlations of reversal with other characteristics (BEM Table 12.2)
-
-from eap_pl import period_correlations
 
 controls = {"beta": "Beta", "log_cap": "Size", "bm": "`bm`", "mom": "`mom`"}
 correlations = (
@@ -119,14 +126,6 @@ I align the factors with the holding month and use the CAPM, the Fama–French t
 Parentheses show six-lag Newey–West $t$-statistics [@neweywest1987].
 
 ```{python}
-from io import StringIO
-from pathlib import Path
-import re
-
-from eap_pl import format_fit, hac
-from eap_pl._portfolios import assign_portfolio, portfolio_months, spread
-
-
 def archived_factor(filename, name):
     rows = re.findall(r"(?m)^\s*(\d{6},[^\r\n]+)", Path(filename).read_text())
     return (
@@ -259,8 +258,6 @@ For independent sorts, calculate both sets of breakpoints for the whole cross-se
 The average column equally weights the control quintiles within each month before estimating the return or alpha.
 
 ```{python}
-from eap_pl import bivariate_months
-
 sort_variables = {"beta": "Beta", "cap": "Market cap", "bm": "`bm`", "mom": "`mom`"}
 quintiles = [str(i) for i in range(1, 6)]
 
@@ -403,8 +400,6 @@ Winsorize the regressors at 0.5% in each tail within each formation month and us
 #| label: tbl-bem12-fama-macbeth
 #| tbl-cap: Reversal and next-month excess returns with controls (BEM Table 12.10)
 
-from eap_pl import fama_macbeth_table
-
 terms = {"rev": "`rev`", **controls}
 specifications = [["rev"], *[["rev", term] for term in controls], list(terms)]
 fama_macbeth_table(panel, specifications, terms, digits=3).eap.show_table()
@@ -461,8 +456,6 @@ $$ {#eq-bem12-cumulative}
 #| label: fig-bem12-str
 #| fig-cap: Compounded and cumulative log returns of the short-term reversal factor (BEM Figure 12.1)
 #| fig-alt: Two time-series panels from July 1926 to December 2012. Compounded returns rise most steeply late in the sample, while cumulative log returns rise more steadily.
-
-from eap_pl import plot_cumulative_returns
 
 reversal_factor = (
     archived_factor("data/st-reversal-202412.csv", "str")

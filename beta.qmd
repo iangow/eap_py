@@ -25,6 +25,13 @@ The sample consists of CRSP common stocks at the end of each month from June 196
 I use legacy CRSP daily and monthly stock returns and the corresponding Fama–French factors.
 See @tbl-data-vintages for the source vintages.
 
+```{python}
+import polars as pl
+import statspai as sp
+
+from eap_pl import load_daily_beta_inputs, load_parquet
+```
+
 ## Estimating Beta {#estimate-market-beta}
 
 The CAPM predicts that a stock's expected excess return is its market beta times the market risk premium, $\mathbb E[r_i]=\beta_i\mathbb E[MKT]$.
@@ -69,27 +76,42 @@ This keeps all beta inputs observable at formation.
 
 {{< include _show-code.qmd >}}
 
+I screen for common shares at formation using historical share codes 10 and 11.
+For each names record, I generate the candidate months and keep those whose month-end falls within the record's date range.
+
 ```{python}
-import polars as pl
-
-from eap_pl import load_beta_universe, load_daily_beta_inputs, load_parquet
-
 first = pl.date(1963, 6, 1)
 last = pl.date(2012, 11, 1)
 last_holding = last.dt.offset_by("1mo")
 keys = ["permno", "month"]
 
+names = load_parquet("msenames", "crsp").filter(pl.col("shrcd").is_in([10, 11]))
+universe = (
+    names
+    .filter(pl.col("namedt") <= last.dt.month_end(), pl.col("nameendt") >= first)
+    .with_columns(month=pl.date_ranges(
+        pl.max_horizontal(pl.col("namedt").dt.month_start(), first),
+        pl.min_horizontal(pl.col("nameendt").dt.month_start(), last),
+        interval="1mo",
+    ))
+    .explode("month")
+    .filter(pl.col("month").dt.month_end().is_between("namedt", "nameendt"))
+    .select("permno", "month")
+    .unique()
+    .collect()
+)
+```
+
+I put the common-share screen in `eap_pl.load_beta_universe()` so it can be used with other formation dates.
+
+```{python}
+#| eval: false
+
+from eap_pl import load_beta_universe
+
 universe = load_beta_universe(first, last).collect()
 ```
 
-```{python}
-#| echo: false
-#| output: asis
-
-show_code(load_beta_universe, "names", "return")
-```
-
-I screen for common shares at formation using historical share codes 10 and 11.
 A stock can contribute its earlier returns to the estimation window even if its historical share code changed.
 I use CRSP's reported returns for estimation and apply the delisting convention in @sec-bem-returns to the next-month returns used to evaluate the beta estimates.
 
@@ -532,8 +554,6 @@ Its CAPM alpha is the intercept when that return is regressed on the holding mon
 For each portfolio, I report returns and alphas in percent per month and use six Newey–West lags for their $t$-statistics.
 
 ```{python}
-import statspai as sp
-
 decile_values = pl.col("beta", "equal", "value")
 spread = (
     portfolios

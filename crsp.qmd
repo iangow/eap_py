@@ -12,6 +12,15 @@ This chapter reconstructs the figures and tables in Chapter 7 of @bali2016.
 I use a later snapshot of legacy CRSP (SIZ), the same data format used by the authors.
 See @tbl-data-vintages for source update dates.
 
+```{python}
+from datetime import date
+
+import polars as pl
+from plotnine_polars import aes, guide_legend
+
+from eap_pl import load_parquet, plot_cumulative_returns
+```
+
 ## The US Stock Market
 
 ### The CRSP US-Based Common Stock Sample {#build-the-monthly-common-stock-sample}
@@ -20,10 +29,6 @@ For market capitalization, use the absolute alternate price times shares outstan
 Dividing by 1,000 gives millions of dollars because CRSP reports shares in thousands.
 
 ```{python}
-import polars as pl
-
-from eap_pl import load_parquet
-
 first = pl.date(1925, 12, 1)
 last = pl.date(2012, 12, 1)
 
@@ -99,8 +104,6 @@ The book groups exchange codes 1 and 31 as NYSE, 2 and 32 as AMEX, and 3 and 33 
 All remaining codes go into *Other*.
 
 ```{python}
-from plotnine_polars import aes, guide_legend
-
 exchange = (
     pl.when(pl.col("exchcd").is_in([1, 31])).then(pl.lit("NYSE"))
     .when(pl.col("exchcd").is_in([2, 32])).then(pl.lit("AMEX"))
@@ -445,7 +448,6 @@ The annualized Sharpe ratio uses $\sqrt{12}$ times the ratio of the monthly mean
 
 ```{python}
 #| code-fold: true
-import eap_pl
 
 series_labels = {
     "mkt": "`mkt`",
@@ -491,8 +493,6 @@ market_path = market.with_columns(
 #| fig-alt: "Two panels show compounded and cumulative log market excess returns. The 1929–1932 drawdown is clearer in the cumulative log panel."
 #| code-fold: true
 
-from eap_pl import plot_cumulative_returns
-
 plot_cumulative_returns(market_path, y_label="Cumulative market excess return")
 ```
 
@@ -506,7 +506,6 @@ Month names here refer to end-of-month values, so an episode that begins in Sept
 
 ```{python}
 #| code-fold: true
-from datetime import date
 
 episodes = [
     ("1929 crash", date(1929, 8, 1), date(1932, 6, 1)),

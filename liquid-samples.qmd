@@ -10,6 +10,20 @@ aliases:
 
 Following Chapter 16 of @bali2016, I examine how price and size screens change the distribution of stock characteristics and their relation to future returns. I use June 1963 through November 2012 as formation months and July 1963 through December 2012 as holding months.
 
+```{python}
+import polars as pl
+from plotnine_polars import aes
+
+from eap_pl import (
+    build_book_to_market, build_momentum, build_sizes, correlation_matrix,
+    fama_macbeth_table, format_fit, get_ff_factors, hac, load_parquet,
+    load_pastor_stambaugh_2013, mean_cross_sections, monthly_panel,
+    period_correlations, persistence, ptime, rolling_ols,
+)
+from eap_pl._portfolios import assign_portfolio, portfolio_months, spread
+from eap_pl._skewness import rolling_skewness
+```
+
 ## Screens
 
 The CRSP sample consists of US common stocks. Let $P_{i,t}$ be the absolute value of the month-end alternate price (`altprc`), $C_{i,t}$ the month-end market capitalization, and $q_{0.10,t}^{\mathrm{NYSE}}$ the 10th percentile of capitalization among NYSE common stocks in the full CRSP sample. The screens are
@@ -24,14 +38,6 @@ $$ {#eq-bem16-screens}
 where $\mathcal U_t$ is the CRSP sample in month $t$. The price screen uses nominal dollars. Compute the NYSE breakpoint before applying the price screen.
 
 ```{python}
-import polars as pl
-
-from eap_pl import (
-    build_book_to_market, build_momentum, build_sizes, get_ff_factors,
-    load_parquet, monthly_panel, ptime, rolling_ols,
-)
-from eap_pl._skewness import rolling_skewness
-
 first = pl.date(1963, 6, 1)
 last = pl.date(2012, 11, 1)
 keys = ["permno", "month"]
@@ -125,8 +131,6 @@ samples = {"CRSP": panel, "Price": price_sample, "Size": size_sample}
 ```{python}
 #| code-fold: true
 
-from plotnine_polars import aes
-
 def coverage_totals(sample):
     return sample.group_by("month").agg(stocks=pl.len(), capitalization=pl.col("cap").sum())
 
@@ -184,8 +188,6 @@ I compute descriptive statistics within each formation month, then average acros
 #|   - Price sample
 #|   - Size sample
 
-from eap_pl import mean_cross_sections
-
 variables = {
     "beta": "Beta", "cap": "Market cap ($ millions)", "log_cap": "Size",
     "bm": "Book-to-market", "mom": "Momentum", "rev": "Reversal",
@@ -211,8 +213,6 @@ For each sample I average cross-sectional correlations across formation months. 
 #|   - Price sample
 #|   - Size sample
 
-from eap_pl import correlation_matrix, period_correlations
-
 for sample in samples.values():
     means = (
         period_correlations(sample, regressors, "month")
@@ -232,8 +232,6 @@ For persistence, match each stock's characteristic in month $t$ to its value in 
 #|   - CRSP sample
 #|   - Price sample
 #|   - Size sample
-
-from eap_pl import persistence
 
 lags = [1, 3, 6, 12, 24, 36, 48, 60, 120]
 shortest = {"beta": 12, "mom": 12, "coskew_5y": 60, "idioskew_5y": 60}
@@ -256,9 +254,6 @@ $$ {#eq-bem16-spread}
 where $r_{j,t+1}$ is the excess return on decile $j$. I form both value-weighted and equal-weighted portfolios. The Fama–French–Carhart alpha regresses $D_{t+1}$ on the market, size, value, and momentum factors. The liquidity-augmented model adds the traded Pástor–Stambaugh factor. For portfolios sorted on market capitalization, book-to-market, or momentum, I omit the corresponding factor from both models. Inference uses six Newey–West lags. The traded liquidity factor begins in January 1968, so the FFCPS regressions use holding months from January 1968 through December 2012.
 
 ```{python}
-from eap_pl import format_fit, hac, load_pastor_stambaugh_2013
-from eap_pl._portfolios import assign_portfolio, portfolio_months, spread
-
 momentum_factor = get_ff_factors("momentum", vintage=vintage)
 factor_returns = (
     monthly_factors
@@ -351,8 +346,6 @@ $$ {#eq-bem16-fama-macbeth}
 I fit a separate univariate regression for each characteristic and one regression with all nine characteristics. Within each specification, I winsorize regressors at the 0.5th and 99.5th percentiles among that month's complete cases. I report the time-series averages of the coefficients, adjusted $R^2$, and sample size, with six-lag Newey–West t-statistics on the average coefficients.
 
 ```{python}
-from eap_pl import fama_macbeth_table
-
 def regression_tables(sample):
     univariate = {}
     for term, label in regressors.items():

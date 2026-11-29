@@ -14,6 +14,17 @@ I follow Chapter 9 of @bali2016.
 I compare monthly and June-based size, then examine how each relates to subsequent stock returns.
 Formation months run from June 1963 through November 2012.
 
+```{python}
+import polars as pl
+from plotnine_polars import aes
+
+from eap_pl import (
+    bivariate_months, bivariate_panel, build_sizes, correlation_matrix,
+    fama_macbeth_table, mean_cross_sections, monthly_panel, period_correlations,
+    persistence, plot_factor, univariate_panel,
+)
+```
+
 ## Calculating Market Capitalization {#reconstruct-the-published-sample}
 
 The book was published in 2016, well before CRSP's CIZ format.
@@ -28,12 +39,6 @@ CRSP records shares in thousands; dividing their product by 1,000 gives market c
 Treat zeros as missing.
 
 {{< include _show-code.qmd >}}
-
-```{python}
-#| include: false
-
-from eap_pl import build_sizes
-```
 
 ```{python}
 #| echo: false
@@ -66,10 +71,6 @@ show_code(build_sizes, "cpi", "cpi_2012", "all_sizes")
 ```
 
 ```{python}
-import polars as pl
-
-from eap_pl import build_sizes
-
 first = pl.date(1963, 6, 1)
 last = pl.date(2012, 11, 1)
 all_sizes = build_sizes().collect()
@@ -101,8 +102,6 @@ The mean of the monthly medians describes the middle stock in a typical month.
 It is not a median calculated once on the pooled stock-month data.
 
 ```{python}
-from eap_pl import mean_cross_sections
-
 stats = mean_cross_sections(sizes, {
     "cap": "`cap`", "cap_real": "`cap_real`",
     "log_cap": "`log_cap`", "log_cap_real": "`log_cap_real`",
@@ -125,8 +124,6 @@ Within each month I rank stocks by market capitalization and calculate the share
 
 ```{python}
 #| code-fold: true
-
-from plotnine_polars import aes
 
 caps = sizes.filter(pl.col("cap").is_not_null()).sort(
     ["month", "cap", "permno"], descending=[False, True, False],
@@ -174,8 +171,6 @@ I take the mean of the monthly cross-sectional correlations.
 Below the diagonal are Pearson correlations on winsorized observations, and above it are Spearman correlations on the original ranks.
 
 ```{python}
-from eap_pl import correlation_matrix, monthly_panel, period_correlations, persistence
-
 panel = monthly_panel(sizes, first, last).collect()
 measures = {"cap": "`cap`", "log_cap": "`log_cap`", "cap_june": "`cap_june`",
             "log_cap_june": "`log_cap_june`", "beta": "Beta"}
@@ -213,8 +208,6 @@ Returns and CAPM alphas are in percent per month.
 The $t$-statistics use six Newey–West lags.
 
 ```{python}
-from eap_pl import bivariate_months, bivariate_panel, fama_macbeth_table, univariate_panel
-
 def size_deciles(nyse):
     return pl.concat([
         univariate_panel(
@@ -326,7 +319,6 @@ For the historical factor series I use the monthly Fama–French `smb` from July
 #| label: fig-bem9-smb
 #| fig-cap: Cumulative returns on the Fama–French `smb` factor (BEM Figure 9.2)
 #| code-fold: true
-from eap_pl import plot_factor
 
 plot_factor("smb")
 ```

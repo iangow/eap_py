@@ -21,6 +21,16 @@ jupyter: python3
 In Chapter 2, @bali2016 summarize the distribution of stock characteristics within each year, then average those statistics across years.
 This gives each year's cross-section equal weight.
 
+```{python}
+import numpy as np
+import polars as pl
+from mizani.labels import label_percent
+from plotnine_polars import aes
+from scipy.stats import gamma, laplace, norm
+
+from eap_pl import build_book_to_market, build_sizes, load_annual_betas, load_parquet
+```
+
 ## Implementation
 
 ### Skewness and Excess Kurtosis
@@ -54,11 +64,6 @@ About 0.35% of its probability lies more than four standard deviations from the 
 #| label: fig-bem2-distribution-shape
 #| fig-cap: Illustrative densities for skewness and excess kurtosis. All three distributions have mean zero and standard deviation one.
 #| fig-alt: The left panel compares the symmetric normal density with a gamma density that has a long right tail. The right panel compares the normal density with a symmetric Laplace density that has more probability in the far tails.
-
-import numpy as np
-import polars as pl
-from plotnine_polars import aes
-from scipy.stats import gamma, laplace, norm
 
 z = np.linspace(-5, 5, 501)
 densities = pl.concat([
@@ -100,8 +105,6 @@ I take the December value of the 12-month daily beta from @sec-bem-beta.
 It uses all available daily excess returns in the calendar year and requires at least 200 matched observations.
 
 ```{python}
-from eap_pl import build_annual_panel, load_annual_betas
-
 annual_beta = load_annual_betas().collect()
 ```
 
@@ -164,8 +167,11 @@ average_stats = annual_stats.select(pl.exclude("year").mean())
 #| label: tbl-bem2-average
 #| tbl-cap: Average cross-sectional summary statistics for market beta (BEM Table 2.2)
 #| code-fold: true
-
-average_stats.with_columns(pl.col("n").round().cast(pl.Int64)).eap.show_table()
+(
+    average_stats
+    .with_columns(pl.col("n").round().cast(pl.Int64))
+    .eap.show_table()
+)
 ```
 
 The annual table also shows that mean beta increased from 0.46 in 1988 to 1.04 in 2012.
@@ -174,38 +180,39 @@ The time-series average hides that change.
 ## Presentation and Interpretation {#sec-summary-characteristics}
 
 []{#summarize-several-characteristics}I also summarize year-end market capitalization in millions of dollars, its natural logarithm (size), book-to-market, and the following calendar year's excess return.
-`build_annual_panel()` assembles these observations using `start_year` and `end_year`, which default to 1988 and 2012.
-
-{{< include _show-code.qmd >}}
 
 The December beta observations already calculated for @tbl-bem2-annual define the stock-years in the panel.
 I use `permno` and `year` as the join keys, with `year` denoting the formation year.
 
 ```{python}
-#| echo: false
-#| output: asis
-
-show_code(build_annual_panel, "betas", "keys")
+start_year, end_year = 1988, 2012
+keys = ["permno", "year"]
+betas = annual_beta.lazy().filter(pl.col("year").is_between(start_year, end_year))
 ```
 
 `build_sizes()` provides monthly market capitalization and its log, as described in @sec-size-replication.
 I keep the December observations and use their calendar year as the formation year.
 
 ```{python}
-#| echo: false
-#| output: asis
-
-show_code(build_annual_panel, "sizes", "capitalizations")
+sizes = build_sizes()
+capitalizations = (
+    sizes
+    .filter(pl.col("month").dt.month() == 12)
+    .select("permno", year=pl.col("month").dt.year(), MktCap="cap", Size="log_cap")
+    .filter(pl.col("year").is_between(start_year, end_year))
+)
 ```
 
 `build_book_to_market()` supplies the ratio of prior-year fiscal book equity to prior December market capitalization, as described in @sec-value-replication.
 I keep the signed ratio for December, consistent with the negative observations in BEM Table 2.3.
 
 ```{python}
-#| echo: false
-#| output: asis
-
-show_code(build_annual_panel, "book_to_market")
+book_to_market = (
+    build_book_to_market(sizes)
+    .filter(pl.col("month").dt.month() == 12)
+    .select("permno", year=pl.col("month").dt.year(), BM="bm_raw")
+    .filter(pl.col("year").is_between(start_year, end_year))
+)
 ```
 
 It appears that BEM compound the available unadjusted monthly CRSP returns for each stock and holding year in the methodologies sample.[^annual-delisting]
@@ -216,19 +223,30 @@ However, in @sec-bem-returns I follow BEM's convention of adjusting monthly hold
     Applying BEM's monthly delisting rule [@bali2016, sec. 7.2] before compounding, with the same formation sample and risk-free returns, gives 11.75% and −69.62%.
 
 ```{python}
-#| echo: false
-#| output: asis
-
-show_code(build_annual_panel, "stock_returns")
+stock_returns = (
+    load_parquet("msf", "crsp")
+    .filter(
+        pl.col("date").is_between(pl.date(start_year + 1, 1, 1),
+                                  pl.date(end_year, 12, 31)),
+        pl.col("ret").is_finite(),
+    )
+    .with_columns(year=pl.col("date").dt.year())
+    .group_by(keys)
+    .agg(gross_stock=(1 + pl.col("ret")).product())
+)
 ```
 
 I compound the monthly risk-free returns separately, requiring 12 observations for the year.
 
 ```{python}
-#| echo: false
-#| output: asis
-
-show_code(build_annual_panel, "risk_free")
+risk_free = (
+    load_parquet("factors_monthly", "ff")
+    .with_columns(year=pl.col("date").dt.year())
+    .filter(pl.col("year").is_between(start_year + 1, end_year))
+    .group_by("year")
+    .agg(gross_rf=(1 + pl.col("rf")).product(), n=pl.col("rf").count())
+    .filter(pl.col("n") == 12)
+)
 ```
 
 Subtract the annual risk-free return from the stock return and express the difference in percentage points.
@@ -236,25 +254,40 @@ Subtracting one from the holding year aligns the return with the characteristics
 For example, the return earned in 1989 is joined to the stock's 1988 characteristics.
 
 ```{python}
-#| echo: false
-#| output: asis
-
-show_code(build_annual_panel, "next_year")
+next_year = (
+    stock_returns
+    .join(risk_free, on="year", validate="m:1")
+    .select(
+        "permno",
+        year=pl.col("year") - 1,
+        excess=100 * (pl.col("gross_stock") - pl.col("gross_rf")),
+    )
+)
 ```
 
 The left joins keep each stock-year in the beta sample even when a characteristic or return is missing.
 `end_year` is both the last formation year and the last calendar year included in the return calculations.
 In the default sample, this leaves the 2012 formation rows with missing next-year returns.
-The final `.collect()` returns the assembled panel as a Polars `DataFrame`.
+The final `.collect()` gives us the assembled panel as a Polars `DataFrame`.
 
 ```{python}
-#| echo: false
-#| output: asis
-
-show_code(build_annual_panel, "return")
+annual_panel = (
+    betas
+    .join(capitalizations, on=keys, how="left", validate="1:1")
+    .join(book_to_market, on=keys, how="left", validate="1:1")
+    .join(next_year, on=keys, how="left", validate="1:1")
+    .collect()
+)
 ```
 
+I put these steps in `eap_pl.build_annual_panel()` so we can reuse them in later chapters.
+The function defaults to 1988 through 2012 and can reuse the betas we already calculated.
+
 ```{python}
+#| eval: false
+
+from eap_pl import build_annual_panel
+
 annual_panel = build_annual_panel(annual_betas=annual_beta)
 ```
 
@@ -264,8 +297,12 @@ The observation count reflects the available data for each variable.
 
 ```{python}
 variables = ["Beta", "MktCap", "Size", "BM", "excess"]
+```
+
+```{python}
 all_stats = (
-    annual_panel.unpivot(on=variables, index="year", variable_name="Measure")
+    annual_panel
+    .unpivot(on=variables, index="year", variable_name="Measure")
     .group_by("year", "Measure")
     .agg(cross_section("value"))
     .group_by("Measure")
@@ -284,7 +321,9 @@ table_2_3 = (
     .with_columns(
         pl.col("n").round().cast(pl.Int64),
         pl.col("Measure").replace({
-            "MktCap": "Market cap", "BM": "Book-to-market", "excess": "Next-year excess return (%)",
+            "MktCap": "Market cap",
+            "BM": "Book-to-market",
+            "excess": "Next-year excess return (%)",
         }),
     )
 )
@@ -304,8 +343,6 @@ As in @tbl-bem2-characteristics, each available year gets equal weight.
 
 ```{python}
 #| code-fold: true
-
-from mizani.labels import label_percent
 
 shape_labels = {
     "MktCap": "Market capitalization",

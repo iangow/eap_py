@@ -11,9 +11,12 @@ I use the December 1988–2012 panel from @sec-summary-statistics, including its
 
 ```{python}
 import polars as pl
+from plotnine_polars import aes
 
-from eap_pl import build_annual_panel
+from eap_pl import build_annual_panel, winsorized_corr
+```
 
+```{python}
 annual_panel = build_annual_panel()
 ```
 
@@ -38,8 +41,6 @@ Shift the future year's join key back by the lag so that each stock's observatio
 Use the same winsorized Pearson correlation as in @sec-bem-correlation.
 
 ```{python}
-from eap_pl import winsorized_corr
-
 measures = ["Beta", "Size", "BM"]
 lags = range(1, 6)
 characteristics = annual_panel.select("permno", "year", *measures)
@@ -83,8 +84,6 @@ The companion plot in @fig-bem4-annual shows how much beta persistence varies ac
 #| label: fig-bem4-annual
 #| fig-cap: Annual persistence of beta by lag
 #| fig-alt: Five lines show beta correlations by formation year. One-year correlations generally exceed the longer-lag correlations and are higher in the 2000s than in the early 1990s. Lines for longer lags end earlier.
-
-from plotnine_polars import aes
 
 (
     annual

@@ -10,6 +10,22 @@ aliases:
 
 Following Chapter 14 of @bali2016, I measure the asymmetry of past stock returns and ask whether it predicts next month's return. I examine total skewness, exposure to large market moves, and skewness in the residuals from a factor model.
 
+```{python}
+from itertools import combinations
+
+import polars as pl
+from plotnine_polars import aes, element_blank, position_dodge
+
+from eap_pl import (
+    build_book_to_market, build_momentum, build_sizes, correlation_matrix,
+    fama_macbeth_table, format_fit, get_ff_factors, hac, load_parquet,
+    load_pastor_stambaugh_2013, mean_cross_sections, monthly_panel,
+    period_correlations, persistence, winsorized_corr,
+)
+from eap_pl._portfolios import assign_portfolio, portfolio_months, spread
+from eap_pl._skewness import rolling_skewness
+```
+
 ## Measuring Skewness
 
 Total skewness is the third central moment of raw stock returns divided by the second central moment raised to the power $3/2$. If $R_{i,s}$ is a return for stock $i$ and $\bar R_i$ is its mean in the estimation window, then
@@ -49,13 +65,6 @@ $$ {#eq-bem14-three-factor}
 The formation months are June 1963 through November 2012. The daily windows cover 1, 3, 6, or 12 calendar months and require 15, 50, 100, or 200 observations, respectively. The monthly windows cover 1, 2, 3, or 5 years and require 10, 20, 24, or 24 observations. All windows end in the formation month. The factor regressions match returns to factors at the same frequency and use observations with all the inputs required for that regression. I use the June 2014 archive for the daily and monthly Fama–French factors and the monthly momentum factor.
 
 ```{python}
-import polars as pl
-
-from eap_pl import (
-    build_book_to_market, build_momentum, build_sizes, get_ff_factors, load_parquet, monthly_panel,
-)
-from eap_pl._skewness import rolling_skewness
-
 first = pl.date(1963, 6, 1)
 last = pl.date(2012, 11, 1)
 keys = ["permno", "month"]
@@ -155,8 +164,6 @@ I calculate the distribution across stocks in each formation month, then average
 #|   - Co-skewness
 #|   - Idiosyncratic skewness
 
-from eap_pl import mean_cross_sections
-
 summaries = {family: mean_cross_sections(panel, terms) for family, terms in labels.items()}
 for summary in summaries.values():
     summary.eap.show_table()
@@ -168,11 +175,6 @@ for summary in summaries.values():
 I calculate Pearson and Spearman correlations within each month on observations where both measures are available. For Pearson correlations I winsorize each variable at the 0.5th and 99.5th percentiles. Spearman correlations use the original ranks.
 
 ```{python}
-from itertools import combinations
-
-from eap_pl import correlation_matrix, period_correlations, winsorized_corr
-
-
 def within_family(family):
     terms = labels[family]
     means = (
@@ -271,8 +273,6 @@ for terms in labels.values():
 I pair a stock's current measure with its value an exact number of months later. I compute the winsorized Pearson correlation across those paired stocks each month, then average across months. I omit lags shorter than the estimation window because the two measures would share returns.
 
 ```{python}
-from eap_pl import persistence
-
 lags = [1, 3, 6, 12, 24, 36, 48, 60, 120]
 
 
@@ -318,9 +318,6 @@ For each measure I form deciles using all eligible stocks with that measure. I c
 The high-minus-low spread buys the highest-skewness decile and sells the lowest. The four-factor model in @eq-bem11-ffc adds momentum to the three Fama–French factors. FFCPS also includes the traded liquidity factor from @sec-liquidity-replication. It uses January 1968 through December 2012 because the liquidity factor starts in January 1968. The other models use July 1963 through December 2012. Parentheses show six-lag Newey–West $t$-statistics [@neweywest1987].
 
 ```{python}
-from eap_pl import format_fit, hac, load_pastor_stambaugh_2013
-from eap_pl._portfolios import assign_portfolio, portfolio_months, spread
-
 momentum_factor = get_ff_factors("momentum", vintage=vintage).select(
     month="date", mom_factor=100 * pl.col("mom"),
 )
@@ -418,8 +415,6 @@ for table in portfolio_tables["idioskew"].values():
 #| fig-cap: High-minus-low monthly excess returns by skewness measure and window, with 95% normal-approximation intervals using six-lag Newey–West standard errors
 #| fig-alt: Three panels compare equal- and value-weighted skewness spreads. The one-month total and idiosyncratic skewness spreads differ substantially by weighting.
 
-from plotnine_polars import aes, element_blank, position_dodge
-
 spreads = pl.DataFrame(spread_estimates).with_columns(
     pl.col("measure").cast(pl.Enum(list(families.values()))),
     pl.col("window").cast(pl.Enum(list(windows))),
@@ -463,9 +458,6 @@ $$ {#eq-bem14-fama-macbeth}
 As in @sec-liquidity-replication, I take the complete cases for each specification, winsorize the regressors by month at the 0.5th and 99.5th percentiles, and apply six-lag Newey–West inference to the time series of coefficients.
 
 ```{python}
-from eap_pl import fama_macbeth_table
-
-
 def fm_panel(family, controls):
     terms = labels[family]
     result = {"Term": [*terms.values(), *controls.values(), "Intercept", "Adjusted R²", "n"]}

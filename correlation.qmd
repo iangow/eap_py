@@ -11,9 +11,12 @@ I use the 1988–2012 annual panel from @sec-summary-statistics.
 
 ```{python}
 import polars as pl
+from plotnine_polars import aes
 
-from eap_pl import build_annual_panel
+from eap_pl import build_annual_panel, correlation_matrix, period_correlations
+```
 
+```{python}
 annual_panel = build_annual_panel()
 ```
 
@@ -46,8 +49,6 @@ With ties, give equal values their average rank and compute the Pearson correlat
 This is the calculation used by `pl.corr(method="spearman")`, including when @eq-bem3-spearman applies.
 
 ```{python}
-from eap_pl import correlation_matrix, period_correlations
-
 variables = {"Beta": "Beta", "Size": "Size", "BM": "Book-to-market", "excess": "Next-year return"}
 annual = period_correlations(annual_panel, variables, "year").sort("year")
 ```
@@ -104,8 +105,6 @@ In the second figure, the return paired with year $t$ comes from year $t+1$.
 #| label: fig-bem3-characteristics
 #| fig-cap: Annual correlations among beta, size, and book-to-market
 #| fig-alt: Three line plots compare Pearson and Spearman correlations by formation year. Beta and size move together, while their correlations with book-to-market are usually negative.
-
-from plotnine_polars import aes
 
 def plot_correlations(pairs):
     labels = [f"{variables[a]} and {variables[b]}" for a, b in pairs]
