@@ -67,7 +67,6 @@ symbols = {
     "excess": r"r_{t+1}",
 }
 
-
 def correlation_headers(rho):
     return {
         f"{method} {a}–{b}": rf"${rho}{superscript}({symbols[a]}, {symbols[b]})$"
@@ -75,8 +74,11 @@ def correlation_headers(rho):
         for method, superscript in [("Pearson", ""), ("Spearman", "^S")]
     }
 
-
-annual.rename({"year": "$t$", **correlation_headers(r"\rho_t")}).eap.show_table()
+(
+    annual
+    .rename({"year": "$t$", **correlation_headers(r"\rho_t")})
+    .eap.show_table()
+)
 ```
 
 ### Average Cross-Sectional Correlations {#average-across-years}
