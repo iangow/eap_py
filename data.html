@@ -588,13 +588,15 @@ window.Quarto = {
 <p>The final CRSP table we use is <code>crsp.ccmxpf_lnkused</code>. CRSP provides PERMNO, its own “permanent identifier” for each security in its database. Additionally, CRSP provides a company-level identifier, PERMCO, for each company. <a href="https://go.unimelb.edu.au/7cd8">WRDS</a> tells us that CRSP’s goals in creating these identifiers are to allow “for clean and accurate backtesting, time-series and event studies, measurement of performance, accurate benchmarking, and securities analysis.” Howver, the firm identifier on Compustat is GVKEY and <code>crsp.ccmxpf_lnkused</code> provides a way to link CRSP data with the relevant Compustat records. <a href="https://iangow.github.io/era_pl_book/identifiers.html#sec-ccm">Chapter 7</a> of <span class="citation" data-cites="GowDing2024">Gow and Ding (<a href="references.html#ref-GowDing2024" role="doc-biblioref">2024</a>)</span> explains how to link CRSP and Compustat.<a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a></p>
 </section>
 <section id="fama-french-factors-ff" class="level4" data-number="1.1.1.3">
-<h4 data-number="1.1.1.3" class="anchored" data-anchor-id="fama-french-factors-ff"><span class="header-section-number">1.1.1.3</span> Fama-French factors (<code>ff</code>)</h4>
-<p>I use two WRDS tables, <code>ff.factors_monthly</code> and <code>ff.factors_daily</code>, for the Fama–French factors and the risk-free rate in many of the analyses. For example, the <a href="./beta.html">beta chapter</a> uses the market excess return from both tables to estimate daily and monthly betas.</p>
-<p>For some replications I use archived releases from <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html">Kenneth French’s Data Library</a> to get closer to the factor vintages available when BEM prepared their book. The <a href="./skewness.html">skewness</a>, <a href="./volatility.html">idiosyncratic volatility</a>, and <a href="./liquid-samples.html">liquid samples</a> chapters use the June 2014 release. The four-factor volatility model also uses the daily momentum series from that release. <a href="eap_pl/reference/get_ff_factors.html"><code>eap_pl.get_ff_factors()</code></a> retrieves a specified vintage and keeps a checksum-verified local copy for later renders.</p>
+<h4 data-number="1.1.1.3" class="anchored" data-anchor-id="fama-french-factors-ff"><span class="header-section-number">1.1.1.3</span> Fama–French factors</h4>
+<p>Throughout the book I use the June 2014 releases from <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html">Kenneth French’s Data Library</a> for the daily and monthly Fama–French factors, risk-free returns, and momentum factors, and for the monthly short-term reversal factor. This vintage is closer to the data available when BEM prepared their book. For example, estimating beta with the June 2014 daily market factor improves the match to the annual beta portfolio returns in BEM Table 5.3. <a href="eap_pl/reference/get_ff_factors.html"><code>eap_pl.get_ff_factors()</code></a> downloads the archives and keeps checksum-verified local copies for later renders.</p>
+<p>WRDS distributes the French series in separate daily and monthly tables. The <code>ff.factors_daily</code> extract I compared reports an update on June 16, 2026, with data through April 2026. The <code>ff.factors_monthly</code> extract reports an update on May 23, 2026, with data through March 2026. These dates are consistent with the two tables being refreshed separately. <a href="https://wrds-www.wharton.upenn.edu/pages/about/data-vendors/fama-french-portfolios-factors/">WRDS data description</a></p>
+<p><code>get_ff_factors("daily", vintage="202604")</code> matches <code>mktrf</code>, <code>smb</code>, <code>hml</code>, and <code>rf</code> in all 26,233 WRDS daily observations at published precision. <code>get_ff_factors("monthly", vintage="202512")</code> matches those four columns over 1988–2012, with differences elsewhere in the WRDS history. The full monthly history and the <code>umd</code> momentum column at both frequencies remain unmatched in the archives I checked.</p>
+<p>To approximate monthly <code>mktrf</code> from the daily data, add back the daily risk-free return, compound the total market return and the risk-free return separately, then subtract the two monthly returns. For <code>smb</code>, <code>hml</code>, and momentum, compounding the underlying portfolio returns before taking their differences improves on compounding the daily factor spreads.<a href="#fn6" class="footnote-ref" id="fnref6" role="doc-noteref"><sup>6</sup></a> French publishes monthly returns for the portfolios used to construct these factors. <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library/f-f_factors.html">Fama–French factor definitions</a>. French sorts stocks into momentum portfolios each trading day for the daily factor and once a month for the monthly factor. <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/det_mom_factor_daily.html">Daily momentum definition</a> and <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/det_mom_factor.html">monthly momentum definition</a>.</p>
 </section>
 <section id="source-vintages" class="level4" data-number="1.1.1.4">
 <h4 data-number="1.1.1.4" class="anchored" data-anchor-id="source-vintages"><span class="header-section-number">1.1.1.4</span> Source vintages</h4>
-<p><a href="#tbl-data-vintages" class="quarto-xref">Table&nbsp;<span>1.1</span></a> lists the inputs used in this build. The source update date comes from the metadata embedded in each Parquet file, read with <a href="https://iangow.github.io/db2pq/">db2pq</a>. It is not the sample end date or the date the file was downloaded.</p>
+<p><a href="#tbl-data-vintages" class="quarto-xref">Table&nbsp;<span>1.1</span></a> lists the WRDS inputs used in this build. The source update date comes from the metadata embedded in each Parquet file, read with <a href="https://iangow.github.io/db2pq/">db2pq</a>. It is not the sample end date or the date the file was downloaded.</p>
 <div id="data-vintages">
 <div class="cell" data-execution_count="1">
 <details class="code-fold">
@@ -619,23 +621,19 @@ window.Quarto = {
 <span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>     <span class="st">"CRSP value-weighted index for the market factor comparison."</span>),</span>
 <span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"crsp"</span>, <span class="st">"ccmxpf_lnkused"</span>, <span class="st">"CRSP/Compustat Merged"</span>,</span>
 <span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Historical links from Compustat firms to CRSP securities."</span>),</span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"ff"</span>, <span class="st">"factors_monthly"</span>, <span class="st">"Fama–French"</span>,</span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Monthly factors and the risk-free rate for betas, alphas, and market checks."</span>),</span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"ff"</span>, <span class="st">"factors_daily"</span>, <span class="st">"Fama–French"</span>,</span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Daily market excess returns for the crash checks in @sec-bem7-market and for estimating daily betas."</span>),</span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>]</span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> [</span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>    <span class="st">"| WRDS table | Dataset | Used for | Source updated |"</span>,</span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    <span class="st">"|:---|:---|:---|:---|"</span>,</span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>]</span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> schema, name, dataset, purpose <span class="kw">in</span> tables:</span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>    metadata <span class="op">=</span> pq_last_modified(name, schema) <span class="kw">or</span> <span class="st">""</span></span>
-<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>    match <span class="op">=</span> re.search(<span class="vs">r"Updated </span><span class="kw">(</span><span class="dv">\d</span><span class="op">{4}</span><span class="vs">-</span><span class="dv">\d</span><span class="op">{2}</span><span class="vs">-</span><span class="dv">\d</span><span class="op">{2}</span><span class="kw">)</span><span class="vs">"</span>, metadata)</span>
-<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>    updated <span class="op">=</span> match[<span class="dv">1</span>] <span class="cf">if</span> match <span class="cf">else</span> <span class="st">"Not recorded"</span></span>
-<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>    rows.append(<span class="ss">f"| `</span><span class="sc">{</span>schema<span class="sc">}</span><span class="ss">.</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">` | </span><span class="sc">{</span>dataset<span class="sc">}</span><span class="ss"> | </span><span class="sc">{</span>purpose<span class="sc">}</span><span class="ss"> | </span><span class="sc">{</span>updated<span class="sc">}</span><span class="ss"> |"</span>)</span>
-<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>display(Markdown(<span class="st">"</span><span class="ch">\n</span><span class="st">"</span>.join(rows)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> [</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    <span class="st">"| WRDS table | Dataset | Used for | Source updated |"</span>,</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    <span class="st">"|:---|:---|:---|:---|"</span>,</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> schema, name, dataset, purpose <span class="kw">in</span> tables:</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>    metadata <span class="op">=</span> pq_last_modified(name, schema) <span class="kw">or</span> <span class="st">""</span></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    match <span class="op">=</span> re.search(<span class="vs">r"Updated </span><span class="kw">(</span><span class="dv">\d</span><span class="op">{4}</span><span class="vs">-</span><span class="dv">\d</span><span class="op">{2}</span><span class="vs">-</span><span class="dv">\d</span><span class="op">{2}</span><span class="kw">)</span><span class="vs">"</span>, metadata)</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    updated <span class="op">=</span> match[<span class="dv">1</span>] <span class="cf">if</span> match <span class="cf">else</span> <span class="st">"Not recorded"</span></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    rows.append(<span class="ss">f"| `</span><span class="sc">{</span>schema<span class="sc">}</span><span class="ss">.</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">` | </span><span class="sc">{</span>dataset<span class="sc">}</span><span class="ss"> | </span><span class="sc">{</span>purpose<span class="sc">}</span><span class="ss"> | </span><span class="sc">{</span>updated<span class="sc">}</span><span class="ss"> |"</span>)</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>display(Markdown(<span class="st">"</span><span class="ch">\n</span><span class="st">"</span>.join(rows)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div id="tbl-data-vintages" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="1">
 <figure class="quarto-float quarto-float-tbl figure">
@@ -702,18 +700,6 @@ Table&nbsp;1.1: WRDS inputs and source update dates
 <td style="text-align: left;">Historical links from Compustat firms to CRSP securities.</td>
 <td style="text-align: left;">2026-02-06</td>
 </tr>
-<tr class="even">
-<td style="text-align: left;"><code>ff.factors_monthly</code></td>
-<td style="text-align: left;">Fama–French</td>
-<td style="text-align: left;">Monthly factors and the risk-free rate for betas, alphas, and market checks.</td>
-<td style="text-align: left;">2026-05-23</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><code>ff.factors_daily</code></td>
-<td style="text-align: left;">Fama–French</td>
-<td style="text-align: left;">Daily market excess returns for the crash checks in <a href="crsp.html#sec-bem7-market" class="quarto-xref"><span>Section 7.3</span></a> and for estimating daily betas.</td>
-<td style="text-align: left;">2026-06-16</td>
-</tr>
 </tbody>
 </table>
 </div>
@@ -736,12 +722,11 @@ Table&nbsp;1.1: WRDS inputs and source update dates
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>tables <span class="op">=</span> {</span>
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"crsp"</span>: [<span class="st">"msf"</span>, <span class="st">"dsf"</span>, <span class="st">"msenames"</span>, <span class="st">"msedelist"</span>, <span class="st">"msi"</span>, <span class="st">"ccmxpf_lnkused"</span>],</span>
 <span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"comp"</span>: [<span class="st">"funda"</span>],</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ff"</span>: [<span class="st">"factors_monthly"</span>, <span class="st">"factors_daily"</span>],</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> schema, names <span class="kw">in</span> tables.items():</span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name <span class="kw">in</span> names:</span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>        wrds_update_pq(name, schema)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> schema, names <span class="kw">in</span> tables.items():</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name <span class="kw">in</span> names:</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>        wrds_update_pq(name, schema)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 </section>
 <section id="other-inputs" class="level3" data-number="1.1.2">
@@ -825,6 +810,7 @@ Sloan, Richard G. 1996. <span>“Do Stock Prices Fully Reflect Information in Ac
 <li id="fn3"><p> My local Parquet extract of the CIZ table <code>crsp.dsf_v2</code> is 4.63 GB, about 2.1 times the size of the 2.21 GB extract of the SIZ table <code>crsp.dsf</code>. The CIZ extract has 50 columns and the SIZ extract has 20.<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn4"><p> Of course, this is not necessary more “correct”, as dividends can only be reinvested once they are received, which would be long after the ex-dividend date. To be sure, one could pledge one’s claim to dividends to raise cash for reinvestment on the ex-dividend date, but there would be transaction costs and interest associated with this approach that the CRSP calculation ignores. Any calculation of returns that assumes that you can buy at the month-end price in one month and sell at the month-end price in another will always be an approximation of the returns that a hypothetical investor could actually earn.<a href="#fnref4" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn5"><p> The chapter’s worked example uses <code>crsp.ccmxpf_lnkhist</code>. <a href="https://gist.github.com/iangow/fca4cb10b048f5c798113da7039c2688">This comparison of the CRSP–Compustat link tables</a> shows how to reconstruct <code>crsp.ccmxpf_lnkused</code> from <code>crsp.ccmxpf_lnkhist</code> apart from the <code>ulinkid</code> field.<a href="#fnref5" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn6"><p>Over 1988–2012, compounding the April 2026 daily market and risk-free series separately gives a mean absolute difference of 0.015 percentage points from WRDS monthly <code>mktrf</code>. Using the September 2026 French files, compounding the underlying portfolios reduces the gap from 0.107 to 0.022 percentage points for <code>smb</code>, from 0.119 to 0.026 for <code>hml</code>, and from 0.712 to 0.611 for momentum.<a href="#fnref6" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </section>
 

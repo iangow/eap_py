@@ -568,11 +568,11 @@ window.Quarto = {
 </div>
 </div>
 <p>I follow Chapter 10 of <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span>. Book-to-market compares an accounting measure of equity with what investors pay for the shares. I ask how this ratio varies across stocks and whether it predicts the following month’s excess return.</p>
-<div id="1670e5ce" class="cell" data-execution_count="1">
+<div id="e07eed25" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> eap_pl <span class="im">import</span> (</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    bivariate_months, bivariate_panel, build_book_to_market, build_sizes,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    bivariate_months, bivariate_panel, build_bm, build_sizes,</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    correlation_matrix, fama_macbeth_table, mean_cross_sections, monthly_panel,</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    period_correlations, persistence, plot_factor, univariate_panel,</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -657,28 +657,29 @@ window.Quarto = {
 <span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>    .select(<span class="op">*</span>keys, book_year<span class="op">=</span><span class="st">"year"</span>, be<span class="op">=</span><span class="st">"be"</span>, me<span class="op">=</span><span class="st">"me"</span>, bm_raw<span class="op">=</span><span class="st">"bm_raw"</span>,</span>
 <span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>            bm<span class="op">=</span><span class="st">"bm"</span>, log_bm<span class="op">=</span>pl.col(<span class="st">"bm"</span>).log())</span>
 <span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div id="b0a0d1a4" class="cell" data-execution_count="6">
+<div id="63c9b7b5" class="cell" data-execution_count="6">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>first <span class="op">=</span> pl.date(<span class="dv">1963</span>, <span class="dv">6</span>, <span class="dv">1</span>)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>last <span class="op">=</span> pl.date(<span class="dv">2012</span>, <span class="dv">11</span>, <span class="dv">1</span>)</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>keys <span class="op">=</span> [<span class="st">"permno"</span>, <span class="st">"month"</span>]</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>all_sizes <span class="op">=</span> build_sizes().collect()</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>book_to_market <span class="op">=</span> build_book_to_market(all_sizes).collect()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>vintage <span class="op">=</span> <span class="st">"201406"</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>keys <span class="op">=</span> [<span class="st">"permno"</span>, <span class="st">"month"</span>]</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>all_sizes <span class="op">=</span> build_sizes().collect()</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>book_to_market <span class="op">=</span> build_bm(all_sizes).collect()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>For this chapter, use positive book equity so the logarithm is defined. The table also keeps the signed ratio for the annual summaries in <a href="summary-statistics.html#sec-summary-characteristics" class="quarto-xref"><span>Section 2.2</span></a>.</p>
 </section>
 <section id="summary-statistics" class="level2" data-number="10.2">
 <h2 data-number="10.2" class="anchored" data-anchor-id="summary-statistics"><span class="header-section-number">10.2</span> Summary Statistics</h2>
 <p>I join the book-to-market data to the monthly panel by stock and formation month.</p>
-<div id="6ac6616e" class="cell" data-execution_count="8">
+<div id="2b4cd368" class="cell" data-execution_count="8">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>panel <span class="op">=</span> (</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    monthly_panel(sizes, first, last)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    monthly_panel(sizes, first, last, vintage<span class="op">=</span>vintage)</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    .join(book_to_market.lazy(), on<span class="op">=</span>keys, how<span class="op">=</span><span class="st">"left"</span>, validate<span class="op">=</span><span class="st">"1:1"</span>)</span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    .collect()</span>
 <span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The numerator and denominator come from the same annual vintage. For the dollar amounts in the table, express both in December 2012 dollars using the CPI for the observation month. The common deflator leaves the book-to-market ratio unchanged.</p>
-<div id="57b13a29" class="cell" data-execution_count="9">
+<div id="676ceab1" class="cell" data-execution_count="9">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>cpi <span class="op">=</span> pl.read_csv(<span class="st">"data/cpi-aucns.csv"</span>, try_parse_dates<span class="op">=</span><span class="va">True</span>).rename(</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"observation_date"</span>: <span class="st">"month"</span>, <span class="st">"CPIAUCNS"</span>: <span class="st">"cpi"</span>}</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>)</span>
@@ -708,67 +709,67 @@ Table&nbsp;10.1: Monthly summary statistics for book-to-market (BEM Table 10.1)
 </figcaption>
 <div aria-describedby="tbl-bem10-summary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output cell-output-display">
-<div id="vypzgaohfn" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="vuifnwerkq" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#vypzgaohfn table {
+#vuifnwerkq table {
           font-family: inherit;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
 
-#vypzgaohfn thead, tbody, tfoot, tr, td, th { border-style: none; }
+#vuifnwerkq thead, tbody, tfoot, tr, td, th { border-style: none; }
  tr { background-color: transparent; }
-#vypzgaohfn p { margin: 0; padding: 0; }
- #vypzgaohfn .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
- #vypzgaohfn .gt_caption { padding-top: 4px; padding-bottom: 4px; }
- #vypzgaohfn .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
- #vypzgaohfn .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
- #vypzgaohfn .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #vypzgaohfn .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #vypzgaohfn .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #vypzgaohfn .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
- #vypzgaohfn .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
- #vypzgaohfn .gt_column_spanner_outer:first-child { padding-left: 0; }
- #vypzgaohfn .gt_column_spanner_outer:last-child { padding-right: 0; }
- #vypzgaohfn .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
- #vypzgaohfn .gt_spanner_row { border-bottom-style: hidden; }
- #vypzgaohfn .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
- #vypzgaohfn .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
- #vypzgaohfn .gt_from_md> :first-child { margin-top: 0; }
- #vypzgaohfn .gt_from_md> :last-child { margin-bottom: 0; }
- #vypzgaohfn .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
- #vypzgaohfn .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
- #vypzgaohfn .gt_indent_1 { text-indent: 5px; }
- #vypzgaohfn .gt_indent_2 { text-indent: calc(5px * 2); }
- #vypzgaohfn .gt_indent_3 { text-indent: calc(5px * 3); }
- #vypzgaohfn .gt_indent_4 { text-indent: calc(5px * 4); }
- #vypzgaohfn .gt_indent_5 { text-indent: calc(5px * 5); }
- #vypzgaohfn .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
- #vypzgaohfn .gt_row_group_first td { border-top-width: 2px; }
- #vypzgaohfn .gt_row_group_first th { border-top-width: 2px; }
- #vypzgaohfn .gt_striped { color: #333333; background-color: #F4F4F4; }
- #vypzgaohfn .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #vypzgaohfn .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #vypzgaohfn .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
- #vypzgaohfn .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #vypzgaohfn .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #vypzgaohfn .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
- #vypzgaohfn .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
- #vypzgaohfn .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #vypzgaohfn .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #vypzgaohfn .gt_left { text-align: left; }
- #vypzgaohfn .gt_center { text-align: center; }
- #vypzgaohfn .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
- #vypzgaohfn .gt_font_normal { font-weight: normal; }
- #vypzgaohfn .gt_font_bold { font-weight: bold; }
- #vypzgaohfn .gt_font_italic { font-style: italic; }
- #vypzgaohfn .gt_super { font-size: 65%; }
- #vypzgaohfn .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #vypzgaohfn .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
- #vypzgaohfn .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #vypzgaohfn .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #vypzgaohfn .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
- #vypzgaohfn .gt_asterisk { font-size: 100%; vertical-align: 0; }
+#vuifnwerkq p { margin: 0; padding: 0; }
+ #vuifnwerkq .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #vuifnwerkq .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #vuifnwerkq .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #vuifnwerkq .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #vuifnwerkq .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #vuifnwerkq .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #vuifnwerkq .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #vuifnwerkq .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #vuifnwerkq .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #vuifnwerkq .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #vuifnwerkq .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #vuifnwerkq .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #vuifnwerkq .gt_spanner_row { border-bottom-style: hidden; }
+ #vuifnwerkq .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #vuifnwerkq .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #vuifnwerkq .gt_from_md> :first-child { margin-top: 0; }
+ #vuifnwerkq .gt_from_md> :last-child { margin-bottom: 0; }
+ #vuifnwerkq .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #vuifnwerkq .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #vuifnwerkq .gt_indent_1 { text-indent: 5px; }
+ #vuifnwerkq .gt_indent_2 { text-indent: calc(5px * 2); }
+ #vuifnwerkq .gt_indent_3 { text-indent: calc(5px * 3); }
+ #vuifnwerkq .gt_indent_4 { text-indent: calc(5px * 4); }
+ #vuifnwerkq .gt_indent_5 { text-indent: calc(5px * 5); }
+ #vuifnwerkq .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #vuifnwerkq .gt_row_group_first td { border-top-width: 2px; }
+ #vuifnwerkq .gt_row_group_first th { border-top-width: 2px; }
+ #vuifnwerkq .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #vuifnwerkq .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #vuifnwerkq .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #vuifnwerkq .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #vuifnwerkq .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #vuifnwerkq .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #vuifnwerkq .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #vuifnwerkq .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #vuifnwerkq .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #vuifnwerkq .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #vuifnwerkq .gt_left { text-align: left; }
+ #vuifnwerkq .gt_center { text-align: center; }
+ #vuifnwerkq .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #vuifnwerkq .gt_font_normal { font-weight: normal; }
+ #vuifnwerkq .gt_font_bold { font-weight: bold; }
+ #vuifnwerkq .gt_font_italic { font-style: italic; }
+ #vuifnwerkq .gt_super { font-size: 65%; }
+ #vuifnwerkq .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #vuifnwerkq .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #vuifnwerkq .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #vuifnwerkq .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #vuifnwerkq .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #vuifnwerkq .gt_asterisk { font-size: 100%; vertical-align: 0; }
  
 </style>
 
@@ -881,7 +882,7 @@ Table&nbsp;10.1: Monthly summary statistics for book-to-market (BEM Table 10.1)
 <section id="correlation-and-persistence" class="level2" data-number="10.3">
 <h2 data-number="10.3" class="anchored" data-anchor-id="correlation-and-persistence"><span class="header-section-number">10.3</span> Correlations</h2>
 <p>The Pearson correlations use 0.5% winsorization at both ends of each pair’s monthly sample. The Spearman correlations use the original ranks. Since the logarithm preserves order for positive ratios, <code>bm</code> and <code>log_bm</code> have a Spearman correlation of one and the same rank correlation with each other variable.</p>
-<div id="74f24b81" class="cell" data-execution_count="11">
+<div id="f5f63d8a" class="cell" data-execution_count="11">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>measures <span class="op">=</span> {<span class="st">"bm"</span>: <span class="st">"`bm`"</span>, <span class="st">"log_bm"</span>: <span class="st">"`log_bm`"</span>, <span class="st">"beta"</span>: <span class="st">"Beta"</span>, <span class="st">"log_cap"</span>: <span class="st">"Size"</span>}</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>corr <span class="op">=</span> period_correlations(value_panel, measures, <span class="st">"month"</span>).select(pl.exclude(<span class="st">"month"</span>).mean())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -897,67 +898,67 @@ Table&nbsp;10.2: Monthly cross-sectional correlations with book-to-market (BEM T
 </figcaption>
 <div aria-describedby="tbl-bem10-correlations-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output cell-output-display">
-<div id="rfcgfpoxog" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="vmhnwackvg" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#rfcgfpoxog table {
+#vmhnwackvg table {
           font-family: inherit;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
 
-#rfcgfpoxog thead, tbody, tfoot, tr, td, th { border-style: none; }
+#vmhnwackvg thead, tbody, tfoot, tr, td, th { border-style: none; }
  tr { background-color: transparent; }
-#rfcgfpoxog p { margin: 0; padding: 0; }
- #rfcgfpoxog .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
- #rfcgfpoxog .gt_caption { padding-top: 4px; padding-bottom: 4px; }
- #rfcgfpoxog .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
- #rfcgfpoxog .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
- #rfcgfpoxog .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #rfcgfpoxog .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #rfcgfpoxog .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #rfcgfpoxog .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
- #rfcgfpoxog .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
- #rfcgfpoxog .gt_column_spanner_outer:first-child { padding-left: 0; }
- #rfcgfpoxog .gt_column_spanner_outer:last-child { padding-right: 0; }
- #rfcgfpoxog .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
- #rfcgfpoxog .gt_spanner_row { border-bottom-style: hidden; }
- #rfcgfpoxog .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
- #rfcgfpoxog .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
- #rfcgfpoxog .gt_from_md> :first-child { margin-top: 0; }
- #rfcgfpoxog .gt_from_md> :last-child { margin-bottom: 0; }
- #rfcgfpoxog .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
- #rfcgfpoxog .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
- #rfcgfpoxog .gt_indent_1 { text-indent: 5px; }
- #rfcgfpoxog .gt_indent_2 { text-indent: calc(5px * 2); }
- #rfcgfpoxog .gt_indent_3 { text-indent: calc(5px * 3); }
- #rfcgfpoxog .gt_indent_4 { text-indent: calc(5px * 4); }
- #rfcgfpoxog .gt_indent_5 { text-indent: calc(5px * 5); }
- #rfcgfpoxog .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
- #rfcgfpoxog .gt_row_group_first td { border-top-width: 2px; }
- #rfcgfpoxog .gt_row_group_first th { border-top-width: 2px; }
- #rfcgfpoxog .gt_striped { color: #333333; background-color: #F4F4F4; }
- #rfcgfpoxog .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #rfcgfpoxog .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #rfcgfpoxog .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
- #rfcgfpoxog .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #rfcgfpoxog .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #rfcgfpoxog .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
- #rfcgfpoxog .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
- #rfcgfpoxog .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #rfcgfpoxog .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #rfcgfpoxog .gt_left { text-align: left; }
- #rfcgfpoxog .gt_center { text-align: center; }
- #rfcgfpoxog .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
- #rfcgfpoxog .gt_font_normal { font-weight: normal; }
- #rfcgfpoxog .gt_font_bold { font-weight: bold; }
- #rfcgfpoxog .gt_font_italic { font-style: italic; }
- #rfcgfpoxog .gt_super { font-size: 65%; }
- #rfcgfpoxog .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #rfcgfpoxog .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
- #rfcgfpoxog .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #rfcgfpoxog .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #rfcgfpoxog .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
- #rfcgfpoxog .gt_asterisk { font-size: 100%; vertical-align: 0; }
+#vmhnwackvg p { margin: 0; padding: 0; }
+ #vmhnwackvg .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #vmhnwackvg .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #vmhnwackvg .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #vmhnwackvg .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #vmhnwackvg .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #vmhnwackvg .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #vmhnwackvg .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #vmhnwackvg .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #vmhnwackvg .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #vmhnwackvg .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #vmhnwackvg .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #vmhnwackvg .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #vmhnwackvg .gt_spanner_row { border-bottom-style: hidden; }
+ #vmhnwackvg .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #vmhnwackvg .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #vmhnwackvg .gt_from_md> :first-child { margin-top: 0; }
+ #vmhnwackvg .gt_from_md> :last-child { margin-bottom: 0; }
+ #vmhnwackvg .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #vmhnwackvg .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #vmhnwackvg .gt_indent_1 { text-indent: 5px; }
+ #vmhnwackvg .gt_indent_2 { text-indent: calc(5px * 2); }
+ #vmhnwackvg .gt_indent_3 { text-indent: calc(5px * 3); }
+ #vmhnwackvg .gt_indent_4 { text-indent: calc(5px * 4); }
+ #vmhnwackvg .gt_indent_5 { text-indent: calc(5px * 5); }
+ #vmhnwackvg .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #vmhnwackvg .gt_row_group_first td { border-top-width: 2px; }
+ #vmhnwackvg .gt_row_group_first th { border-top-width: 2px; }
+ #vmhnwackvg .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #vmhnwackvg .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #vmhnwackvg .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #vmhnwackvg .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #vmhnwackvg .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #vmhnwackvg .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #vmhnwackvg .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #vmhnwackvg .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #vmhnwackvg .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #vmhnwackvg .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #vmhnwackvg .gt_left { text-align: left; }
+ #vmhnwackvg .gt_center { text-align: center; }
+ #vmhnwackvg .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #vmhnwackvg .gt_font_normal { font-weight: normal; }
+ #vmhnwackvg .gt_font_bold { font-weight: bold; }
+ #vmhnwackvg .gt_font_italic { font-style: italic; }
+ #vmhnwackvg .gt_super { font-size: 65%; }
+ #vmhnwackvg .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #vmhnwackvg .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #vmhnwackvg .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #vmhnwackvg .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #vmhnwackvg .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #vmhnwackvg .gt_asterisk { font-size: 100%; vertical-align: 0; }
  
 </style>
 
@@ -1026,67 +1027,67 @@ Table&nbsp;10.3: Persistence of book-to-market (BEM Table 10.3)
 </figcaption>
 <div aria-describedby="tbl-bem10-persistence-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output cell-output-display">
-<div id="nmlrjacvbm" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="tgithaxdny" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#nmlrjacvbm table {
+#tgithaxdny table {
           font-family: inherit;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
 
-#nmlrjacvbm thead, tbody, tfoot, tr, td, th { border-style: none; }
+#tgithaxdny thead, tbody, tfoot, tr, td, th { border-style: none; }
  tr { background-color: transparent; }
-#nmlrjacvbm p { margin: 0; padding: 0; }
- #nmlrjacvbm .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
- #nmlrjacvbm .gt_caption { padding-top: 4px; padding-bottom: 4px; }
- #nmlrjacvbm .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
- #nmlrjacvbm .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
- #nmlrjacvbm .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #nmlrjacvbm .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #nmlrjacvbm .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #nmlrjacvbm .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
- #nmlrjacvbm .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
- #nmlrjacvbm .gt_column_spanner_outer:first-child { padding-left: 0; }
- #nmlrjacvbm .gt_column_spanner_outer:last-child { padding-right: 0; }
- #nmlrjacvbm .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
- #nmlrjacvbm .gt_spanner_row { border-bottom-style: hidden; }
- #nmlrjacvbm .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
- #nmlrjacvbm .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
- #nmlrjacvbm .gt_from_md> :first-child { margin-top: 0; }
- #nmlrjacvbm .gt_from_md> :last-child { margin-bottom: 0; }
- #nmlrjacvbm .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
- #nmlrjacvbm .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
- #nmlrjacvbm .gt_indent_1 { text-indent: 5px; }
- #nmlrjacvbm .gt_indent_2 { text-indent: calc(5px * 2); }
- #nmlrjacvbm .gt_indent_3 { text-indent: calc(5px * 3); }
- #nmlrjacvbm .gt_indent_4 { text-indent: calc(5px * 4); }
- #nmlrjacvbm .gt_indent_5 { text-indent: calc(5px * 5); }
- #nmlrjacvbm .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
- #nmlrjacvbm .gt_row_group_first td { border-top-width: 2px; }
- #nmlrjacvbm .gt_row_group_first th { border-top-width: 2px; }
- #nmlrjacvbm .gt_striped { color: #333333; background-color: #F4F4F4; }
- #nmlrjacvbm .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #nmlrjacvbm .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #nmlrjacvbm .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
- #nmlrjacvbm .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #nmlrjacvbm .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #nmlrjacvbm .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
- #nmlrjacvbm .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
- #nmlrjacvbm .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #nmlrjacvbm .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #nmlrjacvbm .gt_left { text-align: left; }
- #nmlrjacvbm .gt_center { text-align: center; }
- #nmlrjacvbm .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
- #nmlrjacvbm .gt_font_normal { font-weight: normal; }
- #nmlrjacvbm .gt_font_bold { font-weight: bold; }
- #nmlrjacvbm .gt_font_italic { font-style: italic; }
- #nmlrjacvbm .gt_super { font-size: 65%; }
- #nmlrjacvbm .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #nmlrjacvbm .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
- #nmlrjacvbm .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #nmlrjacvbm .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #nmlrjacvbm .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
- #nmlrjacvbm .gt_asterisk { font-size: 100%; vertical-align: 0; }
+#tgithaxdny p { margin: 0; padding: 0; }
+ #tgithaxdny .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #tgithaxdny .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #tgithaxdny .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #tgithaxdny .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #tgithaxdny .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #tgithaxdny .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #tgithaxdny .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #tgithaxdny .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #tgithaxdny .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #tgithaxdny .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #tgithaxdny .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #tgithaxdny .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #tgithaxdny .gt_spanner_row { border-bottom-style: hidden; }
+ #tgithaxdny .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #tgithaxdny .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #tgithaxdny .gt_from_md> :first-child { margin-top: 0; }
+ #tgithaxdny .gt_from_md> :last-child { margin-bottom: 0; }
+ #tgithaxdny .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #tgithaxdny .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #tgithaxdny .gt_indent_1 { text-indent: 5px; }
+ #tgithaxdny .gt_indent_2 { text-indent: calc(5px * 2); }
+ #tgithaxdny .gt_indent_3 { text-indent: calc(5px * 3); }
+ #tgithaxdny .gt_indent_4 { text-indent: calc(5px * 4); }
+ #tgithaxdny .gt_indent_5 { text-indent: calc(5px * 5); }
+ #tgithaxdny .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #tgithaxdny .gt_row_group_first td { border-top-width: 2px; }
+ #tgithaxdny .gt_row_group_first th { border-top-width: 2px; }
+ #tgithaxdny .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #tgithaxdny .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #tgithaxdny .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #tgithaxdny .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #tgithaxdny .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #tgithaxdny .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #tgithaxdny .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #tgithaxdny .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #tgithaxdny .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #tgithaxdny .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #tgithaxdny .gt_left { text-align: left; }
+ #tgithaxdny .gt_center { text-align: center; }
+ #tgithaxdny .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #tgithaxdny .gt_font_normal { font-weight: normal; }
+ #tgithaxdny .gt_font_bold { font-weight: bold; }
+ #tgithaxdny .gt_font_italic { font-style: italic; }
+ #tgithaxdny .gt_super { font-size: 65%; }
+ #tgithaxdny .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #tgithaxdny .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #tgithaxdny .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #tgithaxdny .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #tgithaxdny .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #tgithaxdny .gt_asterisk { font-size: 100%; vertical-align: 0; }
  
 </style>
 
@@ -1145,7 +1146,7 @@ Table&nbsp;10.3: Persistence of book-to-market (BEM Table 10.3)
 <section id="univariate-portfolio-analysis" class="level3" data-number="10.5.1">
 <h3 data-number="10.5.1" class="anchored" data-anchor-id="univariate-portfolio-analysis"><span class="header-section-number">10.5.1</span> Univariate Portfolio Analysis</h3>
 <p>Form ten portfolios at the end of each month using the book-to-market ratio. Compare breakpoints from all eligible stocks with breakpoints from NYSE stocks. Holding returns use the next month’s CRSP returns and the delisting adjustment in <a href="crsp.html#sec-bem-returns" class="quarto-xref"><span>Section 7.2</span></a>. Value weights use current market capitalization at formation. Returns and CAPM alphas are percentages per month, and <span class="math inline">\(t\)</span>-statistics use six Newey–West lags.</p>
-<div id="23eaa74a" class="cell" data-execution_count="14">
+<div id="eb40b343" class="cell" data-execution_count="14">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>characteristics <span class="op">=</span> [</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    pl.col(<span class="st">"bm"</span>).mean().alias(<span class="st">"`bm`"</span>), pl.col(<span class="st">"log_bm"</span>).mean().alias(<span class="st">"`log_bm`"</span>),</span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    pl.col(<span class="st">"cap"</span>).mean().alias(<span class="st">"Market cap"</span>), pl.col(<span class="st">"beta"</span>).mean().alias(<span class="st">"Beta"</span>),</span>
@@ -1169,67 +1170,67 @@ Table&nbsp;10.4: Book-to-market deciles with all-stock and NYSE breakpoints (BEM
 </figcaption>
 <div aria-describedby="tbl-bem10-deciles-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output cell-output-display">
-<div id="dtjgztwory" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="yfofslpovq" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#dtjgztwory table {
+#yfofslpovq table {
           font-family: inherit;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
 
-#dtjgztwory thead, tbody, tfoot, tr, td, th { border-style: none; }
+#yfofslpovq thead, tbody, tfoot, tr, td, th { border-style: none; }
  tr { background-color: transparent; }
-#dtjgztwory p { margin: 0; padding: 0; }
- #dtjgztwory .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
- #dtjgztwory .gt_caption { padding-top: 4px; padding-bottom: 4px; }
- #dtjgztwory .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
- #dtjgztwory .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
- #dtjgztwory .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #dtjgztwory .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #dtjgztwory .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #dtjgztwory .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
- #dtjgztwory .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
- #dtjgztwory .gt_column_spanner_outer:first-child { padding-left: 0; }
- #dtjgztwory .gt_column_spanner_outer:last-child { padding-right: 0; }
- #dtjgztwory .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
- #dtjgztwory .gt_spanner_row { border-bottom-style: hidden; }
- #dtjgztwory .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
- #dtjgztwory .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
- #dtjgztwory .gt_from_md> :first-child { margin-top: 0; }
- #dtjgztwory .gt_from_md> :last-child { margin-bottom: 0; }
- #dtjgztwory .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
- #dtjgztwory .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
- #dtjgztwory .gt_indent_1 { text-indent: 5px; }
- #dtjgztwory .gt_indent_2 { text-indent: calc(5px * 2); }
- #dtjgztwory .gt_indent_3 { text-indent: calc(5px * 3); }
- #dtjgztwory .gt_indent_4 { text-indent: calc(5px * 4); }
- #dtjgztwory .gt_indent_5 { text-indent: calc(5px * 5); }
- #dtjgztwory .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
- #dtjgztwory .gt_row_group_first td { border-top-width: 2px; }
- #dtjgztwory .gt_row_group_first th { border-top-width: 2px; }
- #dtjgztwory .gt_striped { color: #333333; background-color: #F4F4F4; }
- #dtjgztwory .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #dtjgztwory .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #dtjgztwory .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
- #dtjgztwory .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #dtjgztwory .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #dtjgztwory .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
- #dtjgztwory .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
- #dtjgztwory .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #dtjgztwory .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #dtjgztwory .gt_left { text-align: left; }
- #dtjgztwory .gt_center { text-align: center; }
- #dtjgztwory .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
- #dtjgztwory .gt_font_normal { font-weight: normal; }
- #dtjgztwory .gt_font_bold { font-weight: bold; }
- #dtjgztwory .gt_font_italic { font-style: italic; }
- #dtjgztwory .gt_super { font-size: 65%; }
- #dtjgztwory .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #dtjgztwory .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
- #dtjgztwory .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #dtjgztwory .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #dtjgztwory .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
- #dtjgztwory .gt_asterisk { font-size: 100%; vertical-align: 0; }
+#yfofslpovq p { margin: 0; padding: 0; }
+ #yfofslpovq .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #yfofslpovq .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #yfofslpovq .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #yfofslpovq .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #yfofslpovq .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #yfofslpovq .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #yfofslpovq .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #yfofslpovq .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #yfofslpovq .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #yfofslpovq .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #yfofslpovq .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #yfofslpovq .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #yfofslpovq .gt_spanner_row { border-bottom-style: hidden; }
+ #yfofslpovq .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #yfofslpovq .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #yfofslpovq .gt_from_md> :first-child { margin-top: 0; }
+ #yfofslpovq .gt_from_md> :last-child { margin-bottom: 0; }
+ #yfofslpovq .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #yfofslpovq .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #yfofslpovq .gt_indent_1 { text-indent: 5px; }
+ #yfofslpovq .gt_indent_2 { text-indent: calc(5px * 2); }
+ #yfofslpovq .gt_indent_3 { text-indent: calc(5px * 3); }
+ #yfofslpovq .gt_indent_4 { text-indent: calc(5px * 4); }
+ #yfofslpovq .gt_indent_5 { text-indent: calc(5px * 5); }
+ #yfofslpovq .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #yfofslpovq .gt_row_group_first td { border-top-width: 2px; }
+ #yfofslpovq .gt_row_group_first th { border-top-width: 2px; }
+ #yfofslpovq .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #yfofslpovq .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #yfofslpovq .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #yfofslpovq .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #yfofslpovq .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #yfofslpovq .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #yfofslpovq .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #yfofslpovq .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #yfofslpovq .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #yfofslpovq .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #yfofslpovq .gt_left { text-align: left; }
+ #yfofslpovq .gt_center { text-align: center; }
+ #yfofslpovq .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #yfofslpovq .gt_font_normal { font-weight: normal; }
+ #yfofslpovq .gt_font_bold { font-weight: bold; }
+ #yfofslpovq .gt_font_italic { font-style: italic; }
+ #yfofslpovq .gt_super { font-size: 65%; }
+ #yfofslpovq .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #yfofslpovq .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #yfofslpovq .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #yfofslpovq .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #yfofslpovq .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #yfofslpovq .gt_asterisk { font-size: 100%; vertical-align: 0; }
  
 </style>
 
@@ -1387,25 +1388,25 @@ Table&nbsp;10.4: Book-to-market deciles with all-stock and NYSE breakpoints (BEM
 <td class="gt_row gt_left" headers="Breakpoints">All stocks</td>
 <td class="gt_row gt_right" headers="Statistic">EW CAPM alpha</td>
 <td class="gt_row gt_right" headers="1">-0.57<br>
-(-2.91)</td>
+(-2.89)</td>
 <td class="gt_row gt_right" headers="2">-0.24<br>
-(-1.52)</td>
+(-1.49)</td>
 <td class="gt_row gt_right" headers="3">-0.06<br>
-(-0.45)</td>
-<td class="gt_row gt_right" headers="4">0.14<br>
-(1.10)</td>
+(-0.42)</td>
+<td class="gt_row gt_right" headers="4">0.15<br>
+(1.13)</td>
 <td class="gt_row gt_right" headers="5">0.23<br>
-(1.68)</td>
+(1.71)</td>
 <td class="gt_row gt_right" headers="6">0.36<br>
-(2.73)</td>
+(2.75)</td>
 <td class="gt_row gt_right" headers="7">0.47<br>
-(3.39)</td>
+(3.41)</td>
 <td class="gt_row gt_right" headers="8">0.56<br>
-(3.75)</td>
+(3.77)</td>
 <td class="gt_row gt_right" headers="9">0.73<br>
-(4.59)</td>
-<td class="gt_row gt_right" headers="10">0.93<br>
-(4.39)</td>
+(4.60)</td>
+<td class="gt_row gt_right" headers="10">0.94<br>
+(4.40)</td>
 <td class="gt_row gt_right" headers="10-1">1.50<br>
 (6.74)</td>
 </tr>
@@ -1439,25 +1440,25 @@ Table&nbsp;10.4: Book-to-market deciles with all-stock and NYSE breakpoints (BEM
 <td class="gt_row gt_left" headers="Breakpoints">All stocks</td>
 <td class="gt_row gt_right" headers="Statistic">VW CAPM alpha</td>
 <td class="gt_row gt_right" headers="1">-0.20<br>
-(-1.63)</td>
+(-1.60)</td>
 <td class="gt_row gt_right" headers="2">-0.15<br>
-(-1.98)</td>
+(-1.94)</td>
 <td class="gt_row gt_right" headers="3">0.00<br>
-(0.02)</td>
+(0.07)</td>
 <td class="gt_row gt_right" headers="4">-0.02<br>
-(-0.32)</td>
-<td class="gt_row gt_right" headers="5">0.02<br>
-(0.28)</td>
+(-0.28)</td>
+<td class="gt_row gt_right" headers="5">0.03<br>
+(0.31)</td>
 <td class="gt_row gt_right" headers="6">0.11<br>
-(1.39)</td>
+(1.43)</td>
 <td class="gt_row gt_right" headers="7">0.18<br>
-(1.86)</td>
-<td class="gt_row gt_right" headers="8">0.25<br>
-(2.11)</td>
+(1.88)</td>
+<td class="gt_row gt_right" headers="8">0.26<br>
+(2.13)</td>
 <td class="gt_row gt_right" headers="9">0.26<br>
-(2.14)</td>
-<td class="gt_row gt_right" headers="10">0.42<br>
-(2.95)</td>
+(2.16)</td>
+<td class="gt_row gt_right" headers="10">0.43<br>
+(2.97)</td>
 <td class="gt_row gt_right" headers="10-1">0.63<br>
 (2.63)</td>
 </tr>
@@ -1561,7 +1562,7 @@ Table&nbsp;10.4: Book-to-market deciles with all-stock and NYSE breakpoints (BEM
 <td class="gt_row gt_right" headers="3">0.64<br>
 (2.34)</td>
 <td class="gt_row gt_right" headers="4">0.69<br>
-(2.52)</td>
+(2.53)</td>
 <td class="gt_row gt_right" headers="5">0.81<br>
 (3.07)</td>
 <td class="gt_row gt_right" headers="6">0.87<br>
@@ -1573,33 +1574,33 @@ Table&nbsp;10.4: Book-to-market deciles with all-stock and NYSE breakpoints (BEM
 <td class="gt_row gt_right" headers="9">1.15<br>
 (4.27)</td>
 <td class="gt_row gt_right" headers="10">1.35<br>
-(4.18)</td>
+(4.19)</td>
 <td class="gt_row gt_right" headers="10-1">1.13<br>
 (5.84)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Breakpoints">NYSE</td>
 <td class="gt_row gt_right" headers="Statistic">EW CAPM alpha</td>
-<td class="gt_row gt_right" headers="1">-0.42<br>
-(-2.35)</td>
-<td class="gt_row gt_right" headers="2">-0.05<br>
-(-0.34)</td>
-<td class="gt_row gt_right" headers="3">0.09<br>
-(0.69)</td>
+<td class="gt_row gt_right" headers="1">-0.41<br>
+(-2.33)</td>
+<td class="gt_row gt_right" headers="2">-0.04<br>
+(-0.32)</td>
+<td class="gt_row gt_right" headers="3">0.10<br>
+(0.72)</td>
 <td class="gt_row gt_right" headers="4">0.16<br>
-(1.20)</td>
+(1.23)</td>
 <td class="gt_row gt_right" headers="5">0.30<br>
-(2.28)</td>
+(2.30)</td>
 <td class="gt_row gt_right" headers="6">0.39<br>
-(2.89)</td>
+(2.91)</td>
 <td class="gt_row gt_right" headers="7">0.41<br>
-(3.21)</td>
+(3.24)</td>
 <td class="gt_row gt_right" headers="8">0.52<br>
-(3.66)</td>
+(3.68)</td>
 <td class="gt_row gt_right" headers="9">0.68<br>
-(4.43)</td>
-<td class="gt_row gt_right" headers="10">0.87<br>
-(4.34)</td>
+(4.45)</td>
+<td class="gt_row gt_right" headers="10">0.88<br>
+(4.35)</td>
 <td class="gt_row gt_right" headers="10-1">1.29<br>
 (6.47)</td>
 </tr>
@@ -1625,7 +1626,7 @@ Table&nbsp;10.4: Book-to-market deciles with all-stock and NYSE breakpoints (BEM
 <td class="gt_row gt_right" headers="9">0.69<br>
 (3.49)</td>
 <td class="gt_row gt_right" headers="10">0.77<br>
-(3.36)</td>
+(3.37)</td>
 <td class="gt_row gt_right" headers="10-1">0.42<br>
 (2.17)</td>
 </tr>
@@ -1633,25 +1634,25 @@ Table&nbsp;10.4: Book-to-market deciles with all-stock and NYSE breakpoints (BEM
 <td class="gt_row gt_left" headers="Breakpoints">NYSE</td>
 <td class="gt_row gt_right" headers="Statistic">VW CAPM alpha</td>
 <td class="gt_row gt_right" headers="1">-0.14<br>
-(-1.48)</td>
+(-1.45)</td>
 <td class="gt_row gt_right" headers="2">0.03<br>
-(0.41)</td>
+(0.45)</td>
 <td class="gt_row gt_right" headers="3">-0.00<br>
-(-0.07)</td>
-<td class="gt_row gt_right" headers="4">-0.00<br>
-(-0.03)</td>
+(-0.02)</td>
+<td class="gt_row gt_right" headers="4">0.00<br>
+(0.00)</td>
 <td class="gt_row gt_right" headers="5">0.01<br>
-(0.11)</td>
+(0.14)</td>
 <td class="gt_row gt_right" headers="6">0.12<br>
-(1.43)</td>
+(1.46)</td>
 <td class="gt_row gt_right" headers="7">0.21<br>
-(1.86)</td>
-<td class="gt_row gt_right" headers="8">0.22<br>
-(1.93)</td>
-<td class="gt_row gt_right" headers="9">0.27<br>
-(2.37)</td>
-<td class="gt_row gt_right" headers="10">0.32<br>
-(2.49)</td>
+(1.88)</td>
+<td class="gt_row gt_right" headers="8">0.23<br>
+(1.95)</td>
+<td class="gt_row gt_right" headers="9">0.28<br>
+(2.39)</td>
+<td class="gt_row gt_right" headers="10">0.33<br>
+(2.51)</td>
 <td class="gt_row gt_right" headers="10-1">0.46<br>
 (2.30)</td>
 </tr>
@@ -1699,67 +1700,67 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 </figcaption>
 <div aria-describedby="tbl-bem10-dependent-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output cell-output-display">
-<div id="ytscomaegh" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="jyoeoeigay" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#ytscomaegh table {
+#jyoeoeigay table {
           font-family: inherit;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
 
-#ytscomaegh thead, tbody, tfoot, tr, td, th { border-style: none; }
+#jyoeoeigay thead, tbody, tfoot, tr, td, th { border-style: none; }
  tr { background-color: transparent; }
-#ytscomaegh p { margin: 0; padding: 0; }
- #ytscomaegh .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
- #ytscomaegh .gt_caption { padding-top: 4px; padding-bottom: 4px; }
- #ytscomaegh .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
- #ytscomaegh .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
- #ytscomaegh .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #ytscomaegh .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #ytscomaegh .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #ytscomaegh .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
- #ytscomaegh .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
- #ytscomaegh .gt_column_spanner_outer:first-child { padding-left: 0; }
- #ytscomaegh .gt_column_spanner_outer:last-child { padding-right: 0; }
- #ytscomaegh .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
- #ytscomaegh .gt_spanner_row { border-bottom-style: hidden; }
- #ytscomaegh .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
- #ytscomaegh .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
- #ytscomaegh .gt_from_md> :first-child { margin-top: 0; }
- #ytscomaegh .gt_from_md> :last-child { margin-bottom: 0; }
- #ytscomaegh .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
- #ytscomaegh .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
- #ytscomaegh .gt_indent_1 { text-indent: 5px; }
- #ytscomaegh .gt_indent_2 { text-indent: calc(5px * 2); }
- #ytscomaegh .gt_indent_3 { text-indent: calc(5px * 3); }
- #ytscomaegh .gt_indent_4 { text-indent: calc(5px * 4); }
- #ytscomaegh .gt_indent_5 { text-indent: calc(5px * 5); }
- #ytscomaegh .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
- #ytscomaegh .gt_row_group_first td { border-top-width: 2px; }
- #ytscomaegh .gt_row_group_first th { border-top-width: 2px; }
- #ytscomaegh .gt_striped { color: #333333; background-color: #F4F4F4; }
- #ytscomaegh .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #ytscomaegh .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #ytscomaegh .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
- #ytscomaegh .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #ytscomaegh .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #ytscomaegh .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
- #ytscomaegh .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
- #ytscomaegh .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #ytscomaegh .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #ytscomaegh .gt_left { text-align: left; }
- #ytscomaegh .gt_center { text-align: center; }
- #ytscomaegh .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
- #ytscomaegh .gt_font_normal { font-weight: normal; }
- #ytscomaegh .gt_font_bold { font-weight: bold; }
- #ytscomaegh .gt_font_italic { font-style: italic; }
- #ytscomaegh .gt_super { font-size: 65%; }
- #ytscomaegh .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #ytscomaegh .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
- #ytscomaegh .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #ytscomaegh .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #ytscomaegh .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
- #ytscomaegh .gt_asterisk { font-size: 100%; vertical-align: 0; }
+#jyoeoeigay p { margin: 0; padding: 0; }
+ #jyoeoeigay .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #jyoeoeigay .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #jyoeoeigay .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #jyoeoeigay .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #jyoeoeigay .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #jyoeoeigay .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #jyoeoeigay .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #jyoeoeigay .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #jyoeoeigay .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #jyoeoeigay .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #jyoeoeigay .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #jyoeoeigay .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #jyoeoeigay .gt_spanner_row { border-bottom-style: hidden; }
+ #jyoeoeigay .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #jyoeoeigay .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #jyoeoeigay .gt_from_md> :first-child { margin-top: 0; }
+ #jyoeoeigay .gt_from_md> :last-child { margin-bottom: 0; }
+ #jyoeoeigay .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #jyoeoeigay .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #jyoeoeigay .gt_indent_1 { text-indent: 5px; }
+ #jyoeoeigay .gt_indent_2 { text-indent: calc(5px * 2); }
+ #jyoeoeigay .gt_indent_3 { text-indent: calc(5px * 3); }
+ #jyoeoeigay .gt_indent_4 { text-indent: calc(5px * 4); }
+ #jyoeoeigay .gt_indent_5 { text-indent: calc(5px * 5); }
+ #jyoeoeigay .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #jyoeoeigay .gt_row_group_first td { border-top-width: 2px; }
+ #jyoeoeigay .gt_row_group_first th { border-top-width: 2px; }
+ #jyoeoeigay .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #jyoeoeigay .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #jyoeoeigay .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #jyoeoeigay .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #jyoeoeigay .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #jyoeoeigay .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #jyoeoeigay .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #jyoeoeigay .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #jyoeoeigay .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #jyoeoeigay .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #jyoeoeigay .gt_left { text-align: left; }
+ #jyoeoeigay .gt_center { text-align: center; }
+ #jyoeoeigay .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #jyoeoeigay .gt_font_normal { font-weight: normal; }
+ #jyoeoeigay .gt_font_bold { font-weight: bold; }
+ #jyoeoeigay .gt_font_italic { font-style: italic; }
+ #jyoeoeigay .gt_super { font-size: 65%; }
+ #jyoeoeigay .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #jyoeoeigay .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #jyoeoeigay .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #jyoeoeigay .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #jyoeoeigay .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #jyoeoeigay .gt_asterisk { font-size: 100%; vertical-align: 0; }
  
 </style>
 
@@ -1788,10 +1789,10 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Sort">Beta</td>
 <td class="gt_row gt_right" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="Portfolio">1</td>
-<td class="gt_row gt_right" headers="Excess-return">0.94<br>
+<td class="gt_row gt_right" headers="Excess-return">0.93<br>
 (5.32)</td>
-<td class="gt_row gt_right" headers="CAPM-alpha">1.00<br>
-(5.71)</td>
+<td class="gt_row gt_right" headers="CAPM-alpha">0.99<br>
+(5.70)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
@@ -1799,9 +1800,9 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="Portfolio">2</td>
 <td class="gt_row gt_right" headers="Excess-return">0.82<br>
-(5.11)</td>
+(5.12)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.85<br>
-(5.26)</td>
+(5.27)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
@@ -1809,69 +1810,69 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="Portfolio">3</td>
 <td class="gt_row gt_right" headers="Excess-return">0.70<br>
-(4.81)</td>
-<td class="gt_row gt_right" headers="CAPM-alpha">0.75<br>
-(5.13)</td>
+(4.77)</td>
+<td class="gt_row gt_right" headers="CAPM-alpha">0.74<br>
+(5.08)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
 <td class="gt_row gt_right" headers="Sort">Beta</td>
 <td class="gt_row gt_right" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="Portfolio">4</td>
-<td class="gt_row gt_right" headers="Excess-return">0.99<br>
-(6.04)</td>
-<td class="gt_row gt_right" headers="CAPM-alpha">1.02<br>
-(6.20)</td>
+<td class="gt_row gt_right" headers="Excess-return">0.98<br>
+(5.94)</td>
+<td class="gt_row gt_right" headers="CAPM-alpha">1.01<br>
+(6.10)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
 <td class="gt_row gt_right" headers="Sort">Beta</td>
 <td class="gt_row gt_right" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="Portfolio">5</td>
-<td class="gt_row gt_right" headers="Excess-return">1.18<br>
-(6.41)</td>
-<td class="gt_row gt_right" headers="CAPM-alpha">1.24<br>
-(6.70)</td>
+<td class="gt_row gt_right" headers="Excess-return">1.17<br>
+(6.43)</td>
+<td class="gt_row gt_right" headers="CAPM-alpha">1.23<br>
+(6.71)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
 <td class="gt_row gt_right" headers="Sort">Beta</td>
 <td class="gt_row gt_right" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="Portfolio">Average</td>
-<td class="gt_row gt_right" headers="Excess-return">0.93<br>
-(6.69)</td>
+<td class="gt_row gt_right" headers="Excess-return">0.92<br>
+(6.66)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.97<br>
-(6.97)</td>
+(6.93)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
 <td class="gt_row gt_right" headers="Sort">Beta</td>
 <td class="gt_row gt_right" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="Portfolio">1</td>
-<td class="gt_row gt_right" headers="Excess-return">0.58<br>
-(3.02)</td>
-<td class="gt_row gt_right" headers="CAPM-alpha">0.58<br>
-(3.06)</td>
+<td class="gt_row gt_right" headers="Excess-return">0.56<br>
+(2.91)</td>
+<td class="gt_row gt_right" headers="CAPM-alpha">0.56<br>
+(2.95)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
 <td class="gt_row gt_right" headers="Sort">Beta</td>
 <td class="gt_row gt_right" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="Portfolio">2</td>
-<td class="gt_row gt_right" headers="Excess-return">0.40<br>
-(2.32)</td>
-<td class="gt_row gt_right" headers="CAPM-alpha">0.43<br>
-(2.52)</td>
+<td class="gt_row gt_right" headers="Excess-return">0.38<br>
+(2.21)</td>
+<td class="gt_row gt_right" headers="CAPM-alpha">0.42<br>
+(2.42)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
 <td class="gt_row gt_right" headers="Sort">Beta</td>
 <td class="gt_row gt_right" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="Portfolio">3</td>
-<td class="gt_row gt_right" headers="Excess-return">0.30<br>
-(1.87)</td>
-<td class="gt_row gt_right" headers="CAPM-alpha">0.30<br>
-(1.88)</td>
+<td class="gt_row gt_right" headers="Excess-return">0.31<br>
+(1.93)</td>
+<td class="gt_row gt_right" headers="CAPM-alpha">0.31<br>
+(1.93)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
@@ -1881,7 +1882,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Excess-return">0.57<br>
 (3.03)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.57<br>
-(2.97)</td>
+(2.98)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
@@ -1889,7 +1890,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="Portfolio">5</td>
 <td class="gt_row gt_right" headers="Excess-return">0.44<br>
-(1.81)</td>
+(1.82)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.47<br>
 (1.90)</td>
 </tr>
@@ -1898,10 +1899,10 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Sort">Beta</td>
 <td class="gt_row gt_right" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="Portfolio">Average</td>
-<td class="gt_row gt_right" headers="Excess-return">0.46<br>
-(3.40)</td>
+<td class="gt_row gt_right" headers="Excess-return">0.45<br>
+(3.35)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.47<br>
-(3.45)</td>
+(3.40)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
@@ -1911,7 +1912,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Excess-return">0.58<br>
 (2.27)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.72<br>
-(2.90)</td>
+(2.89)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
@@ -1921,7 +1922,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Excess-return">1.15<br>
 (4.92)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">1.30<br>
-(5.65)</td>
+(5.64)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
@@ -1951,7 +1952,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Excess-return">0.36<br>
 (1.85)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.52<br>
-(2.65)</td>
+(2.64)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
@@ -1971,7 +1972,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Excess-return">0.69<br>
 (2.62)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.82<br>
-(3.17)</td>
+(3.16)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
@@ -1981,7 +1982,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Excess-return">1.16<br>
 (4.94)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">1.31<br>
-(5.68)</td>
+(5.67)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
@@ -2001,7 +2002,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Excess-return">0.74<br>
 (3.32)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.92<br>
-(4.19)</td>
+(4.18)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
@@ -2011,7 +2012,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Excess-return">0.19<br>
 (1.09)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.27<br>
-(1.50)</td>
+(1.49)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel"><code>bm</code> 5–1 within control quintile</td>
@@ -2028,20 +2029,20 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Sort">Beta</td>
 <td class="gt_row gt_right" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="Portfolio">1</td>
-<td class="gt_row gt_right" headers="Excess-return">0.34<br>
-(1.11)</td>
-<td class="gt_row gt_right" headers="CAPM-alpha">-0.22<br>
-(-1.31)</td>
+<td class="gt_row gt_right" headers="Excess-return">0.35<br>
+(1.12)</td>
+<td class="gt_row gt_right" headers="CAPM-alpha">-0.21<br>
+(-1.27)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
 <td class="gt_row gt_right" headers="Sort">Beta</td>
 <td class="gt_row gt_right" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="Portfolio">2</td>
-<td class="gt_row gt_right" headers="Excess-return">0.66<br>
-(2.43)</td>
-<td class="gt_row gt_right" headers="CAPM-alpha">0.14<br>
-(1.03)</td>
+<td class="gt_row gt_right" headers="Excess-return">0.65<br>
+(2.40)</td>
+<td class="gt_row gt_right" headers="CAPM-alpha">0.13<br>
+(1.00)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2049,9 +2050,9 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="Portfolio">3</td>
 <td class="gt_row gt_right" headers="Excess-return">0.77<br>
-(2.98)</td>
+(2.99)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.27<br>
-(2.17)</td>
+(2.22)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2059,9 +2060,9 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="Portfolio">4</td>
 <td class="gt_row gt_right" headers="Excess-return">0.95<br>
-(3.59)</td>
-<td class="gt_row gt_right" headers="CAPM-alpha">0.45<br>
-(3.39)</td>
+(3.60)</td>
+<td class="gt_row gt_right" headers="CAPM-alpha">0.46<br>
+(3.44)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2069,7 +2070,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="Portfolio">5</td>
 <td class="gt_row gt_right" headers="Excess-return">1.27<br>
-(4.09)</td>
+(4.08)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.75<br>
 (4.22)</td>
 </tr>
@@ -2078,10 +2079,10 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Sort">Beta</td>
 <td class="gt_row gt_right" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="Portfolio">5–1</td>
-<td class="gt_row gt_right" headers="Excess-return">0.93<br>
-(6.69)</td>
+<td class="gt_row gt_right" headers="Excess-return">0.92<br>
+(6.66)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.97<br>
-(6.97)</td>
+(6.93)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2089,9 +2090,9 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="Portfolio">1</td>
 <td class="gt_row gt_right" headers="Excess-return">0.37<br>
-(1.76)</td>
-<td class="gt_row gt_right" headers="CAPM-alpha">-0.08<br>
-(-1.09)</td>
+(1.75)</td>
+<td class="gt_row gt_right" headers="CAPM-alpha">-0.07<br>
+(-1.05)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2101,17 +2102,17 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Excess-return">0.44<br>
 (2.29)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.01<br>
-(0.19)</td>
+(0.21)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
 <td class="gt_row gt_right" headers="Sort">Beta</td>
 <td class="gt_row gt_right" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="Portfolio">3</td>
-<td class="gt_row gt_right" headers="Excess-return">0.48<br>
-(2.56)</td>
+<td class="gt_row gt_right" headers="Excess-return">0.49<br>
+(2.58)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.08<br>
-(1.15)</td>
+(1.24)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2119,9 +2120,9 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="Portfolio">4</td>
 <td class="gt_row gt_right" headers="Excess-return">0.59<br>
-(3.06)</td>
-<td class="gt_row gt_right" headers="CAPM-alpha">0.18<br>
-(2.28)</td>
+(3.05)</td>
+<td class="gt_row gt_right" headers="CAPM-alpha">0.19<br>
+(2.30)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2129,19 +2130,19 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="Portfolio">5</td>
 <td class="gt_row gt_right" headers="Excess-return">0.82<br>
-(3.87)</td>
+(3.84)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.39<br>
-(3.63)</td>
+(3.60)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
 <td class="gt_row gt_right" headers="Sort">Beta</td>
 <td class="gt_row gt_right" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="Portfolio">5–1</td>
-<td class="gt_row gt_right" headers="Excess-return">0.46<br>
-(3.40)</td>
+<td class="gt_row gt_right" headers="Excess-return">0.45<br>
+(3.35)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.47<br>
-(3.45)</td>
+(3.40)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2151,7 +2152,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Excess-return">0.38<br>
 (1.06)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">-0.26<br>
-(-1.30)</td>
+(-1.28)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2161,7 +2162,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Excess-return">0.72<br>
 (2.44)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.17<br>
-(1.09)</td>
+(1.11)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2171,7 +2172,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Excess-return">0.90<br>
 (3.30)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.39<br>
-(2.76)</td>
+(2.78)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2181,7 +2182,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Excess-return">0.99<br>
 (3.77)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.52<br>
-(3.65)</td>
+(3.67)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2191,7 +2192,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Excess-return">1.15<br>
 (4.13)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.68<br>
-(4.24)</td>
+(4.26)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2210,8 +2211,8 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Portfolio">1</td>
 <td class="gt_row gt_right" headers="Excess-return">0.27<br>
 (0.79)</td>
-<td class="gt_row gt_right" headers="CAPM-alpha">-0.35<br>
-(-1.86)</td>
+<td class="gt_row gt_right" headers="CAPM-alpha">-0.34<br>
+(-1.84)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2220,8 +2221,8 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Portfolio">2</td>
 <td class="gt_row gt_right" headers="Excess-return">0.62<br>
 (2.17)</td>
-<td class="gt_row gt_right" headers="CAPM-alpha">0.07<br>
-(0.52)</td>
+<td class="gt_row gt_right" headers="CAPM-alpha">0.08<br>
+(0.54)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2231,7 +2232,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Excess-return">0.79<br>
 (2.98)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.29<br>
-(2.17)</td>
+(2.19)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2241,7 +2242,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Excess-return">0.88<br>
 (3.50)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.42<br>
-(3.19)</td>
+(3.21)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2251,7 +2252,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 <td class="gt_row gt_right" headers="Excess-return">1.04<br>
 (3.83)</td>
 <td class="gt_row gt_right" headers="CAPM-alpha">0.57<br>
-(3.70)</td>
+(3.71)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Panel">Across control quintiles</td>
@@ -2274,7 +2275,7 @@ Table&nbsp;10.5: Dependent book-to-market sorts controlling for beta or size (BE
 </div>
 </div>
 <p>With independent sorts, the book-to-market cutoffs are the same in each control quintile. Each portfolio is the intersection of the two quintile assignments. An average portfolio equally weights the five constituent portfolio returns each month.</p>
-<div id="6a64fc1b" class="cell" data-execution_count="17">
+<div id="a1c42177" class="cell" data-execution_count="17">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> value_quintiles(control):</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    portfolios <span class="op">=</span> bivariate_months(panel, control, <span class="st">"bm"</span>, nyse<span class="op">=</span><span class="va">False</span>, dependent<span class="op">=</span><span class="va">False</span>)</span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pl.concat([</span>
@@ -2295,67 +2296,67 @@ Table&nbsp;10.6: Independent book-to-market and beta sorts (BEM Table 10.6)
 </figcaption>
 <div aria-describedby="tbl-bem10-independent-beta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output cell-output-display">
-<div id="ukijymkqon" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="khibsnuikq" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#ukijymkqon table {
+#khibsnuikq table {
           font-family: inherit;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
 
-#ukijymkqon thead, tbody, tfoot, tr, td, th { border-style: none; }
+#khibsnuikq thead, tbody, tfoot, tr, td, th { border-style: none; }
  tr { background-color: transparent; }
-#ukijymkqon p { margin: 0; padding: 0; }
- #ukijymkqon .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
- #ukijymkqon .gt_caption { padding-top: 4px; padding-bottom: 4px; }
- #ukijymkqon .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
- #ukijymkqon .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
- #ukijymkqon .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #ukijymkqon .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #ukijymkqon .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #ukijymkqon .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
- #ukijymkqon .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
- #ukijymkqon .gt_column_spanner_outer:first-child { padding-left: 0; }
- #ukijymkqon .gt_column_spanner_outer:last-child { padding-right: 0; }
- #ukijymkqon .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
- #ukijymkqon .gt_spanner_row { border-bottom-style: hidden; }
- #ukijymkqon .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
- #ukijymkqon .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
- #ukijymkqon .gt_from_md> :first-child { margin-top: 0; }
- #ukijymkqon .gt_from_md> :last-child { margin-bottom: 0; }
- #ukijymkqon .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
- #ukijymkqon .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
- #ukijymkqon .gt_indent_1 { text-indent: 5px; }
- #ukijymkqon .gt_indent_2 { text-indent: calc(5px * 2); }
- #ukijymkqon .gt_indent_3 { text-indent: calc(5px * 3); }
- #ukijymkqon .gt_indent_4 { text-indent: calc(5px * 4); }
- #ukijymkqon .gt_indent_5 { text-indent: calc(5px * 5); }
- #ukijymkqon .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
- #ukijymkqon .gt_row_group_first td { border-top-width: 2px; }
- #ukijymkqon .gt_row_group_first th { border-top-width: 2px; }
- #ukijymkqon .gt_striped { color: #333333; background-color: #F4F4F4; }
- #ukijymkqon .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #ukijymkqon .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #ukijymkqon .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
- #ukijymkqon .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #ukijymkqon .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #ukijymkqon .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
- #ukijymkqon .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
- #ukijymkqon .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #ukijymkqon .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #ukijymkqon .gt_left { text-align: left; }
- #ukijymkqon .gt_center { text-align: center; }
- #ukijymkqon .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
- #ukijymkqon .gt_font_normal { font-weight: normal; }
- #ukijymkqon .gt_font_bold { font-weight: bold; }
- #ukijymkqon .gt_font_italic { font-style: italic; }
- #ukijymkqon .gt_super { font-size: 65%; }
- #ukijymkqon .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #ukijymkqon .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
- #ukijymkqon .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #ukijymkqon .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #ukijymkqon .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
- #ukijymkqon .gt_asterisk { font-size: 100%; vertical-align: 0; }
+#khibsnuikq p { margin: 0; padding: 0; }
+ #khibsnuikq .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #khibsnuikq .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #khibsnuikq .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #khibsnuikq .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #khibsnuikq .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #khibsnuikq .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #khibsnuikq .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #khibsnuikq .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #khibsnuikq .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #khibsnuikq .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #khibsnuikq .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #khibsnuikq .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #khibsnuikq .gt_spanner_row { border-bottom-style: hidden; }
+ #khibsnuikq .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #khibsnuikq .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #khibsnuikq .gt_from_md> :first-child { margin-top: 0; }
+ #khibsnuikq .gt_from_md> :last-child { margin-bottom: 0; }
+ #khibsnuikq .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #khibsnuikq .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #khibsnuikq .gt_indent_1 { text-indent: 5px; }
+ #khibsnuikq .gt_indent_2 { text-indent: calc(5px * 2); }
+ #khibsnuikq .gt_indent_3 { text-indent: calc(5px * 3); }
+ #khibsnuikq .gt_indent_4 { text-indent: calc(5px * 4); }
+ #khibsnuikq .gt_indent_5 { text-indent: calc(5px * 5); }
+ #khibsnuikq .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #khibsnuikq .gt_row_group_first td { border-top-width: 2px; }
+ #khibsnuikq .gt_row_group_first th { border-top-width: 2px; }
+ #khibsnuikq .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #khibsnuikq .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #khibsnuikq .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #khibsnuikq .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #khibsnuikq .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #khibsnuikq .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #khibsnuikq .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #khibsnuikq .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #khibsnuikq .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #khibsnuikq .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #khibsnuikq .gt_left { text-align: left; }
+ #khibsnuikq .gt_center { text-align: center; }
+ #khibsnuikq .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #khibsnuikq .gt_font_normal { font-weight: normal; }
+ #khibsnuikq .gt_font_bold { font-weight: bold; }
+ #khibsnuikq .gt_font_italic { font-style: italic; }
+ #khibsnuikq .gt_super { font-size: 65%; }
+ #khibsnuikq .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #khibsnuikq .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #khibsnuikq .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #khibsnuikq .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #khibsnuikq .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #khibsnuikq .gt_asterisk { font-size: 100%; vertical-align: 0; }
  
 </style>
 
@@ -2390,49 +2391,49 @@ Table&nbsp;10.6: Independent book-to-market and beta sorts (BEM Table 10.6)
 <tr class="odd">
 <td class="gt_row gt_left" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="bm">1</td>
-<td class="gt_row gt_right" headers="1">0.46</td>
-<td class="gt_row gt_right" headers="2">0.45</td>
-<td class="gt_row gt_right" headers="3">0.47</td>
+<td class="gt_row gt_right" headers="1">0.47</td>
+<td class="gt_row gt_right" headers="2">0.43</td>
+<td class="gt_row gt_right" headers="3">0.48</td>
 <td class="gt_row gt_right" headers="4">0.24</td>
 <td class="gt_row gt_right" headers="5">0.06</td>
 <td class="gt_row gt_right" headers="Control-avg.">0.34</td>
 <td class="gt_row gt_right" headers="Control-5-1">-0.41<br>
 (-1.79)</td>
 <td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.75<br>
-(-3.27)</td>
+(-3.28)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="bm">2</td>
-<td class="gt_row gt_right" headers="1">0.63</td>
-<td class="gt_row gt_right" headers="2">0.66</td>
+<td class="gt_row gt_right" headers="1">0.64</td>
+<td class="gt_row gt_right" headers="2">0.67</td>
 <td class="gt_row gt_right" headers="3">0.66</td>
-<td class="gt_row gt_right" headers="4">0.66</td>
+<td class="gt_row gt_right" headers="4">0.65</td>
 <td class="gt_row gt_right" headers="5">0.57</td>
 <td class="gt_row gt_right" headers="Control-avg.">0.64</td>
 <td class="gt_row gt_right" headers="Control-5-1">-0.05<br>
-(-0.24)</td>
+(-0.25)</td>
 <td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.44<br>
 (-2.18)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="bm">3</td>
-<td class="gt_row gt_right" headers="1">0.90</td>
+<td class="gt_row gt_right" headers="1">0.91</td>
 <td class="gt_row gt_right" headers="2">0.78</td>
-<td class="gt_row gt_right" headers="3">0.82</td>
-<td class="gt_row gt_right" headers="4">0.83</td>
+<td class="gt_row gt_right" headers="3">0.81</td>
+<td class="gt_row gt_right" headers="4">0.84</td>
 <td class="gt_row gt_right" headers="5">0.78</td>
 <td class="gt_row gt_right" headers="Control-avg.">0.82</td>
-<td class="gt_row gt_right" headers="Control-5-1">-0.13<br>
-(-0.63)</td>
-<td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.55<br>
-(-2.62)</td>
+<td class="gt_row gt_right" headers="Control-5-1">-0.14<br>
+(-0.68)</td>
+<td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.56<br>
+(-2.65)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="bm">4</td>
-<td class="gt_row gt_right" headers="1">0.97</td>
+<td class="gt_row gt_right" headers="1">0.98</td>
 <td class="gt_row gt_right" headers="2">0.94</td>
 <td class="gt_row gt_right" headers="3">0.97</td>
 <td class="gt_row gt_right" headers="4">0.92</td>
@@ -2440,34 +2441,34 @@ Table&nbsp;10.6: Independent book-to-market and beta sorts (BEM Table 10.6)
 <td class="gt_row gt_right" headers="Control-avg.">0.96</td>
 <td class="gt_row gt_right" headers="Control-5-1">0.02<br>
 (0.10)</td>
-<td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.41<br>
-(-2.11)</td>
+<td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.40<br>
+(-2.08)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="bm">5</td>
 <td class="gt_row gt_right" headers="1">1.35</td>
 <td class="gt_row gt_right" headers="2">1.31</td>
-<td class="gt_row gt_right" headers="3">1.27</td>
-<td class="gt_row gt_right" headers="4">1.26</td>
+<td class="gt_row gt_right" headers="3">1.28</td>
+<td class="gt_row gt_right" headers="4">1.25</td>
 <td class="gt_row gt_right" headers="5">1.14</td>
-<td class="gt_row gt_right" headers="Control-avg.">1.27</td>
+<td class="gt_row gt_right" headers="Control-avg.">1.26</td>
 <td class="gt_row gt_right" headers="Control-5-1">-0.21<br>
-(-0.88)</td>
+(-0.91)</td>
 <td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.59<br>
-(-2.86)</td>
+(-2.89)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="bm">Average</td>
-<td class="gt_row gt_right" headers="1">0.86</td>
+<td class="gt_row gt_right" headers="1">0.87</td>
 <td class="gt_row gt_right" headers="2">0.83</td>
 <td class="gt_row gt_right" headers="3">0.84</td>
 <td class="gt_row gt_right" headers="4">0.78</td>
 <td class="gt_row gt_right" headers="5">0.71</td>
 <td class="gt_row gt_right" headers="Control-avg."></td>
 <td class="gt_row gt_right" headers="Control-5-1">-0.16<br>
-(-0.82)</td>
+(-0.83)</td>
 <td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.55<br>
 (-3.14)</td>
 </tr>
@@ -2475,17 +2476,17 @@ Table&nbsp;10.6: Independent book-to-market and beta sorts (BEM Table 10.6)
 <td class="gt_row gt_left" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="bm">5–1</td>
 <td class="gt_row gt_right" headers="1">0.88<br>
-(4.06)</td>
-<td class="gt_row gt_right" headers="2">0.86<br>
-(4.86)</td>
+(4.12)</td>
+<td class="gt_row gt_right" headers="2">0.88<br>
+(4.95)</td>
 <td class="gt_row gt_right" headers="3">0.80<br>
-(4.84)</td>
-<td class="gt_row gt_right" headers="4">1.02<br>
-(5.95)</td>
+(4.86)</td>
+<td class="gt_row gt_right" headers="4">1.01<br>
+(5.87)</td>
 <td class="gt_row gt_right" headers="5">1.08<br>
-(5.60)</td>
+(5.59)</td>
 <td class="gt_row gt_right" headers="Control-avg.">0.93<br>
-(6.20)</td>
+(6.21)</td>
 <td class="gt_row gt_right" headers="Control-5-1"></td>
 <td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha"></td>
 </tr>
@@ -2493,15 +2494,15 @@ Table&nbsp;10.6: Independent book-to-market and beta sorts (BEM Table 10.6)
 <td class="gt_row gt_left" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="bm">5–1 CAPM alpha</td>
 <td class="gt_row gt_right" headers="1">0.99<br>
-(4.76)</td>
-<td class="gt_row gt_right" headers="2">0.90<br>
-(5.06)</td>
+(4.81)</td>
+<td class="gt_row gt_right" headers="2">0.91<br>
+(5.14)</td>
 <td class="gt_row gt_right" headers="3">0.85<br>
-(5.18)</td>
+(5.19)</td>
 <td class="gt_row gt_right" headers="4">1.05<br>
-(6.09)</td>
-<td class="gt_row gt_right" headers="5">1.15<br>
-(5.90)</td>
+(6.02)</td>
+<td class="gt_row gt_right" headers="5">1.14<br>
+(5.89)</td>
 <td class="gt_row gt_right" headers="Control-avg.">0.99<br>
 (6.59)</td>
 <td class="gt_row gt_right" headers="Control-5-1"></td>
@@ -2511,71 +2512,71 @@ Table&nbsp;10.6: Independent book-to-market and beta sorts (BEM Table 10.6)
 <td class="gt_row gt_left" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="bm">1</td>
 <td class="gt_row gt_right" headers="1">0.42</td>
-<td class="gt_row gt_right" headers="2">0.33</td>
+<td class="gt_row gt_right" headers="2">0.32</td>
 <td class="gt_row gt_right" headers="3">0.44</td>
 <td class="gt_row gt_right" headers="4">0.26</td>
 <td class="gt_row gt_right" headers="5">0.26</td>
 <td class="gt_row gt_right" headers="Control-avg.">0.34</td>
-<td class="gt_row gt_right" headers="Control-5-1">-0.17<br>
-(-0.53)</td>
-<td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.53<br>
-(-1.86)</td>
+<td class="gt_row gt_right" headers="Control-5-1">-0.16<br>
+(-0.50)</td>
+<td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.51<br>
+(-1.82)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="bm">2</td>
 <td class="gt_row gt_right" headers="1">0.38</td>
-<td class="gt_row gt_right" headers="2">0.43</td>
-<td class="gt_row gt_right" headers="3">0.38</td>
+<td class="gt_row gt_right" headers="2">0.42</td>
+<td class="gt_row gt_right" headers="3">0.39</td>
 <td class="gt_row gt_right" headers="4">0.63</td>
 <td class="gt_row gt_right" headers="5">0.30</td>
 <td class="gt_row gt_right" headers="Control-avg.">0.43</td>
-<td class="gt_row gt_right" headers="Control-5-1">-0.06<br>
-(-0.27)</td>
+<td class="gt_row gt_right" headers="Control-5-1">-0.07<br>
+(-0.28)</td>
 <td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.40<br>
-(-1.74)</td>
+(-1.75)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="bm">3</td>
-<td class="gt_row gt_right" headers="1">0.54</td>
-<td class="gt_row gt_right" headers="2">0.45</td>
+<td class="gt_row gt_right" headers="1">0.55</td>
+<td class="gt_row gt_right" headers="2">0.44</td>
 <td class="gt_row gt_right" headers="3">0.54</td>
 <td class="gt_row gt_right" headers="4">0.43</td>
-<td class="gt_row gt_right" headers="5">0.66</td>
+<td class="gt_row gt_right" headers="5">0.67</td>
 <td class="gt_row gt_right" headers="Control-avg.">0.53</td>
-<td class="gt_row gt_right" headers="Control-5-1">0.11<br>
-(0.45)</td>
-<td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.26<br>
-(-1.15)</td>
+<td class="gt_row gt_right" headers="Control-5-1">0.12<br>
+(0.47)</td>
+<td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.25<br>
+(-1.12)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="bm">4</td>
-<td class="gt_row gt_right" headers="1">0.63</td>
+<td class="gt_row gt_right" headers="1">0.64</td>
 <td class="gt_row gt_right" headers="2">0.54</td>
 <td class="gt_row gt_right" headers="3">0.68</td>
-<td class="gt_row gt_right" headers="4">0.53</td>
+<td class="gt_row gt_right" headers="4">0.52</td>
 <td class="gt_row gt_right" headers="5">0.70</td>
 <td class="gt_row gt_right" headers="Control-avg.">0.62</td>
-<td class="gt_row gt_right" headers="Control-5-1">0.07<br>
-(0.29)</td>
-<td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.33<br>
-(-1.52)</td>
+<td class="gt_row gt_right" headers="Control-5-1">0.06<br>
+(0.24)</td>
+<td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.34<br>
+(-1.57)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="bm">5</td>
 <td class="gt_row gt_right" headers="1">0.92</td>
-<td class="gt_row gt_right" headers="2">0.76</td>
-<td class="gt_row gt_right" headers="3">0.80</td>
-<td class="gt_row gt_right" headers="4">0.83</td>
+<td class="gt_row gt_right" headers="2">0.75</td>
+<td class="gt_row gt_right" headers="3">0.81</td>
+<td class="gt_row gt_right" headers="4">0.82</td>
 <td class="gt_row gt_right" headers="5">0.63</td>
 <td class="gt_row gt_right" headers="Control-avg.">0.79</td>
-<td class="gt_row gt_right" headers="Control-5-1">-0.29<br>
-(-1.17)</td>
+<td class="gt_row gt_right" headers="Control-5-1">-0.28<br>
+(-1.15)</td>
 <td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.69<br>
-(-2.93)</td>
+(-2.91)</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Weights">VW</td>
@@ -2587,43 +2588,43 @@ Table&nbsp;10.6: Independent book-to-market and beta sorts (BEM Table 10.6)
 <td class="gt_row gt_right" headers="5">0.51</td>
 <td class="gt_row gt_right" headers="Control-avg."></td>
 <td class="gt_row gt_right" headers="Control-5-1">-0.07<br>
-(-0.32)</td>
+(-0.31)</td>
 <td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.44<br>
-(-2.34)</td>
+(-2.33)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="bm">5–1</td>
 <td class="gt_row gt_right" headers="1">0.50<br>
-(2.16)</td>
+(2.19)</td>
 <td class="gt_row gt_right" headers="2">0.43<br>
 (2.36)</td>
-<td class="gt_row gt_right" headers="3">0.36<br>
-(2.21)</td>
-<td class="gt_row gt_right" headers="4">0.57<br>
-(2.94)</td>
-<td class="gt_row gt_right" headers="5">0.38<br>
-(1.67)</td>
+<td class="gt_row gt_right" headers="3">0.37<br>
+(2.28)</td>
+<td class="gt_row gt_right" headers="4">0.56<br>
+(2.91)</td>
+<td class="gt_row gt_right" headers="5">0.37<br>
+(1.66)</td>
 <td class="gt_row gt_right" headers="Control-avg.">0.45<br>
-(3.22)</td>
+(3.23)</td>
 <td class="gt_row gt_right" headers="Control-5-1"></td>
 <td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha"></td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="bm">5–1 CAPM alpha</td>
-<td class="gt_row gt_right" headers="1">0.53<br>
-(2.35)</td>
+<td class="gt_row gt_right" headers="1">0.54<br>
+(2.37)</td>
 <td class="gt_row gt_right" headers="2">0.47<br>
 (2.58)</td>
-<td class="gt_row gt_right" headers="3">0.36<br>
-(2.24)</td>
+<td class="gt_row gt_right" headers="3">0.37<br>
+(2.31)</td>
 <td class="gt_row gt_right" headers="4">0.57<br>
-(2.88)</td>
-<td class="gt_row gt_right" headers="5">0.37<br>
-(1.59)</td>
+(2.86)</td>
+<td class="gt_row gt_right" headers="5">0.36<br>
+(1.57)</td>
 <td class="gt_row gt_right" headers="Control-avg.">0.46<br>
-(3.30)</td>
+(3.31)</td>
 <td class="gt_row gt_right" headers="Control-5-1"></td>
 <td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha"></td>
 </tr>
@@ -2649,67 +2650,67 @@ Table&nbsp;10.7: Independent book-to-market and size sorts (BEM Table 10.7)
 </figcaption>
 <div aria-describedby="tbl-bem10-independent-size-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output cell-output-display">
-<div id="uaujxvyhnd" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="wcfdgvkqzr" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#uaujxvyhnd table {
+#wcfdgvkqzr table {
           font-family: inherit;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
 
-#uaujxvyhnd thead, tbody, tfoot, tr, td, th { border-style: none; }
+#wcfdgvkqzr thead, tbody, tfoot, tr, td, th { border-style: none; }
  tr { background-color: transparent; }
-#uaujxvyhnd p { margin: 0; padding: 0; }
- #uaujxvyhnd .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
- #uaujxvyhnd .gt_caption { padding-top: 4px; padding-bottom: 4px; }
- #uaujxvyhnd .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
- #uaujxvyhnd .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
- #uaujxvyhnd .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #uaujxvyhnd .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #uaujxvyhnd .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #uaujxvyhnd .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
- #uaujxvyhnd .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
- #uaujxvyhnd .gt_column_spanner_outer:first-child { padding-left: 0; }
- #uaujxvyhnd .gt_column_spanner_outer:last-child { padding-right: 0; }
- #uaujxvyhnd .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
- #uaujxvyhnd .gt_spanner_row { border-bottom-style: hidden; }
- #uaujxvyhnd .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
- #uaujxvyhnd .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
- #uaujxvyhnd .gt_from_md> :first-child { margin-top: 0; }
- #uaujxvyhnd .gt_from_md> :last-child { margin-bottom: 0; }
- #uaujxvyhnd .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
- #uaujxvyhnd .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
- #uaujxvyhnd .gt_indent_1 { text-indent: 5px; }
- #uaujxvyhnd .gt_indent_2 { text-indent: calc(5px * 2); }
- #uaujxvyhnd .gt_indent_3 { text-indent: calc(5px * 3); }
- #uaujxvyhnd .gt_indent_4 { text-indent: calc(5px * 4); }
- #uaujxvyhnd .gt_indent_5 { text-indent: calc(5px * 5); }
- #uaujxvyhnd .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
- #uaujxvyhnd .gt_row_group_first td { border-top-width: 2px; }
- #uaujxvyhnd .gt_row_group_first th { border-top-width: 2px; }
- #uaujxvyhnd .gt_striped { color: #333333; background-color: #F4F4F4; }
- #uaujxvyhnd .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #uaujxvyhnd .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #uaujxvyhnd .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
- #uaujxvyhnd .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #uaujxvyhnd .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #uaujxvyhnd .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
- #uaujxvyhnd .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
- #uaujxvyhnd .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #uaujxvyhnd .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #uaujxvyhnd .gt_left { text-align: left; }
- #uaujxvyhnd .gt_center { text-align: center; }
- #uaujxvyhnd .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
- #uaujxvyhnd .gt_font_normal { font-weight: normal; }
- #uaujxvyhnd .gt_font_bold { font-weight: bold; }
- #uaujxvyhnd .gt_font_italic { font-style: italic; }
- #uaujxvyhnd .gt_super { font-size: 65%; }
- #uaujxvyhnd .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #uaujxvyhnd .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
- #uaujxvyhnd .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #uaujxvyhnd .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #uaujxvyhnd .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
- #uaujxvyhnd .gt_asterisk { font-size: 100%; vertical-align: 0; }
+#wcfdgvkqzr p { margin: 0; padding: 0; }
+ #wcfdgvkqzr .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #wcfdgvkqzr .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #wcfdgvkqzr .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #wcfdgvkqzr .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #wcfdgvkqzr .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #wcfdgvkqzr .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #wcfdgvkqzr .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #wcfdgvkqzr .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #wcfdgvkqzr .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #wcfdgvkqzr .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #wcfdgvkqzr .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #wcfdgvkqzr .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #wcfdgvkqzr .gt_spanner_row { border-bottom-style: hidden; }
+ #wcfdgvkqzr .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #wcfdgvkqzr .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #wcfdgvkqzr .gt_from_md> :first-child { margin-top: 0; }
+ #wcfdgvkqzr .gt_from_md> :last-child { margin-bottom: 0; }
+ #wcfdgvkqzr .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #wcfdgvkqzr .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #wcfdgvkqzr .gt_indent_1 { text-indent: 5px; }
+ #wcfdgvkqzr .gt_indent_2 { text-indent: calc(5px * 2); }
+ #wcfdgvkqzr .gt_indent_3 { text-indent: calc(5px * 3); }
+ #wcfdgvkqzr .gt_indent_4 { text-indent: calc(5px * 4); }
+ #wcfdgvkqzr .gt_indent_5 { text-indent: calc(5px * 5); }
+ #wcfdgvkqzr .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #wcfdgvkqzr .gt_row_group_first td { border-top-width: 2px; }
+ #wcfdgvkqzr .gt_row_group_first th { border-top-width: 2px; }
+ #wcfdgvkqzr .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #wcfdgvkqzr .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #wcfdgvkqzr .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #wcfdgvkqzr .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #wcfdgvkqzr .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #wcfdgvkqzr .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #wcfdgvkqzr .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #wcfdgvkqzr .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #wcfdgvkqzr .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #wcfdgvkqzr .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #wcfdgvkqzr .gt_left { text-align: left; }
+ #wcfdgvkqzr .gt_center { text-align: center; }
+ #wcfdgvkqzr .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #wcfdgvkqzr .gt_font_normal { font-weight: normal; }
+ #wcfdgvkqzr .gt_font_bold { font-weight: bold; }
+ #wcfdgvkqzr .gt_font_italic { font-style: italic; }
+ #wcfdgvkqzr .gt_super { font-size: 65%; }
+ #wcfdgvkqzr .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #wcfdgvkqzr .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #wcfdgvkqzr .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #wcfdgvkqzr .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #wcfdgvkqzr .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #wcfdgvkqzr .gt_asterisk { font-size: 100%; vertical-align: 0; }
  
 </style>
 
@@ -2847,7 +2848,7 @@ Table&nbsp;10.7: Independent book-to-market and size sorts (BEM Table 10.7)
 <td class="gt_row gt_left" headers="Weights">EW</td>
 <td class="gt_row gt_right" headers="bm">5–1 CAPM alpha</td>
 <td class="gt_row gt_right" headers="1">0.63<br>
-(2.31)</td>
+(2.30)</td>
 <td class="gt_row gt_right" headers="2">1.32<br>
 (5.66)</td>
 <td class="gt_row gt_right" headers="3">1.23<br>
@@ -2872,7 +2873,7 @@ Table&nbsp;10.7: Independent book-to-market and size sorts (BEM Table 10.7)
 <td class="gt_row gt_right" headers="Control-avg.">0.25</td>
 <td class="gt_row gt_right" headers="Control-5-1">-0.39<br>
 (-0.92)</td>
-<td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.26<br>
+<td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.27<br>
 (-0.66)</td>
 </tr>
 <tr class="even">
@@ -2943,7 +2944,7 @@ Table&nbsp;10.7: Independent book-to-market and size sorts (BEM Table 10.7)
 <td class="gt_row gt_right" headers="Control-5-1">-0.60<br>
 (-2.10)</td>
 <td class="gt_row gt_right" headers="Control-5-1-CAPM-alpha">-0.52<br>
-(-1.90)</td>
+(-1.91)</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Weights">VW</td>
@@ -2966,13 +2967,13 @@ Table&nbsp;10.7: Independent book-to-market and size sorts (BEM Table 10.7)
 <tr class="even">
 <td class="gt_row gt_left" headers="Weights">VW</td>
 <td class="gt_row gt_right" headers="bm">5–1 CAPM alpha</td>
-<td class="gt_row gt_right" headers="1">0.81<br>
+<td class="gt_row gt_right" headers="1">0.80<br>
 (2.95)</td>
 <td class="gt_row gt_right" headers="2">1.31<br>
 (5.64)</td>
-<td class="gt_row gt_right" headers="3">1.26<br>
+<td class="gt_row gt_right" headers="3">1.25<br>
 (5.10)</td>
-<td class="gt_row gt_right" headers="4">0.84<br>
+<td class="gt_row gt_right" headers="4">0.83<br>
 (3.53)</td>
 <td class="gt_row gt_right" headers="5">0.32<br>
 (1.69)</td>
@@ -3012,67 +3013,67 @@ Table&nbsp;10.8: Fama–MacBeth regressions of returns on book-to-market (BEM Ta
 </figcaption>
 <div aria-describedby="tbl-bem10-fm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output cell-output-display">
-<div id="aoacrpoxaj" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="qtvdbkwjye" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#aoacrpoxaj table {
+#qtvdbkwjye table {
           font-family: inherit;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
 
-#aoacrpoxaj thead, tbody, tfoot, tr, td, th { border-style: none; }
+#qtvdbkwjye thead, tbody, tfoot, tr, td, th { border-style: none; }
  tr { background-color: transparent; }
-#aoacrpoxaj p { margin: 0; padding: 0; }
- #aoacrpoxaj .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
- #aoacrpoxaj .gt_caption { padding-top: 4px; padding-bottom: 4px; }
- #aoacrpoxaj .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
- #aoacrpoxaj .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
- #aoacrpoxaj .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #aoacrpoxaj .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #aoacrpoxaj .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #aoacrpoxaj .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
- #aoacrpoxaj .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
- #aoacrpoxaj .gt_column_spanner_outer:first-child { padding-left: 0; }
- #aoacrpoxaj .gt_column_spanner_outer:last-child { padding-right: 0; }
- #aoacrpoxaj .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
- #aoacrpoxaj .gt_spanner_row { border-bottom-style: hidden; }
- #aoacrpoxaj .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
- #aoacrpoxaj .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
- #aoacrpoxaj .gt_from_md> :first-child { margin-top: 0; }
- #aoacrpoxaj .gt_from_md> :last-child { margin-bottom: 0; }
- #aoacrpoxaj .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
- #aoacrpoxaj .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
- #aoacrpoxaj .gt_indent_1 { text-indent: 5px; }
- #aoacrpoxaj .gt_indent_2 { text-indent: calc(5px * 2); }
- #aoacrpoxaj .gt_indent_3 { text-indent: calc(5px * 3); }
- #aoacrpoxaj .gt_indent_4 { text-indent: calc(5px * 4); }
- #aoacrpoxaj .gt_indent_5 { text-indent: calc(5px * 5); }
- #aoacrpoxaj .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
- #aoacrpoxaj .gt_row_group_first td { border-top-width: 2px; }
- #aoacrpoxaj .gt_row_group_first th { border-top-width: 2px; }
- #aoacrpoxaj .gt_striped { color: #333333; background-color: #F4F4F4; }
- #aoacrpoxaj .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #aoacrpoxaj .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #aoacrpoxaj .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
- #aoacrpoxaj .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #aoacrpoxaj .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #aoacrpoxaj .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
- #aoacrpoxaj .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
- #aoacrpoxaj .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #aoacrpoxaj .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #aoacrpoxaj .gt_left { text-align: left; }
- #aoacrpoxaj .gt_center { text-align: center; }
- #aoacrpoxaj .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
- #aoacrpoxaj .gt_font_normal { font-weight: normal; }
- #aoacrpoxaj .gt_font_bold { font-weight: bold; }
- #aoacrpoxaj .gt_font_italic { font-style: italic; }
- #aoacrpoxaj .gt_super { font-size: 65%; }
- #aoacrpoxaj .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #aoacrpoxaj .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
- #aoacrpoxaj .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #aoacrpoxaj .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #aoacrpoxaj .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
- #aoacrpoxaj .gt_asterisk { font-size: 100%; vertical-align: 0; }
+#qtvdbkwjye p { margin: 0; padding: 0; }
+ #qtvdbkwjye .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #qtvdbkwjye .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #qtvdbkwjye .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #qtvdbkwjye .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #qtvdbkwjye .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #qtvdbkwjye .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #qtvdbkwjye .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #qtvdbkwjye .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #qtvdbkwjye .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #qtvdbkwjye .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #qtvdbkwjye .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #qtvdbkwjye .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #qtvdbkwjye .gt_spanner_row { border-bottom-style: hidden; }
+ #qtvdbkwjye .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #qtvdbkwjye .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #qtvdbkwjye .gt_from_md> :first-child { margin-top: 0; }
+ #qtvdbkwjye .gt_from_md> :last-child { margin-bottom: 0; }
+ #qtvdbkwjye .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #qtvdbkwjye .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #qtvdbkwjye .gt_indent_1 { text-indent: 5px; }
+ #qtvdbkwjye .gt_indent_2 { text-indent: calc(5px * 2); }
+ #qtvdbkwjye .gt_indent_3 { text-indent: calc(5px * 3); }
+ #qtvdbkwjye .gt_indent_4 { text-indent: calc(5px * 4); }
+ #qtvdbkwjye .gt_indent_5 { text-indent: calc(5px * 5); }
+ #qtvdbkwjye .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #qtvdbkwjye .gt_row_group_first td { border-top-width: 2px; }
+ #qtvdbkwjye .gt_row_group_first th { border-top-width: 2px; }
+ #qtvdbkwjye .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #qtvdbkwjye .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #qtvdbkwjye .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #qtvdbkwjye .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #qtvdbkwjye .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #qtvdbkwjye .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #qtvdbkwjye .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #qtvdbkwjye .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #qtvdbkwjye .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #qtvdbkwjye .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #qtvdbkwjye .gt_left { text-align: left; }
+ #qtvdbkwjye .gt_center { text-align: center; }
+ #qtvdbkwjye .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #qtvdbkwjye .gt_font_normal { font-weight: normal; }
+ #qtvdbkwjye .gt_font_bold { font-weight: bold; }
+ #qtvdbkwjye .gt_font_italic { font-style: italic; }
+ #qtvdbkwjye .gt_super { font-size: 65%; }
+ #qtvdbkwjye .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #qtvdbkwjye .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #qtvdbkwjye .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #qtvdbkwjye .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #qtvdbkwjye .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #qtvdbkwjye .gt_asterisk { font-size: 100%; vertical-align: 0; }
  
 </style>
 
@@ -3168,7 +3169,7 @@ Table&nbsp;10.8: Fama–MacBeth regressions of returns on book-to-market (BEM Ta
 (1.45)</td>
 <td class="gt_row gt_right" headers="2">0.61<br>
 (2.64)</td>
-<td class="gt_row gt_right" headers="3">1.17<br>
+<td class="gt_row gt_right" headers="3">1.18<br>
 (2.38)</td>
 <td class="gt_row gt_right" headers="4">1.25<br>
 (2.90)</td>
@@ -3221,7 +3222,7 @@ Table&nbsp;10.8: Fama–MacBeth regressions of returns on book-to-market (BEM Ta
 <div id="cell-fig-bem10-hml" class="cell" data-execution_count="21">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>plot_factor(<span class="st">"hml"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>plot_factor(<span class="st">"hml"</span>, vintage<span class="op">=</span>vintage)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display" data-execution_count="21">
 <div id="fig-bem10-hml" class="quarto-float quarto-figure quarto-figure-center anchored">

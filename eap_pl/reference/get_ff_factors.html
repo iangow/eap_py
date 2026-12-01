@@ -216,8 +216,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../reference/build_book_to_market.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">build_book_to_market</span></a>
+  <a href="../reference/build_bm.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">build_bm</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -339,6 +339,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../reference/assign_portfolio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">assign_portfolio</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../reference/univariate_panel.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">univariate_panel</span></a>
   </div>
@@ -411,6 +417,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../reference/EAPExprNamespace.ntile.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">EAPExprNamespace.ntile</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/EAPExprNamespace.quantile.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">EAPExprNamespace.quantile</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -500,10 +512,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="doc-section doc-section-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 5%">
-<col style="width: 6%">
-<col style="width: 75%">
-<col style="width: 12%">
+<col style="width: 3%">
+<col style="width: 4%">
+<col style="width: 83%">
+<col style="width: 8%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -517,13 +529,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td>dataset</td>
 <td>str</td>
-<td>“daily” or “monthly” for the three Fama–French factors and the risk-free rate, “momentum” for monthly momentum, or “momentum_daily” for daily momentum.</td>
+<td>“daily”, “monthly”, or “annual” for the three Fama–French factors and the risk-free rate. Use “momentum_daily”, “momentum”, or “momentum_annual” for daily, monthly, or annual momentum. Use “reversal” for monthly short-term reversal.</td>
 <td><em>required</em></td>
 </tr>
 <tr class="even">
 <td>vintage</td>
 <td>str | int</td>
-<td>CRSP vintage in YYYYMM format. June 2014, September 2015, and December 2024 cover all four datasets. July 2016 covers monthly three-factor data.</td>
+<td>CRSP vintage in YYYYMM format. June 2014 and December 2024 cover all datasets. September 2015 covers the three-factor and momentum datasets. July 2016 and December 2025 cover monthly and annual three-factor data. April 2026 covers daily three-factor data.</td>
 <td><code>'201406'</code></td>
 </tr>
 <tr class="odd">
@@ -545,9 +557,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="doc-section doc-section-returns anchored" data-anchor-id="returns">Returns</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 5%">
-<col style="width: 11%">
-<col style="width: 83%">
+<col style="width: 2%">
+<col style="width: 4%">
+<col style="width: 92%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -560,7 +572,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td></td>
 <td>polars.DataFrame</td>
-<td>Sorted dates and decimal returns. Monthly dates are the first day of the month. Factor columns are mktrf, smb, hml, and rf, or mom.</td>
+<td>Decimal returns sorted by date (daily and monthly) or integer year (annual). Monthly dates are the first day of the month. Annual returns come from the published annual section of the same archive as the monthly data. Columns are mktrf, smb, hml, and rf for the three-factor series, mom for momentum, and str for short-term reversal.</td>
 </tr>
 </tbody>
 </table>

@@ -216,8 +216,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../reference/build_book_to_market.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">build_book_to_market</span></a>
+  <a href="../reference/build_bm.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">build_bm</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -339,6 +339,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../reference/assign_portfolio.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">assign_portfolio</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../reference/univariate_panel.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">univariate_panel</span></a>
   </div>
@@ -415,6 +421,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../reference/EAPExprNamespace.quantile.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">EAPExprNamespace.quantile</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../reference/EAPExprNamespace.winsorize.html" class="sidebar-item-text sidebar-link active">
  <span class="menu-text">EAPExprNamespace.winsorize</span></a>
   </div>
@@ -472,7 +484,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#eap_pl.EAPExprNamespace.winsorize" id="toc-eap_pl.EAPExprNamespace.winsorize" class="nav-link active" data-scroll-target="#eap_pl.EAPExprNamespace.winsorize">EAPExprNamespace.winsorize</a></li>
+  <li><a href="#eap_pl.EAPExprNamespace.winsorize" id="toc-eap_pl.EAPExprNamespace.winsorize" class="nav-link active" data-scroll-target="#eap_pl.EAPExprNamespace.winsorize">EAPExprNamespace.winsorize</a>
+  <ul class="collapse">
+  <li><a href="#parameters" id="toc-parameters" class="nav-link" data-scroll-target="#parameters">Parameters</a></li>
+  <li><a href="#returns" id="toc-returns" class="nav-link" data-scroll-target="#returns">Returns</a></li>
+  </ul></li>
   </ul>
 </nav>
     </div>
@@ -491,15 +507,67 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>,</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    quantile_method<span class="op">=</span><span class="st">'type2'</span>,</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Clip values to the requested quantile cutoffs.</p>
-<p>The default <code>quantile_method="type2"</code> follows <code>farr::winsorize()</code>. Use <code>quantile_method="linear"</code> for Polars’ linear interpolation.</p>
-<ul>
-<li><code>winsorize(prob=0.01)</code> is equivalent to <code>winsorize(p_low=0.01, p_high=0.99)</code>.</li>
-<li>Explicit <code>p_low</code> and <code>p_high</code> override the corresponding defaults implied by <code>prob</code>.</li>
-<li>With <code>prob=None</code>, only the explicitly supplied sides are applied.</li>
-</ul>
+<p>Clip values to percentile cutoffs.</p>
+<section id="parameters" class="level2 doc-section doc-section-parameters">
+<h2 class="doc-section doc-section-parameters anchored" data-anchor-id="parameters">Parameters</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Name</th>
+<th>Type</th>
+<th>Description</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>prob</td>
+<td>float | None</td>
+<td>Tail probability. The cutoffs are <code>prob</code> and <code>1 - prob</code>. Use <code>None</code> with an explicit probability for one-sided clipping.</td>
+<td><code>0.01</code></td>
+</tr>
+<tr class="even">
+<td>p_low</td>
+<td>float | None</td>
+<td>Override the lower cutoff probability.</td>
+<td><code>None</code></td>
+</tr>
+<tr class="odd">
+<td>p_high</td>
+<td>float | None</td>
+<td>Override the upper cutoff probability.</td>
+<td><code>None</code></td>
+</tr>
+<tr class="even">
+<td>quantile_method</td>
+<td>str</td>
+<td><code>"type2"</code> (the default) uses the existing <code>era_pl</code> calculation. <code>"linear"</code> uses Polars’ linear interpolation. See <a href="EAPExprNamespace.quantile.html"><code>EAPExprNamespace.quantile()</code></a> for the additional StatsPAI and NumPy method names, including the separate <code>"r"</code> and <code>"stata"</code> rules.</td>
+<td><code>'type2'</code></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="returns" class="level2 doc-section doc-section-returns">
+<h2 class="doc-section doc-section-returns anchored" data-anchor-id="returns">Returns</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Name</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td></td>
+<td>polars.Expr</td>
+<td>Values clipped to the requested cutoffs.</td>
+</tr>
+</tbody>
+</table>
 
 
+</section>
 </section>
 
 </main> <!-- /main -->
