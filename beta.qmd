@@ -29,7 +29,7 @@ See @tbl-data-vintages for the source vintages.
 import polars as pl
 import statspai as sp
 
-from eap_pl import load_daily_beta_inputs, load_parquet, ptime
+from eap_pl import assign_portfolio, load_daily_beta_inputs, load_parquet, ptime
 ```
 
 ## Estimating Beta {#estimate-market-beta}
@@ -472,7 +472,7 @@ This difference suggests that, over the same one-year lookback, the daily estima
 ### Portfolio Analysis {#sort-stocks-into-beta-deciles}
 
 I form deciles using all eligible stocks with an estimate of the given beta in month $t$.
-A stock's decile is one plus the number of breakpoints its beta exceeds.
+I use the default rule in `assign_portfolio()`, which puts a stock exactly on a breakpoint in the lower decile.
 After forming the groups, I join the next month's excess return.
 I keep a holding-period return even if a stock leaves the common-share universe during that month.
 The value weights use market capitalization measured at formation.
@@ -517,15 +517,13 @@ outcomes = (
 
 ```{python}
 deciles = [str(i) for i in range(1, 11)]
-decile = 1 + pl.sum_horizontal(
-    (b > b.quantile(i / 10, interpolation="linear")).cast(pl.UInt8)
-    for i in range(1, 10)
+eligible = beta_long.lazy().filter(pl.col("beta").is_not_null())
+members = assign_portfolio(
+    eligible, "beta", 10, ["measure", "month"], label="decile",
 )
 members = (
-    beta_long
-    .lazy()
-    .filter(pl.col("beta").is_not_null())
-    .with_columns(decile=decile.over("measure", "month").cast(pl.String))
+    members
+    .with_columns(pl.col("decile").cast(pl.String))
     .join(outcomes.lazy(), on=keys, validate="m:1")
 )
 ```

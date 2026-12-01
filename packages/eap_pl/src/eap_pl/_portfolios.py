@@ -1,20 +1,90 @@
-"""Portfolio sorts and inference for the monthly replications."""
+"""Portfolio sorts and inference for the replications."""
 
 import polars as pl
 import statspai as sp
 
+from ._namespaces import EAPExprNamespace
 
-def assign_portfolio(data, variable, bins, group, *, nyse=False, label="portfolio"):
+
+def assign_portfolio(
+    data, variable, bins, group, *, nyse=False, label="portfolio", assign_ties="lower",
+    quantile_method="linear",
+):
+    """Assign stocks to portfolios using group-specific breakpoints.
+
+    Args:
+        data (polars.DataFrame or polars.LazyFrame): Stocks to sort.
+        variable (str): Column containing the sort values.
+        bins (int or polars.DataFrame): Number of equally spaced quantile
+            portfolios, or a table with one row per group. Supply the group
+            keys and the interior breakpoint columns in ascending order.
+        group (str or list[str]): Columns identifying the cross-section.
+        nyse (bool): Use only observations with `exchcd == 1` to calculate
+            quantiles. Applies when `bins` is an integer.
+        label (str): Name of the portfolio column.
+        assign_ties (str): Where to place a stock exactly on a breakpoint.
+            Use "lower" (the default), "upper", or "both". With repeated
+            breakpoints, "both" assigns the stock to every interval that
+            contains it.
+        quantile_method (str): How to calculate breakpoints when `bins` is
+            an integer. Defaults to `"linear"` (R type 7). See
+            [`EAPExprNamespace.quantile()`](EAPExprNamespace.quantile.html)
+            for the StatsPAI and NumPy method names.
+
+    Returns:
+        (polars.DataFrame or polars.LazyFrame): Input rows with 1-based
+            portfolio numbers. Missing sort values or breakpoints give a
+            null assignment. With "both", a stock may produce several rows.
+    """
+    if assign_ties not in ("lower", "upper", "both"):
+        raise ValueError('assign_ties must be "lower", "upper", or "both".')
+    group = [group] if isinstance(group, str) else group
     x = pl.col(variable)
-    reference = x.filter(pl.col("exchcd") == 1) if nyse else x
-    assignment = 1 + pl.sum_horizontal(
-        (
-            (x > reference.quantile(i / bins, interpolation="linear")).cast(pl.UInt8)
-            for i in range(1, bins)
-        ),
-        ignore_nulls=False,
-    )
-    return data.with_columns(assignment.over(group).alias(label))
+    temporary = None
+    compute_breakpoints = isinstance(bins, int)
+    if compute_breakpoints:
+        if bins < 1:
+            raise ValueError("bins must be positive.")
+        reference = x.filter(pl.col("exchcd") == 1) if nyse else x
+        quantile = EAPExprNamespace(reference).quantile
+        cuts = [quantile(i / bins, method=quantile_method) for i in range(1, bins)]
+        dtype = pl.UInt8 if bins <= 255 else pl.UInt32
+    else:
+        if nyse:
+            raise ValueError("nyse applies only when bins is an integer.")
+        if quantile_method != "linear":
+            raise ValueError("quantile_method applies only when bins is an integer.")
+        columns = [column for column in bins.columns if column not in group]
+        dtype = pl.Int32
+        if columns:
+            temporary = "_breakpoints"
+            reserved = {*data.collect_schema().names(), label}
+            while temporary in reserved:
+                temporary = "_" + temporary
+            breaks = bins.select(*group, pl.struct(columns).alias(temporary))
+            if isinstance(data, pl.LazyFrame):
+                breaks = breaks.lazy()
+            data = data.join(breaks, on=group, how="left", validate="m:1", maintain_order="left")
+        cuts = [pl.col(temporary).struct.field(column) for column in columns]
+
+    if not cuts:
+        return data.with_columns(pl.when(x.is_not_null()).then(pl.lit(1, dtype=dtype)).alias(label))
+
+    def number(comparison):
+        assignment = 1 + pl.sum_horizontal(
+            (comparison(cut).cast(dtype) for cut in cuts), ignore_nulls=False,
+        )
+        return assignment.over(group) if compute_breakpoints else assignment
+
+    if assign_ties == "both":
+        lower = number(x.gt)
+        upper = number(x.ge).cast(pl.Int64)
+        assignments = pl.int_ranges(lower, upper + 1, dtype=dtype)
+        members = data.with_columns(assignments.alias(label)).explode(label)
+    else:
+        comparison = x.gt if assign_ties == "lower" else x.ge
+        members = data.with_columns(number(comparison).alias(label))
+    return members.drop(temporary) if temporary is not None else members
 
 
 def portfolio_months(members, groups, metrics=(), *, weight="cap"):
@@ -74,7 +144,9 @@ def spread(monthly, high, low, key, value):
     )
 
 
-def univariate_panel(panel, variable, nyse, characteristics, *, weight="cap"):
+def univariate_panel(
+    panel, variable, nyse, characteristics, *, weight="cap", quantile_method="linear",
+):
     """Summarize monthly characteristic deciles and the high-minus-low spread.
 
     The sample must populate all ten deciles for the table.
@@ -89,6 +161,8 @@ def univariate_panel(panel, variable, nyse, characteristics, *, weight="cap"):
         characteristics (Iterable[polars.Expr]): Additional portfolio
             aggregates to average across months.
         weight (str): Column containing the formation-month value weights.
+        quantile_method (str): Breakpoint estimator passed to
+            [`assign_portfolio()`](assign_portfolio.html).
 
     Returns:
         (polars.DataFrame): A formatted table of characteristics, equal- and
@@ -96,7 +170,8 @@ def univariate_panel(panel, variable, nyse, characteristics, *, weight="cap"):
             statistics for returns and alphas.
     """
     members = assign_portfolio(
-        panel.filter(pl.col(variable).is_finite()), variable, 10, "month", nyse=nyse,
+        panel.filter(pl.col(variable).is_finite()), variable, 10, "month",
+        nyse=nyse, quantile_method=quantile_method,
     )
     monthly = portfolio_months(members, ["portfolio"], characteristics, weight=weight)
     by_portfolio = monthly.partition_by("portfolio", as_dict=True)
@@ -114,7 +189,7 @@ def univariate_panel(panel, variable, nyse, characteristics, *, weight="cap"):
     return pl.DataFrame(rows, schema=["Statistic", *map(str, range(1, 11)), "10–1"], orient="row")
 
 
-def bivariate_months(panel, control, variable, *, nyse, dependent):
+def bivariate_months(panel, control, variable, *, nyse, dependent, quantile_method="linear"):
     """Form monthly quintile portfolios on a control and a target.
 
     Args:
@@ -127,15 +202,23 @@ def bivariate_months(panel, control, variable, *, nyse, dependent):
             stocks in the sample otherwise.
         dependent (bool): Set target cutoffs within each control quintile
             when true and within the entire monthly sample otherwise.
+        quantile_method (str): Breakpoint estimator passed to
+            [`assign_portfolio()`](assign_portfolio.html) for both sorts.
 
     Returns:
         (polars.DataFrame): One row per month and occupied control-target
             cell, with equal-weighted (`EW`) and value-weighted (`VW`)
             returns and the market excess return (`market`).
     """
-    members = assign_portfolio(panel, control, 5, "month", nyse=nyse, label="control")
+    members = assign_portfolio(
+        panel, control, 5, "month", nyse=nyse, label="control",
+        quantile_method=quantile_method,
+    )
     groups = ["month", "control"] if dependent else ["month"]
-    members = assign_portfolio(members, variable, 5, groups, nyse=nyse, label="target")
+    members = assign_portfolio(
+        members, variable, 5, groups, nyse=nyse, label="target",
+        quantile_method=quantile_method,
+    )
     return portfolio_months(members.drop_nulls(["control", "target"]), ["control", "target"])
 
 

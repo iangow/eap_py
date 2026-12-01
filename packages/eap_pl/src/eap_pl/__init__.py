@@ -15,6 +15,7 @@ from ._momentum import build_momentum
 from ._namespaces import EAPExprNamespace
 from ._plots import plot_cumulative_returns, plot_factor
 from ._portfolios import (
+    assign_portfolio,
     bivariate_months,
     bivariate_panel,
     fama_macbeth_table,
@@ -35,6 +36,7 @@ from ._tables import EAPDataFrameNamespace
 __all__ = [
     "EAPDataFrameNamespace",
     "EAPExprNamespace",
+    "assign_portfolio",
     "bivariate_months",
     "bivariate_panel",
     "build_annual_panel",
