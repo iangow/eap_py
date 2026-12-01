@@ -6,6 +6,8 @@ import polars as pl
 
 from era_pl import load_parquet
 
+from ._french import _load_ff3
+
 
 _MONTH_KEYS = ["permno", "month"]
 
@@ -44,6 +46,7 @@ def load_daily_beta_inputs(
     last: pl.Expr,
     *,
     preserve_order: bool = False,
+    vintage: str | int | None = None,
 ) -> tuple[pl.DataFrame, pl.LazyFrame]:
     """Prepare the daily factors and stock observations used to estimate beta.
 
@@ -54,6 +57,7 @@ def load_daily_beta_inputs(
         first: First stock-return date, inclusive, as a Polars date expression.
         last: Last stock-return date, inclusive, as a Polars date expression.
         preserve_order: Keep the stock-return order through the factor join.
+        vintage: French archive vintage in YYYYMM format, or None for WRDS.
 
     Returns:
         (tuple[polars.DataFrame, polars.LazyFrame]): Daily factors and a query
@@ -61,7 +65,7 @@ def load_daily_beta_inputs(
     """
     offsets = {k: f"mkt_{k + 5}" for k in range(-5, 6)}
     daily_factors = (
-        load_parquet("factors_daily", "ff")
+        _load_ff3("daily", vintage)
         .select("date", "mktrf", "rf")
         .sort("date")
         .with_columns(pl.col("mktrf").shift(-k).alias(name) for k, name in offsets.items())
@@ -125,15 +129,18 @@ def rolling_daily_beta(monthly, months, minimum, label):
     )
 
 
-def load_monthly_betas(first: pl.Expr, last: pl.Expr) -> pl.DataFrame:
+def load_monthly_betas(
+    first: pl.Expr, last: pl.Expr, *, vintage: str | int | None = None,
+) -> pl.DataFrame:
     """Estimate the 12-month daily beta for each common stock and formation month.
 
-    Uses the same matched daily observations as the Beta chapter. A window
-    includes the formation month and requires at least 200 observations.
+    A window includes the formation month and requires at least 200 matched
+    daily observations.
 
     Args:
         first: First formation month, inclusive, as a month-start date expression.
         last: Last formation month, inclusive, as a month-start date expression.
+        vintage: French archive vintage in YYYYMM format, or None for WRDS.
 
     Returns:
         (polars.DataFrame): Formation-month observations with ``permno``, ``month``,
@@ -141,7 +148,7 @@ def load_monthly_betas(first: pl.Expr, last: pl.Expr) -> pl.DataFrame:
     """
     anchors = load_beta_universe(first, last).collect()
     _, daily_excess = load_daily_beta_inputs(
-        first.dt.offset_by("-11mo"), last.dt.month_end(), preserve_order=True,
+        first.dt.offset_by("-11mo"), last.dt.month_end(), preserve_order=True, vintage=vintage,
     )
     # Keep the order of the sums consistent for stocks at portfolio cutoffs.
     observations = daily_excess.select(*_MONTH_KEYS, "retrf", "mkt_5")
@@ -151,7 +158,9 @@ def load_monthly_betas(first: pl.Expr, last: pl.Expr) -> pl.DataFrame:
     return anchors.join(estimates, on=_MONTH_KEYS, validate="1:1")
 
 
-def load_annual_betas(start_year: int = 1988, end_year: int = 2012) -> pl.LazyFrame:
+def load_annual_betas(
+    start_year: int = 1988, end_year: int = 2012, *, vintage: str | int | None = None,
+) -> pl.LazyFrame:
     """Load the December values of the 12-month daily beta.
 
     Estimates one slope per stock and calendar year with at least 200
@@ -161,6 +170,7 @@ def load_annual_betas(start_year: int = 1988, end_year: int = 2012) -> pl.LazyFr
     Args:
         start_year: First formation year, inclusive.
         end_year: Last formation year, inclusive.
+        vintage: French archive vintage in YYYYMM format, or None for WRDS.
 
     Returns:
         (polars.LazyFrame): December observations with `permno`, `year`, and `Beta`.
@@ -172,7 +182,9 @@ def load_annual_betas(start_year: int = 1988, end_year: int = 2012) -> pl.LazyFr
         .filter(pl.col("month").dt.month() == 12)
         .select("permno", year=pl.col("month").dt.year())
     )
-    _, daily_excess = load_daily_beta_inputs(pl.date(start_year, 1, 1), pl.date(end_year, 12, 31))
+    _, daily_excess = load_daily_beta_inputs(
+        pl.date(start_year, 1, 1), pl.date(end_year, 12, 31), vintage=vintage,
+    )
     variance = pl.col("mkt_5").var()
     estimates = (
         daily_excess.with_columns(year=pl.col("month").dt.year())

@@ -13,15 +13,11 @@ Following Chapter 12 of @bali2016, I sort on the most recent monthly return and 
 This complements @sec-momentum-replication, where the main momentum signal skips the formation month.
 
 ```{python}
-import re
-from io import StringIO
-from pathlib import Path
-
 import polars as pl
 
 from eap_pl import (
     bivariate_months, build_bm, build_momentum, build_sizes,
-    fama_macbeth_table, format_fit, hac, load_parquet, mean_cross_sections,
+    fama_macbeth_table, format_fit, get_ff_factors, hac, load_parquet, mean_cross_sections,
     monthly_panel, period_correlations, plot_cumulative_returns, ptime,
 )
 from eap_pl._portfolios import assign_portfolio, portfolio_months, spread
@@ -42,6 +38,7 @@ The formation sample runs from June 1963 through November 2012, and the outcome 
 ```{python}
 first = pl.date(1963, 6, 1)
 last = pl.date(2012, 11, 1)
+vintage = "201406"
 keys = ["permno", "month"]
 lag_labels = {"rev": "`rev`", **{f"lag{k}": f"R(t−{k})" for k in range(1, 12)}}
 stock_returns = (
@@ -60,7 +57,7 @@ I join the formation-month return and other characteristics to the panel of next
 sizes = build_sizes()
 book_to_market = build_bm(sizes).select(*keys, "bm")
 panel = (
-    monthly_panel(sizes, first, last)
+    monthly_panel(sizes, first, last, vintage=vintage)
     .join(book_to_market, on=keys, how="left", validate="1:1")
     .join(build_momentum(first, last).select(*keys, "mom").lazy(),
           on=keys, how="left", validate="1:1")
@@ -126,28 +123,15 @@ I align the factors with the holding month and use the CAPM, the Fama–French t
 Parentheses show six-lag Newey–West $t$-statistics [@neweywest1987].
 
 ```{python}
-def archived_factor(filename, name):
-    rows = re.findall(r"(?m)^\s*(\d{6},[^\r\n]+)", Path(filename).read_text())
-    return (
-        pl.read_csv(
-            StringIO("\n".join(rows)), has_header=False, new_columns=["ym", name],
-            schema_overrides={name: pl.String},
-        )
-        .select(
-            pl.col(name).str.strip_chars().cast(pl.Float64).replace([-99.99, -999], None),
-            month=(pl.col("ym").cast(pl.String) + "01").str.to_date("%Y%m%d"),
-        )
-    )
-
-
-momentum_factor = archived_factor("data/momentum-202412.csv", "mom_factor")
+momentum_factor = get_ff_factors("momentum", vintage=vintage).select(
+    month=pl.col("date"), mom_factor=100 * pl.col("mom"),
+)
 factors = (
-    load_parquet("factors_monthly", "ff")
+    get_ff_factors("monthly", vintage=vintage)
     .select(
-        month=pl.col("date").dt.month_start(),
+        month=pl.col("date"),
         mkt=100 * pl.col("mktrf"), smb=100 * pl.col("smb"), hml=100 * pl.col("hml"),
     )
-    .collect()
     .join(momentum_factor, on="month", how="left", validate="1:1")
 )
 ```
@@ -220,7 +204,7 @@ for weight in weights:
 ```
 
 The winner-minus-loser spread is −2.68% per month with equal weights and −0.60% with value weights.
-The value-weighted spread has a four-factor alpha of −0.78% per month.
+The value-weighted spread has a four-factor alpha of −0.77% per month.
 
 ### Sorting on Earlier Returns
 
@@ -449,7 +433,7 @@ $$
 -\frac{R_{\mathrm{Small,High},t+1}+R_{\mathrm{Big,High},t+1}}{2}.
 $$ {#eq-bem12-str}
 
-I use the French library's December 2024 archive and plot the same July 1926–December 2012 window as BEM.
+I use the French library's June 2014 archive and plot the same July 1926–December 2012 window as BEM.
 With $\mathrm{STR}_m$ in decimal units, the two panels use the following scales.
 
 $$
@@ -465,11 +449,9 @@ $$ {#eq-bem12-cumulative}
 #| fig-alt: Two time-series panels from July 1926 to December 2012. Compounded returns rise most steeply late in the sample, while cumulative log returns rise more steadily.
 
 reversal_factor = (
-    archived_factor("data/st-reversal-202412.csv", "str")
-    .filter(pl.col("month").is_between(pl.date(1926, 7, 1), pl.date(2012, 12, 1)))
-    .rename({"month": "date"})
+    get_ff_factors("reversal", vintage=vintage)
+    .filter(pl.col("date").is_between(pl.date(1926, 7, 1), pl.date(2012, 12, 1)))
     .sort("date")
-    .with_columns(pl.col("str") / 100)
     .with_columns(
         compounded=(1 + pl.col("str")).cum_prod() - 1,
         cumulative_log=pl.col("str").log1p().cum_sum(),
@@ -482,7 +464,7 @@ assert reversal_factor.select(pl.col("str").is_finite().fill_null(False).all()).
 plot_cumulative_returns(reversal_factor, y_label="Cumulative reversal factor return")
 ```
 
-The archived series compounds to 121,099% and reaches a cumulative log return of 710.00%.
+The archived series compounds to `{python} f'{reversal_factor["compounded"][-1]:,.0%}'` and reaches a cumulative log return of `{python} f'{reversal_factor["cumulative_log"][-1]:.2%}'`.
 
 To estimate the four-factor alpha, use January 1927 through December 2012 because the momentum factor starts in January 1927.
 The regression outcome is in percentage points per month.

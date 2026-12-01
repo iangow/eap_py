@@ -9,6 +9,7 @@ To install the package into another environment, run `python -m pip install ./pa
 The package includes the December 2013 Pástor–Stambaugh liquidity series used in BEM Chapter 13. Load it with `eap_pl.load_pastor_stambaugh_2013()`. [Archived Chicago Booth file](https://web.archive.org/web/20141121162425id_/http://faculty.chicagobooth.edu:80/lubos.pastor/research/liq_data_1962_2013.txt).
 
 Use `eap_pl.get_ff_factors("daily", vintage="201406")` to download daily Fama–French factors for a pinned vintage.
-The loader also supports monthly three-factor data and momentum at both frequencies.
+The loader also supports monthly and annual three-factor data, momentum at all three frequencies, and monthly short-term reversal.
+Pass the same `vintage` to `build_annual_panel()`, `monthly_panel()`, or the beta loaders to use an archived release for those calculations.
 
 The [function reference](https://iangow.github.io/eap_py/eap_pl/reference/) describes each function's inputs and outputs.

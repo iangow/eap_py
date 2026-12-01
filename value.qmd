@@ -69,6 +69,7 @@ show_code(build_bm, "december_cap", "book_to_market")
 ```{python}
 first = pl.date(1963, 6, 1)
 last = pl.date(2012, 11, 1)
+vintage = "201406"
 keys = ["permno", "month"]
 
 all_sizes = build_sizes().collect()
@@ -100,7 +101,7 @@ I join the book-to-market data to the monthly panel by stock and formation month
 
 ```{python}
 panel = (
-    monthly_panel(sizes, first, last)
+    monthly_panel(sizes, first, last, vintage=vintage)
     .join(book_to_market.lazy(), on=keys, how="left", validate="1:1")
     .collect()
 )
@@ -289,7 +290,7 @@ I use the published monthly Fama–French `hml` series from July 1926 through De
 #| fig-cap: Cumulative returns on the Fama–French `hml` factor (BEM Figure 10.1)
 #| code-fold: true
 
-plot_factor("hml")
+plot_factor("hml", vintage=vintage)
 ```
 
 In the Fama–French three-factor model, the intercept measures the portfolio's return after accounting for exposures to market, size, and value factors.

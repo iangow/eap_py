@@ -11,38 +11,47 @@ I form portfolios at each December year-end from 1988 to 2012 using the panel fr
 Holding returns run from 1989 to 2012.
 
 ```{python}
-import io
-import re
-from pathlib import Path
-
 import polars as pl
 from plotnine_polars import aes, element_blank
 
-from eap_pl import build_annual_panel, format_fit, hac
+from eap_pl import (
+    build_annual_panel, format_fit,
+    get_ff_factors, hac,
+)
 ```
 
 ```{python}
-annual_panel = build_annual_panel()
+vintage = "201406"
+annual_panel = build_annual_panel(vintage=vintage)
 ```
 
-I read the annual Fama–French and momentum factors and join them by holding year.
+I use [`get_ff_factors()`](eap_pl/reference/get_ff_factors.html) to download the June 2014 releases of the monthly three-factor and momentum series from the Kenneth French Data Library.
 
 ```{python}
-#| code-fold: true
+ff3 = get_ff_factors("monthly", vintage=vintage)
+momentum = get_ff_factors("momentum", vintage=vintage)
+```
 
-def read_annual_factors(path, columns):
-    rows = re.findall(r"^\s*([0-9]{4},[^\n]+)", Path(path).read_text(), flags=re.MULTILINE)
-    return pl.read_csv(
-        io.StringIO("\n".join(row.replace(" ", "") for row in rows)),
-        has_header=False,
-        new_columns=columns,
-        schema_overrides={"Holding year": pl.Int32},
-    )
+I join the series by month and keep calendar years with 12 months of data for all four factors.
+For each factor with monthly return $f_m$ in decimal units, the annual value in percent is $100[\prod_{m=1}^{12}(1+f_m)-1]$.
+Compounding the monthly factors gives a closer match to the four-factor alphas in BEM Table 5.9.[^annual-factor-vintages]
 
+[^annual-factor-vintages]: Using the annual portfolio returns printed in BEM Table 5.3, the June 2014 compounded factors give a spread alpha of $-5.65\%$ per year, compared with $-5.66\%$ in BEM Table 5.9.
+    Across all eight alphas, the mean absolute error is $0.05$ percentage points, compared with $0.35$ percentage points using the published annual factors from July 2016 for the three factors and December 2024 for momentum.
 
-ff3 = read_annual_factors("data/ff3-201607.csv", ["Holding year", "MKT", "SMB", "HML", "RF"])
-momentum = read_annual_factors("data/momentum-202412.csv", ["Holding year", "MOM"])
-factors = ff3.drop("RF").join(momentum, on="Holding year", validate="1:1")
+```{python}
+factor_columns = ["mktrf", "smb", "hml", "mom"]
+factors = (
+    ff3
+    .join(momentum, on="date", validate="1:1")
+    .drop_nulls(factor_columns)
+    .group_by(pl.col("date").dt.year().alias("Holding year"))
+    .agg(((pl.col(factor_columns) + 1).product() - 1) * 100, months=pl.len())
+    .filter(pl.col("months") == 12)
+    .drop("months")
+    .rename({"mktrf": "MKT", "smb": "SMB", "hml": "HML", "mom": "MOM"})
+    .sort("Holding year")
+)
 ```
 
 ## Univariate Portfolio Analysis {#univariate-sorts}
@@ -268,7 +277,10 @@ beta_ew = univariate_series(beta_returns, "EW")
 beta_vw = univariate_series(beta_returns, "VW")
 ```
 
-The return tables show both the formation year and the following holding year.
+The return tables show both the formation year and the following holding year.[^beta-factor-vintage]
+
+[^beta-factor-vintage]: Holding the annual excess returns fixed, the June 2014 daily beta inputs reduce the mean absolute difference from BEM Table 5.3 to 0.12 percentage points across the seven portfolios, compared with 0.19 using the WRDS factors.
+    The mean absolute gap in the 7–1 spread falls from 0.19 to 0.10 percentage points.
 
 ```{python}
 #| label: tbl-bem5-equal

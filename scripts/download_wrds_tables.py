@@ -8,7 +8,6 @@ if __name__ == "__main__":
     tables = {
         "crsp": ["msf", "dsf", "msenames", "msedelist", "msi", "ccmxpf_lnkused"],
         "comp": ["funda"],
-        "ff": ["factors_monthly", "factors_daily"],
     }
 
     for schema, names in tables.items():

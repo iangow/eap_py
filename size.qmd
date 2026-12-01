@@ -171,7 +171,8 @@ I take the mean of the monthly cross-sectional correlations.
 Below the diagonal are Pearson correlations on winsorized observations, and above it are Spearman correlations on the original ranks.
 
 ```{python}
-panel = monthly_panel(sizes, first, last).collect()
+vintage = "201406"
+panel = monthly_panel(sizes, first, last, vintage=vintage).collect()
 measures = {"cap": "`cap`", "log_cap": "`log_cap`", "cap_june": "`cap_june`",
             "log_cap_june": "`log_cap_june`", "beta": "Beta"}
 corr = period_correlations(panel, measures, "month").select(pl.exclude("month").mean())
@@ -320,5 +321,5 @@ For the historical factor series I use the monthly Fama–French `smb` from July
 #| fig-cap: Cumulative returns on the Fama–French `smb` factor (BEM Figure 9.2)
 #| code-fold: true
 
-plot_factor("smb")
+plot_factor("smb", vintage=vintage)
 ```

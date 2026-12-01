@@ -12,16 +12,12 @@ Following Chapter 13 of @bali2016, I ask whether less liquid stocks earn higher 
 I estimate Amihud illiquidity from legacy CRSP daily data and examine the Pástor–Stambaugh liquidity factors separately. The former measures how much an individual stock's price moves for a given trading volume. The latter measure marketwide liquidity and exposure to changes in it.
 
 ```{python}
-import re
-from io import StringIO
-from pathlib import Path
-
 import polars as pl
 from plotnine_polars import aes
 
 from eap_pl import (
     bivariate_months, build_bm, build_momentum, build_sizes,
-    correlation_matrix, fama_macbeth_table, format_fit, hac, load_parquet,
+    correlation_matrix, fama_macbeth_table, format_fit, get_ff_factors, hac, load_parquet,
     load_pastor_stambaugh_2013, mean_cross_sections, monthly_panel,
     period_correlations, persistence, plot_cumulative_returns, ptime,
 )
@@ -46,6 +42,7 @@ The minimum counts for the one-, three-, six-, and twelve-month windows are 15, 
 keys = ["permno", "month"]
 first = pl.date(1963, 6, 1)
 last = pl.date(2012, 11, 1)
+vintage = "201406"
 minimum_days = {1: 15, 3: 50, 6: 100, 12: 200}
 raw = {f"illiq{k}": f"`illiq{k}`" for k in minimum_days}
 logged = {f"log_{term}": f"`log_{term}`" for term in raw}
@@ -63,11 +60,10 @@ stock_months = (
     .select("permno", month=pl.col("date").dt.month_start(),
             stock_return=pl.when(pl.col("ret").is_finite()).then(pl.col("ret")))
 )
-monthly_factors = (
-    load_parquet("factors_monthly", "ff")
-    .select("rf", month=pl.col("date").dt.month_start(),
-            mkt=100 * pl.col("mktrf"), smb=100 * pl.col("smb"), hml=100 * pl.col("hml"))
-    .collect()
+ff3 = get_ff_factors("monthly", vintage=vintage)
+monthly_factors = ff3.select(
+    "rf", month=pl.col("date"),
+    mkt=100 * pl.col("mktrf"), smb=100 * pl.col("smb"), hml=100 * pl.col("hml"),
 )
 unadjusted = (
     stock_months
@@ -81,7 +77,7 @@ I assemble the formation panel with both versions of next-month excess return an
 
 ```{python}
 formation = (
-    monthly_panel(sizes, first, last)
+    monthly_panel(sizes, first, last, monthly_factors=ff3, vintage=vintage)
     .join(book_to_market, on=keys, how="left", validate="1:1")
     .join(
         build_momentum(first, last).select(*keys, "mom").lazy(),
@@ -183,23 +179,17 @@ persistence_table.with_columns(
 I use next-month excess returns, including the delisting treatment in @sec-bem-returns. One panel of @tbl-bem13-univariate uses unadjusted CRSP returns to show the effect of including delistings. The risk models are the four-factor model in @eq-bem11-ffc and that model augmented by the short-term reversal factor in @eq-bem12-str.
 
 ```{python}
-def archived_factor(filename, name):
-    rows = re.findall(r"(?m)^\s*(\d{6},[^\r\n]+)", Path(filename).read_text())
-    return (
-        pl.read_csv(StringIO("\n".join(rows)), has_header=False,
-                    new_columns=["ym", name], schema_overrides={name: pl.String})
-        .select(
-            pl.col(name).str.strip_chars().cast(pl.Float64).replace([-99.99, -999], None),
-            month=(pl.col("ym").cast(pl.String) + "01").str.to_date("%Y%m%d"),
-        )
-    )
-
-
+momentum_factor = get_ff_factors("momentum", vintage=vintage).select(
+    month=pl.col("date"), mom_factor=100 * pl.col("mom"),
+)
+reversal_factor = get_ff_factors("reversal", vintage=vintage).select(
+    month=pl.col("date"), str_factor=100 * pl.col("str"),
+)
 factors = (
     monthly_factors
     .drop("rf")
-    .join(archived_factor("data/momentum-202412.csv", "mom_factor"), on="month", validate="1:1")
-    .join(archived_factor("data/st-reversal-202412.csv", "str_factor"), on="month", validate="1:1")
+    .join(momentum_factor, on="month", validate="1:1")
+    .join(reversal_factor, on="month", validate="1:1")
 )
 ff = "mkt + smb + hml"
 ffc = f"{ff} + mom_factor"

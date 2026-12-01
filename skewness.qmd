@@ -87,7 +87,7 @@ monthly_stocks = (
     .select("permno", "ret", date=pl.col("date").dt.month_start())
 )
 formation = (
-    monthly_panel(sizes, first, last, monthly_factors=monthly_factors)
+    monthly_panel(sizes, first, last, monthly_factors=monthly_factors, vintage=vintage)
     .join(build_bm(sizes).select(*keys, "bm"), on=keys, how="left", validate="1:1")
     .join(
         build_momentum(first, last).select(*keys, "mom").lazy(),

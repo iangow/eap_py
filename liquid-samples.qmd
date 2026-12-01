@@ -63,7 +63,7 @@ with ptime():
     sizes = build_sizes()
     formation = (
         monthly_panel(sizes.select(*keys, "cap", "log_cap", "exchcd"), first, last,
-                      monthly_factors=monthly_factors)
+                      monthly_factors=monthly_factors, vintage=vintage)
         .join(build_bm(sizes).select(*keys, "bm"), on=keys, how="left", validate="1:1")
         .join(
             build_momentum(first, last).select(*keys, "mom").lazy(),

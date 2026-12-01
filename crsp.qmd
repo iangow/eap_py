@@ -18,7 +18,7 @@ from datetime import date
 import polars as pl
 from plotnine_polars import aes, guide_legend
 
-from eap_pl import load_parquet, plot_cumulative_returns
+from eap_pl import get_ff_factors, load_parquet, plot_cumulative_returns
 ```
 
 ## The US Stock Market
@@ -69,12 +69,13 @@ names = (
 universe = names.join(msf, on=["permno", "month"], how="left", validate="1:1")
 ```
 
-I put the Fama–French factors on the same month-start dates as the stock data for the later return comparisons.
+I use the June 2014 Fama–French archive, with the same month-start dates as the stock data for the later return comparisons.
 
 ```{python}
+vintage = "201406"
 factors = (
-    load_parquet("factors_monthly", "ff")
-    .select(pl.col("date").dt.month_start().alias("month"), "mktrf", "rf")
+    get_ff_factors("monthly", vintage=vintage).lazy()
+    .select(pl.col("date").alias("month"), "mktrf", "rf")
     .filter(pl.col("month").is_between(first, last))
 )
 ```
@@ -535,17 +536,17 @@ pl.DataFrame([measure_drawdown(*episode) for episode in episodes])
 
 The daily Fama–French file shows the individual crash-day returns in October 1929 and October 1987.[^crash-1929]
 
-[^crash-1929]: Compounding the October 28 and 29, 1929 returns gives a loss of 21.5%. BEM §7.3 reports a loss of more than 23% for those two days.
+[^crash-1929]: Compounding the October 28 and 29, 1929 returns gives a loss of 21.9%.
+    BEM §7.3 reports a loss of more than 23% for those two days.
 
 ```{python}
 #| code-fold: true
-daily_market = load_parquet("factors_daily", "ff")
+daily_market = get_ff_factors("daily", vintage=vintage)
 (
     daily_market
     .filter(pl.col("date").is_in([date(1929, 10, 28), date(1929, 10, 29), date(1987, 10, 19)]))
     .select("date", market_excess_pct=(100 * pl.col("mktrf")).round(2))
     .sort("date")
-    .collect()
 )
 ```
 

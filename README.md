@@ -24,21 +24,17 @@ vintages used in the book are listed in [Preliminaries](data.qmd).
 uv run scripts/download_wrds_tables.py
 ```
 
-Download the public inputs for the replication chapters.
+Download the CPI series for the replication chapters.
 
 ```sh
 mkdir -p data
 curl -fLsS 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCNS&cosd=1925-12-01&coed=2012-12-01' \
   -o data/cpi-aucns.csv
-curl -fLsS 'https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/Historical_Archives/08%202016%20Update/ftp/F-F_Research_Data_Factors_CSV.zip' \
-  | funzip > data/ff3-201607.csv
-curl -fLsS 'https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp_202412/F-F_Momentum_Factor_CSV.zip' \
-  | funzip > data/momentum-202412.csv
-curl -fLsS 'https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp_202412/F-F_ST_Reversal_Factor_CSV.zip' \
-  | funzip > data/st-reversal-202412.csv
 ```
 
-For a historical comparison, use `eap_pl.get_ff_factors()` with an explicit vintage.
+The book uses the June 2014 vintage of the Fama–French, momentum, and short-term reversal factors.
+The portfolio analysis chapter compounds the monthly series to estimate annual alphas.
+Use `eap_pl.get_ff_factors()` with an explicit vintage to load the archive you need.
 The first call downloads the archive, and later calls reuse the checksum-verified file in `data/french-factors/`.
 
 ```python
@@ -48,10 +44,10 @@ daily = get_ff_factors("daily", vintage="201406")
 monthly = get_ff_factors("monthly", vintage="201406")
 momentum = get_ff_factors("momentum", vintage="201406")
 daily_momentum = get_ff_factors("momentum_daily", vintage="201406")
+reversal = get_ff_factors("reversal", vintage="201406")
 ```
 
-June 2014, September 2015, and December 2024 cover all four datasets.
-July 2016 covers the monthly three-factor data.
+The [package reference](https://iangow.github.io/eap_py/eap_pl/reference/get_ff_factors.html) lists the other supported vintages and frequencies.
 
 Render the full book and open `_book/index.html`. The chapters calculate
 betas, size, and book-to-market from the local source files as needed.

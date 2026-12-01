@@ -28,7 +28,7 @@ from mizani.labels import label_percent
 from plotnine_polars import aes
 from scipy.stats import gamma, laplace, norm
 
-from eap_pl import build_bm, build_sizes, load_annual_betas, load_parquet
+from eap_pl import build_bm, build_sizes, get_ff_factors, load_annual_betas, load_parquet
 ```
 
 ## Implementation
@@ -103,9 +103,11 @@ colors = {"Normal": "#555555", "Gamma": "#15627c", "Laplace": "#9b552a"}
 The *methodologies sample* [@bali2016, sec. 1.1] covers US common stocks at each December 31 from 1988 through 2012.
 I take the December value of the 12-month daily beta from @sec-bem-beta.
 It uses all available daily excess returns in the calendar year and requires at least 200 matched observations.
+I use the June 2014 factor vintage for beta and for the risk-free return.
 
 ```{python}
-annual_beta = load_annual_betas().collect()
+vintage = "201406"
+annual_beta = load_annual_betas(vintage=vintage).collect()
 ```
 
 For each year, compute the statistics across the stocks with a beta.
@@ -240,7 +242,7 @@ I compound the monthly risk-free returns separately, requiring 12 observations f
 
 ```{python}
 risk_free = (
-    load_parquet("factors_monthly", "ff")
+    get_ff_factors("monthly", vintage=vintage).lazy()
     .with_columns(year=pl.col("date").dt.year())
     .filter(pl.col("year").is_between(start_year + 1, end_year))
     .group_by("year")
@@ -288,7 +290,7 @@ The function defaults to 1988 through 2012 and can reuse the betas we already ca
 
 from eap_pl import build_annual_panel
 
-annual_panel = build_annual_panel(annual_betas=annual_beta)
+annual_panel = build_annual_panel(annual_betas=annual_beta, vintage=vintage)
 ```
 
 Apply the same summary to each variable separately.

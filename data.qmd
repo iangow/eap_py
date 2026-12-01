@@ -112,19 +112,33 @@ Howver, the firm identifier on Compustat is GVKEY and `crsp.ccmxpf_lnkused` prov
     [This comparison of the CRSP–Compustat link tables](https://gist.github.com/iangow/fca4cb10b048f5c798113da7039c2688) shows how to reconstruct `crsp.ccmxpf_lnkused` from `crsp.ccmxpf_lnkhist` apart from the `ulinkid` field.
 ]
 
-#### Fama-French factors (`ff`)
+#### Fama–French factors {#fama-french-factors-ff}
 
-I use two WRDS tables, `ff.factors_monthly` and `ff.factors_daily`, for the Fama–French factors and the risk-free rate in many of the analyses.
-For example, the [beta chapter](beta.qmd) uses the market excess return from both tables to estimate daily and monthly betas.
+Throughout the book I use the June 2014 releases from [Kenneth French's Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html) for the daily and monthly Fama–French factors, risk-free returns, and momentum factors, and for the monthly short-term reversal factor.
+This vintage is closer to the data available when BEM prepared their book.
+For example, estimating beta with the June 2014 daily market factor improves the match to the annual beta portfolio returns in BEM Table 5.3.
+[`eap_pl.get_ff_factors()`](eap_pl/reference/get_ff_factors.html) downloads the archives and keeps checksum-verified local copies for later renders.
 
-For some replications I use archived releases from [Kenneth French's Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html) to get closer to the factor vintages available when BEM prepared their book.
-The [skewness](skewness.qmd), [idiosyncratic volatility](volatility.qmd), and [liquid samples](liquid-samples.qmd) chapters use the June 2014 release.
-The four-factor volatility model also uses the daily momentum series from that release.
-[`eap_pl.get_ff_factors()`](eap_pl/reference/get_ff_factors.html) retrieves a specified vintage and keeps a checksum-verified local copy for later renders.
+WRDS distributes the French series in separate daily and monthly tables.
+The `ff.factors_daily` extract I compared reports an update on June 16, 2026, with data through April 2026.
+The `ff.factors_monthly` extract reports an update on May 23, 2026, with data through March 2026.
+These dates are consistent with the two tables being refreshed separately. [WRDS data description](https://wrds-www.wharton.upenn.edu/pages/about/data-vendors/fama-french-portfolios-factors/)
+
+`get_ff_factors("daily", vintage="202604")` matches `mktrf`, `smb`, `hml`, and `rf` in all 26,233 WRDS daily observations at published precision.
+`get_ff_factors("monthly", vintage="202512")` matches those four columns over 1988–2012, with differences elsewhere in the WRDS history.
+The full monthly history and the `umd` momentum column at both frequencies remain unmatched in the archives I checked.
+
+To approximate monthly `mktrf` from the daily data, add back the daily risk-free return, compound the total market return and the risk-free return separately, then subtract the two monthly returns.
+For `smb`, `hml`, and momentum, compounding the underlying portfolio returns before taking their differences improves on compounding the daily factor spreads.[^compound-daily-factors]
+French publishes monthly returns for the portfolios used to construct these factors. [Fama–French factor definitions](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library/f-f_factors.html).
+French sorts stocks into momentum portfolios each trading day for the daily factor and once a month for the monthly factor. [Daily momentum definition](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/det_mom_factor_daily.html) and [monthly momentum definition](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/det_mom_factor.html).
+
+[^compound-daily-factors]: Over 1988–2012, compounding the April 2026 daily market and risk-free series separately gives a mean absolute difference of 0.015 percentage points from WRDS monthly `mktrf`.
+    Using the September 2026 French files, compounding the underlying portfolios reduces the gap from 0.107 to 0.022 percentage points for `smb`, from 0.119 to 0.026 for `hml`, and from 0.712 to 0.611 for momentum.
 
 #### Source vintages
 
-@tbl-data-vintages lists the inputs used in this build.
+@tbl-data-vintages lists the WRDS inputs used in this build.
 The source update date comes from the metadata embedded in each Parquet file, read with [db2pq](https://iangow.github.io/db2pq/).
 It is not the sample end date or the date the file was downloaded.
 
@@ -154,10 +168,6 @@ tables = [
      "CRSP value-weighted index for the market factor comparison."),
     ("crsp", "ccmxpf_lnkused", "CRSP/Compustat Merged",
      "Historical links from Compustat firms to CRSP securities."),
-    ("ff", "factors_monthly", "Fama–French",
-     "Monthly factors and the risk-free rate for betas, alphas, and market checks."),
-    ("ff", "factors_daily", "Fama–French",
-     "Daily market excess returns for the crash checks in @sec-bem7-market and for estimating daily betas."),
 ]
 
 rows = [
@@ -197,7 +207,6 @@ load_dotenv()
 tables = {
     "crsp": ["msf", "dsf", "msenames", "msedelist", "msi", "ccmxpf_lnkused"],
     "comp": ["funda"],
-    "ff": ["factors_monthly", "factors_daily"],
 }
 
 for schema, names in tables.items():

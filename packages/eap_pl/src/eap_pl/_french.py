@@ -9,11 +9,16 @@ from urllib.request import urlopen
 from zipfile import BadZipFile, ZipFile
 
 import polars as pl
+from era_pl import load_parquet
 
 
 _FRENCH = "mba.tuck.dartmouth.edu/pages/faculty/ken.french"
 _FF3 = ("mktrf", "smb", "hml", "rf")
-_COLUMNS = {"daily": _FF3, "monthly": _FF3, "momentum": ("mom",), "momentum_daily": ("mom",)}
+_COLUMNS = {
+    "daily": _FF3, "monthly": _FF3, "momentum": ("mom",), "momentum_daily": ("mom",),
+    "reversal": ("str",),
+}
+_ANNUAL_ARCHIVES = {"annual": "monthly", "momentum_annual": "momentum"}
 
 
 def _wayback(timestamp: str, filename: str) -> str:
@@ -37,6 +42,10 @@ _ARCHIVES = {
     ("momentum_daily", "201406"): (
         _wayback("20140908112823", "F-F_Momentum_Factor_daily.zip"),
         "ca91ddd027296c5616813824b94b9d863258b455557f9a25e922afe7668fcb00",
+    ),
+    ("reversal", "201406"): (
+        _wayback("20140908123525", "F-F_ST_Reversal_Factor.zip"),
+        "1ecdddf856fcdcd2505de775bd98c1b43def661211ce3a6428e3d6b42b5781cb",
     ),
     ("daily", "201509"): (
         _wayback("20151120080654", "F-F_Research_Data_Factors_daily_CSV.zip"),
@@ -74,6 +83,19 @@ _ARCHIVES = {
     ("momentum_daily", "202412"): (
         f"https://{_FRENCH}/ftp_202412/F-F_Momentum_Factor_daily_CSV.zip",
         "758deb481131aeebd33468504be92eefe4beba9b573cebc1d72abc2c32ce2b86",
+    ),
+    ("reversal", "202412"): (
+        f"https://{_FRENCH}/ftp_202412/F-F_ST_Reversal_Factor_CSV.zip",
+        "cee72f7e962c8d45a24a594b0d9caef8f4153b74c00d7a56f3ea16920dc1128c",
+    ),
+    ("monthly", "202512"): (
+        _wayback("20260219191457", "F-F_Research_Data_Factors_CSV.zip"),
+        "93ac0c1574e9d13d519d8f4a40456e5a8e8e151e454d627d0e70859c4c29d2d3",
+    ),
+    ("daily", "202604"): (
+        f"https://web.archive.org/web/20260613023722id_/https://{_FRENCH}/ftp/"
+        "F-F_Research_Data_Factors_daily_CSV.zip",
+        "c6c87de77162c620dc4b36fc3eca9debe2ccf5bf1562d4ad1a02d1985635842c",
     ),
 }
 
@@ -120,48 +142,64 @@ def get_ff_factors(
     """Download and cache a vintage of Kenneth French's US factors.
 
     Args:
-        dataset: "daily" or "monthly" for the three Fama–French factors
-            and the risk-free rate, "momentum" for monthly momentum, or
-            "momentum_daily" for daily momentum.
-        vintage: CRSP vintage in YYYYMM format. June 2014, September 2015,
-            and December 2024 cover all four datasets. July 2016 covers
-            monthly three-factor data.
+        dataset: "daily", "monthly", or "annual" for the three Fama–French
+            factors and the risk-free rate. Use "momentum_daily", "momentum",
+            or "momentum_annual" for daily, monthly, or annual momentum.
+            Use "reversal" for monthly short-term reversal.
+        vintage: CRSP vintage in YYYYMM format. June 2014 and December 2024
+            cover all datasets. September 2015 covers the three-factor and
+            momentum datasets. July 2016 and December 2025 cover monthly
+            and annual three-factor data. April 2026 covers daily three-factor data.
         cache_dir: Directory for the original text from the ZIP file. A
             cached file is reused when it matches the source checksum.
         timeout: Download timeout in seconds.
 
     Returns:
-        (polars.DataFrame): Sorted dates and decimal returns. Monthly dates
-            are the first day of the month. Factor columns are
-            mktrf, smb, hml, and rf, or mom.
+        (polars.DataFrame): Decimal returns sorted by date (daily and monthly)
+            or integer year (annual). Monthly dates are the first day of the
+            month. Annual returns come from the published annual section of
+            the same archive as the monthly data. Columns are mktrf, smb,
+            hml, and rf for the three-factor series, mom for momentum, and
+            str for short-term reversal.
     """
-    if dataset not in _COLUMNS:
-        raise ValueError(f"Unknown factor dataset {dataset!r}. Choose from: {', '.join(_COLUMNS)}.")
+    archive_dataset = _ANNUAL_ARCHIVES.get(dataset, dataset)
+    if archive_dataset not in _COLUMNS:
+        choices = ", ".join([*_COLUMNS, *_ANNUAL_ARCHIVES])
+        raise ValueError(f"Unknown factor dataset {dataset!r}. Choose from: {choices}.")
     vintage = str(vintage)
-    if (dataset, vintage) not in _ARCHIVES:
-        available = ", ".join(date for kind, date in _ARCHIVES if kind == dataset)
+    if (archive_dataset, vintage) not in _ARCHIVES:
+        available = ", ".join(date for kind, date in _ARCHIVES if kind == archive_dataset)
         raise ValueError(f"No archive for {dataset!r} vintage {vintage!r}. Available: {available}.")
 
-    url, expected_hash = _ARCHIVES[dataset, vintage]
-    target = Path(cache_dir).expanduser() / f"{dataset}-{vintage}.txt"
+    url, expected_hash = _ARCHIVES[archive_dataset, vintage]
+    target = Path(cache_dir).expanduser() / f"{archive_dataset}-{vintage}.txt"
     contents = _archive_text(target, url, expected_hash, timeout)
-    columns = _COLUMNS[dataset]
-    daily = dataset in ("daily", "momentum_daily")
-    date_digits = 8 if daily else 6
+    columns = _COLUMNS[archive_dataset]
+    if dataset in _ANNUAL_ARCHIVES:
+        date_digits = 4
+        index_schema = {"year": pl.Int32}
+    else:
+        date_digits = 8 if dataset in ("daily", "momentum_daily") else 6
+        index_schema = {"date": pl.String}
     date_pattern = re.compile(rf"^\s*\d{{{date_digits}}}[\s,]")
     rows = (
         re.sub(r"[\s,]+", ",", line.strip())
         for line in contents.decode("latin-1").splitlines()
         if date_pattern.match(line)
     )
-    date = pl.col("date") if daily else pl.col("date") + "01"
-    return (
-        pl.read_csv(
-            StringIO("\n".join(rows)),
-            has_header=False,
-            schema={"date": pl.String, **dict.fromkeys(columns, pl.Float64)},
-            null_values=["-99.99", "-999"],
-        )
-        .with_columns(date.str.to_date("%Y%m%d").alias("date"), pl.col(columns) / 100)
-        .sort("date")
-    )
+    factors = pl.read_csv(
+        StringIO("\n".join(rows)),
+        has_header=False,
+        schema={**index_schema, **dict.fromkeys(columns, pl.Float64)},
+        null_values=["-99.99", "-999"],
+    ).with_columns(pl.col(columns) / 100)
+    if dataset in _ANNUAL_ARCHIVES:
+        return factors.sort("year")
+    date = pl.col("date") + "01" if date_digits == 6 else pl.col("date")
+    return factors.with_columns(date.str.to_date("%Y%m%d").alias("date")).sort("date")
+
+
+def _load_ff3(frequency: str, vintage: str | int | None) -> pl.LazyFrame:
+    if vintage is None:
+        return load_parquet(f"factors_{frequency}", "ff")
+    return get_ff_factors(frequency, vintage=vintage).lazy()

@@ -2,7 +2,7 @@
 
 import polars as pl
 
-from era_pl import load_parquet
+from ._french import _load_ff3
 
 
 def plot_cumulative_returns(returns, y_label="Cumulative return"):
@@ -36,20 +36,20 @@ def plot_cumulative_returns(returns, y_label="Cumulative return"):
     )
 
 
-def plot_factor(factor):
+def plot_factor(factor, *, vintage: str | int | None = None):
     """Plot cumulative Fama–French factor returns from July 1926 to December 2012.
 
-    Reads `ff/factors_monthly` from the local Parquet repository and
-    expects a complete monthly series over that interval.
+    Expects a complete monthly series over that interval.
 
     Args:
         factor (str): Factor column in the monthly file, such as `smb` or `hml`.
+        vintage: French archive vintage in YYYYMM format, or None for WRDS.
 
     Returns:
         (plotnine_polars.ggplot): Compounded and cumulative log return panels.
     """
     returns = (
-        load_parquet("factors_monthly", "ff")
+        _load_ff3("monthly", vintage)
         .filter(pl.col("date").is_between(pl.date(1926, 7, 1), pl.date(2012, 12, 31)))
         .select("date", factor)
         .sort("date")

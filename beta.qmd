@@ -22,14 +22,14 @@ aliases:
 
 I reconstruct Tables 8.1–8.6 of @bali2016.
 The sample consists of CRSP common stocks at the end of each month from June 1963 through November 2012.
-I use legacy CRSP daily and monthly stock returns and the corresponding Fama–French factors.
+I use legacy CRSP daily and monthly stock returns and the June 2014 Fama–French factors.
 See @tbl-data-vintages for the source vintages.
 
 ```{python}
 import polars as pl
 import statspai as sp
 
-from eap_pl import assign_portfolio, load_daily_beta_inputs, load_parquet, ptime
+from eap_pl import assign_portfolio, get_ff_factors, load_daily_beta_inputs, load_parquet, ptime
 ```
 
 ## Estimating Beta {#estimate-market-beta}
@@ -134,8 +134,9 @@ monthly_stock = (
 I match each stock-month to the market and risk-free returns. The monthly beta calculation uses observations with both stock and market excess returns.
 
 ```{python}
-monthly_market = load_parquet("factors_monthly", "ff").select(
-    pl.col("date").dt.month_start().alias("month"), "mktrf", "rf",
+vintage = "201406"
+monthly_market = get_ff_factors("monthly", vintage=vintage).lazy().select(
+    pl.col("date").alias("month"), "mktrf", "rf",
 )
 monthly_excess = (
     monthly_stock
@@ -193,7 +194,7 @@ The adjusted regressions use the same idea with cross-products between market re
 
 ```{python}
 daily_factors, daily_excess = load_daily_beta_inputs(
-    first.dt.offset_by("-23mo"), last.dt.month_end(),
+    first.dt.offset_by("-23mo"), last.dt.month_end(), vintage=vintage,
 )
 ```
 
@@ -620,7 +621,7 @@ table_8_5 = portfolio_table("value", include_beta=False)
 table_8_5.eap.show_table()
 ```
 
-Using 12-month daily betas, the high-minus-low excess return is $-0.55\%$ per month with equal weights (@tbl-bem8-equal) and $-0.05\%$ with value weights (@tbl-bem8-value).
+Using 12-month daily betas, the high-minus-low excess return is $-0.55\%$ per month with equal weights (@tbl-bem8-equal) and $-0.06\%$ with value weights (@tbl-bem8-value).
 The direction of the equal-weighted spread runs against the CAPM prediction, and the spread is much smaller when large stocks receive more weight.
 
 ### Fama–MacBeth Regression Analysis {#run-famamacbeth-regressions}

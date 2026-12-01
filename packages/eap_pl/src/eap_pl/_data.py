@@ -11,6 +11,7 @@ from era_pl import load_parquet
 
 from ._beta import load_annual_betas, load_monthly_betas
 from ._characteristics import build_bm, build_sizes
+from ._french import _load_ff3
 
 KEYS = ["permno", "month"]
 
@@ -43,6 +44,7 @@ def build_annual_panel(
     end_year: int = 2012,
     *,
     annual_betas: pl.DataFrame | pl.LazyFrame | None = None,
+    vintage: str | int | None = None,
 ) -> pl.DataFrame:
     """Join December stock characteristics to next-year excess returns.
 
@@ -56,6 +58,8 @@ def build_annual_panel(
         end_year: Last formation year and last calendar year of returns, inclusive.
         annual_betas: Optional December estimates to reuse from
             `load_annual_betas()`. Supply every stock-year needed for the panel.
+        vintage: French archive vintage in YYYYMM format for daily beta
+            estimation and the monthly risk-free rate, or None for WRDS.
 
     Returns:
         (polars.DataFrame): Stock-year observations with `permno`, `year`,
@@ -66,7 +70,7 @@ def build_annual_panel(
     if start_year > end_year:
         raise ValueError("start_year must be less than or equal to end_year")
     if annual_betas is None:
-        annual_betas = load_annual_betas(start_year, end_year)
+        annual_betas = load_annual_betas(start_year, end_year, vintage=vintage)
     betas = annual_betas.lazy().filter(pl.col("year").is_between(start_year, end_year))
     keys = ["permno", "year"]
     sizes = build_sizes()
@@ -93,7 +97,7 @@ def build_annual_panel(
         .agg(gross_stock=(1 + pl.col("ret")).product())
     )
     risk_free = (
-        load_parquet("factors_monthly", "ff")
+        _load_ff3("monthly", vintage)
         .with_columns(year=pl.col("date").dt.year())
         .filter(pl.col("year").is_between(start_year + 1, end_year))
         .group_by("year")
@@ -141,7 +145,9 @@ def monthly_stock_returns(first, last):
     )
 
 
-def monthly_panel(sizes, first, last, *, monthly_factors=None) -> pl.LazyFrame:
+def monthly_panel(
+    sizes, first, last, *, monthly_factors=None, vintage: str | int | None = None,
+) -> pl.LazyFrame:
     """Join formation-month characteristics to next-month excess returns.
 
     Estimates beta on demand and reads `crsp/msf` and `crsp/msedelist` from
@@ -157,18 +163,21 @@ def monthly_panel(sizes, first, last, *, monthly_factors=None) -> pl.LazyFrame:
         last (polars.Expr): Last formation month, inclusive.
         monthly_factors (polars.DataFrame or polars.LazyFrame, optional):
             Monthly factor table with date, mktrf, and rf in decimal units.
+            Overrides the monthly series selected by vintage.
+        vintage: French archive vintage in YYYYMM format for daily beta inputs
+            and the monthly factors, or None for WRDS.
 
     Returns:
         (polars.LazyFrame): Query with one row per beta observation, including
             the 12-month daily `beta`, the supplied characteristics, and
             next-month `excess` and `market` in percentage points.
     """
-    betas = load_monthly_betas(first, last)
+    betas = load_monthly_betas(first, last, vintage=vintage)
     returns = monthly_stock_returns(first.dt.offset_by("1mo"), last.dt.offset_by("1mo")).rename(
         {"month": "holding"},
     )
     if monthly_factors is None:
-        monthly_factors = load_parquet("factors_monthly", "ff")
+        monthly_factors = _load_ff3("monthly", vintage)
     market = monthly_factors.lazy().select(
         holding=pl.col("date").dt.month_start(),
         market=100 * pl.col("mktrf"), rf=pl.col("rf"),

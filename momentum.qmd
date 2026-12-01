@@ -11,16 +11,13 @@ Following Chapter 11 of @bali2016, I compare seven measures of prior returns and
 @jegadeeshTitman1993 document that portfolios buying recent winners and selling recent losers earn positive returns over several months.
 
 ```{python}
-import re
-from io import StringIO
 from itertools import combinations
-from pathlib import Path
 
 import polars as pl
 
 from eap_pl import (
     bivariate_months, build_bm, build_momentum, build_sizes,
-    fama_macbeth_table, format_fit, hac, load_parquet, mean_cross_sections,
+    fama_macbeth_table, format_fit, get_ff_factors, hac, load_parquet, mean_cross_sections,
     monthly_panel, period_correlations, plot_cumulative_returns,
 )
 from eap_pl._data import monthly_stock_returns
@@ -72,6 +69,7 @@ show_code(_compound_trailing_return)
 ```{python}
 first = pl.date(1963, 6, 1)
 last = pl.date(2012, 11, 1)
+vintage = "201406"
 keys = ["permno", "month"]
 signals = {
     "mom": "`mom`", "lag12": "Rₜ₋₁₂:ₜ₋₁", "lag6": "Rₜ₋₆:ₜ₋₁",
@@ -81,7 +79,7 @@ signals = {
 sizes = build_sizes()
 book_to_market = build_bm(sizes).select(*keys, "bm")
 panel = (
-    monthly_panel(sizes, first, last)
+    monthly_panel(sizes, first, last, vintage=vintage)
     .join(build_momentum(first, last).lazy(), on=keys, how="left", validate="1:1")
     .join(book_to_market, on=keys, how="left", validate="1:1")
     .collect()
@@ -148,15 +146,14 @@ Parentheses report six-lag Newey–West $t$-statistics [@neweywest1987].
 
 ```{python}
 factors = (
-    load_parquet("factors_monthly", "ff")
+    get_ff_factors("monthly", vintage=vintage)
     .select(
-        month=pl.col("date").dt.month_start(),
+        month=pl.col("date"),
         market=100 * pl.col("mktrf"),
         smb=100 * pl.col("smb"),
         hml=100 * pl.col("hml"),
         rf=100 * pl.col("rf"),
     )
-    .collect()
 )
 ff3 = ["market", "smb", "hml"]
 weights = {"VW": "Value weighted", "EW": "Equal weighted"}
@@ -480,25 +477,16 @@ In the full specification, a 100-percentage-point difference in `mom` correspond
 The [Kenneth French Data Library](https://mba.tuck.dartmouth.edu/pages/faculty/Ken.French/Data_Library/det_mom_factor.html) constructs its momentum factor using six value-weighted portfolios formed on size and prior return.
 The sorts use an NYSE median for size and NYSE 30th and 70th percentiles for prior return.
 The factor averages the returns of the small- and large-stock winner portfolios and subtracts the average return of the corresponding loser portfolios.
-I use the December 2024 release listed in the book's setup instructions and plot January 1927 through December 2012, the period in BEM.
+I use the June 2014 archive and plot January 1927 through December 2012, the period in BEM.
 
 ```{python}
 #| code-fold: true
 #| label: fig-bem11-mom
 #| fig-cap: Compounded and cumulative log returns of the momentum factor, January 1927–December 2012 (BEM Figure 11.1)
 
-archive = Path("data/momentum-202412.csv").read_text()
-monthly_rows = re.findall(r"(?m)^\s*(\d{6},[^\r\n]+)", archive)
 momentum_factor = (
-    pl.read_csv(
-        StringIO("\n".join(monthly_rows)), has_header=False, new_columns=["ym", "mom"],
-        schema_overrides={"mom": pl.String},
-    )
-    .filter(pl.col("ym").is_between(192701, 201212))
-    .select(
-        date=(pl.col("ym").cast(pl.String) + "01").str.to_date("%Y%m%d"),
-        mom=pl.col("mom").str.strip_chars().cast(pl.Float64) / 100,
-    )
+    get_ff_factors("momentum", vintage=vintage)
+    .filter(pl.col("date").is_between(pl.date(1927, 1, 1), pl.date(2012, 12, 1)))
     .sort("date")
     .with_columns(
         compounded=(1 + pl.col("mom")).cum_prod() - 1,
