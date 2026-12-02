@@ -159,6 +159,11 @@ by_exchange = pl.concat([total, by_exchange])
 I use the same plotting function for the count and market-value series, with the total shown in black.
 
 ```{python}
+#| code-fold: true
+#| label: fig-bem7-exchange-count
+#| fig-cap: "Number of stocks by exchange, recreating the series in BEM Figure 7.1."
+#| fig-alt: "Stock counts jump when AMEX and Nasdaq stocks enter the sample. Total count peaks in the late 1990s."
+
 def plot_composition(data, group, labels, measure, y_label):
     colors = [
         "#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b",
@@ -178,13 +183,6 @@ def plot_composition(data, group, labels, measure, y_label):
         .theme_minimal()
         .add_theme(figure_size=(9, 4.5), legend_position="bottom")
     )
-```
-
-```{python}
-#| code-fold: true
-#| label: fig-bem7-exchange-count
-#| fig-cap: "Number of stocks by exchange, recreating the series in BEM Figure 7.1."
-#| fig-alt: "Stock counts jump when AMEX and Nasdaq stocks enter the sample. Total count peaks in the late 1990s."
 
 plot_composition(by_exchange, "exchange", ["Total", *exchange_labels],
                  "stocks", "Number of stocks")
@@ -359,6 +357,15 @@ def summarize_returns(start):
 I arrange the four return series as columns and calculate the summary for each of the two sample periods.
 
 ```{python}
+table_7_2 = summarize_returns(first_return)
+table_7_3 = summarize_returns(first_return_late)
+```
+
+**[July 1926–December 2012 (Table 7.2)]{#july-1926december-2012-table-7.2}**
+
+```{python}
+#| code-fold: true
+
 def display_returns(table):
     labels = {
         "excess_adj": "Adjusted excess",
@@ -374,15 +381,6 @@ def display_returns(table):
         .select("statistic", *labels.values())
         .with_columns(pl.exclude("statistic").round(2))
     )
-
-table_7_2 = summarize_returns(first_return)
-table_7_3 = summarize_returns(first_return_late)
-```
-
-**[July 1926–December 2012 (Table 7.2)]{#july-1926december-2012-table-7.2}**
-
-```{python}
-#| code-fold: true
 
 with pl.Config(tbl_rows=12):
     display(display_returns(table_7_2))

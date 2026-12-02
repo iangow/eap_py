@@ -199,23 +199,6 @@ models = {"Return": "1", "FFC α": ffc, "FFCSTR α": ffcstr}
 
 The regression helper shifts each portfolio's formation month to its holding month before joining the factors.
 
-```{python}
-def factor_fit(series, weight, rhs):
-    sample = (
-        series
-        .select(pl.col("month").dt.offset_by("1mo"), weight)
-        .join(factors, on="month", how="left", validate="1:1")
-        .drop_nulls(weight)
-        .sort("month")
-    )
-    return hac(f"{weight} ~ {rhs}", sample)
-
-
-def spread_statistics(series, weight, specifications):
-    return {label: format_fit(factor_fit(series, weight, rhs), "Intercept")
-            for label, rhs in specifications.items()}
-```
-
 ### Univariate Portfolio Analysis
 
 I form monthly deciles using all eligible stocks with each measure, then compute equal- and value-weighted returns. Value weights use formation-month capitalization. The 10–1 portfolio buys the least liquid decile and sells the most liquid decile.
@@ -244,6 +227,20 @@ for term in raw:
 #|   - Equal-weighted returns before delisting adjustment
 #|   - Value-weighted returns
 #|   - Five-factor alphas and loadings of value-weighted one-month illiquidity deciles
+
+def factor_fit(series, weight, rhs):
+    sample = (
+        series
+        .select(pl.col("month").dt.offset_by("1mo"), weight)
+        .join(factors, on="month", how="left", validate="1:1")
+        .drop_nulls(weight)
+        .sort("month")
+    )
+    return hac(f"{weight} ~ {rhs}", sample)
+
+def spread_statistics(series, weight, specifications):
+    return {label: format_fit(factor_fit(series, weight, rhs), "Intercept")
+            for label, rhs in specifications.items()}
 
 means = (
     decile_results["illiq12"]
@@ -290,7 +287,17 @@ Each two-way sort uses stocks with both characteristics available. I form quinti
 ```{python}
 quintiles = [f"Q{i}" for i in range(1, 6)]
 group_labels = [*quintiles, "Average"]
+```
 
+For each control and illiquidity sort, I estimate the spreads and alphas for both weights.
+
+```{python}
+#| code-fold: true
+#| label: tbl-bem13-size
+#| tbl-cap: Illiquidity portfolios within size quintiles (BEM Table 13.5)
+#| tbl-subcap:
+#|   - Equal-weighted excess returns and 5–1 alphas
+#|   - Mean formation-month capitalization in millions of dollars
 
 def spread_by_control(monthly, weight):
     groups = monthly.partition_by("control", as_dict=True)
@@ -301,34 +308,6 @@ def spread_by_control(monthly, weight):
         label: spread(group, 5, 1, "target", weight)
         for label, group in zip(group_labels, [*(groups[i,] for i in range(1, 6)), averaged])
     }
-```
-
-For each control and illiquidity sort, I estimate the spreads and alphas for both weights.
-
-```{python}
-def two_way_spreads(pairs, dependent, model_overrides=None):
-    model_overrides = model_overrides or {}
-    rows = []
-    for control, target, label in pairs:
-        sample = panel.filter(pl.all_horizontal(pl.col(control, target).is_finite()))
-        monthly = bivariate_months(sample, control, target, nyse=False, dependent=dependent)
-        specifications = model_overrides.get(target, models)
-        for weight in ("EW", "VW"):
-            spreads = {group: spread_statistics(series, weight, specifications)
-                       for group, series in spread_by_control(monthly, weight).items()}
-            for statistic in specifications:
-                rows.append({"Characteristic": label, "Weights": weight, "Statistic": statistic,
-                             **{group: values[statistic] for group, values in spreads.items()}})
-    return pl.DataFrame(rows)
-```
-
-```{python}
-#| code-fold: true
-#| label: tbl-bem13-size
-#| tbl-cap: Illiquidity portfolios within size quintiles (BEM Table 13.5)
-#| tbl-subcap:
-#|   - Equal-weighted excess returns and 5–1 alphas
-#|   - Mean formation-month capitalization in millions of dollars
 
 size_sample = panel.filter(pl.all_horizontal(pl.col("cap", "illiq12").is_finite()))
 size_groups = assign_portfolio(size_sample, "cap", 5, "month", label="control")
@@ -380,6 +359,21 @@ size_grid("size").with_columns(pl.col(group_labels).round().cast(pl.Int64)).eap.
 #| code-fold: true
 #| label: tbl-bem13-dependent
 #| tbl-cap: Illiquidity spreads from dependent sorts (BEM Table 13.6)
+
+def two_way_spreads(pairs, dependent, model_overrides=None):
+    model_overrides = model_overrides or {}
+    rows = []
+    for control, target, label in pairs:
+        sample = panel.filter(pl.all_horizontal(pl.col(control, target).is_finite()))
+        monthly = bivariate_months(sample, control, target, nyse=False, dependent=dependent)
+        specifications = model_overrides.get(target, models)
+        for weight in ("EW", "VW"):
+            spreads = {group: spread_statistics(series, weight, specifications)
+                       for group, series in spread_by_control(monthly, weight).items()}
+            for statistic in specifications:
+                rows.append({"Characteristic": label, "Weights": weight, "Statistic": statistic,
+                             **{group: values[statistic] for group, values in spreads.items()}})
+    return pl.DataFrame(rows)
 
 sort_controls = {term: controls[term] for term in ("beta", "bm", "mom", "rev")}
 illiq_spreads = [(term, "illiq12", label) for term, label in sort_controls.items()]
@@ -496,7 +490,13 @@ end = pl.date(2012, 12, 1)
 liquidity = load_pastor_stambaugh_2013().filter(pl.col("date") <= end)
 assert liquidity["date"].equals(pl.date_range(pl.date(1962, 8, 1), end, "1mo", eager=True))
 assert liquidity.select(pl.all_horizontal(pl.col("level", "innovation").is_finite()).fill_null(False).all()).item()
+```
 
+```{python}
+#| code-fold: true
+#| label: fig-bem13-level
+#| fig-cap: Scaled aggregate market liquidity, August 1962 to December 2012 (BEM Figure 13.1)
+#| fig-alt: A monthly line fluctuates around zero with large negative spikes, including a sharp drop in October 1987.
 
 def plot_liquidity(series, label):
     return (
@@ -509,13 +509,6 @@ def plot_liquidity(series, label):
         .theme_minimal()
         .add_theme(figure_size=(8.2, 3.25))
     )
-```
-
-```{python}
-#| code-fold: true
-#| label: fig-bem13-level
-#| fig-cap: Scaled aggregate market liquidity, August 1962 to December 2012 (BEM Figure 13.1)
-#| fig-alt: A monthly line fluctuates around zero with large negative spikes, including a sharp drop in October 1987.
 
 plot_liquidity("level", "Aggregate liquidity")
 ```

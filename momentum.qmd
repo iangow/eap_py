@@ -162,24 +162,6 @@ weights = {"VW": "Value weighted", "EW": "Equal weighted"}
 I match each spread to the factors in the month when the return is earned, then fit the chosen set of models.
 
 ```{python}
-def spread_statistics(series, weight, *, ff_factors=ff3, capm=True):
-    sample = (
-        series
-        .select("month", weight)
-        .join(factors, on="month", validate="m:1")
-        .sort("month")
-    )
-    models = {"Return": "1"}
-    if capm:
-        models["CAPM α"] = "market"
-    models["FF α"] = " + ".join(ff_factors)
-    return {
-        name: format_fit(hac(f"{weight} ~ {rhs}", sample), "Intercept")
-        for name, rhs in models.items()
-    }
-```
-
-```{python}
 deciles = {str(i): i for i in range(1, 11)}
 formation = panel.select(*keys, "cap", *signals)
 members = {
@@ -209,6 +191,22 @@ decile_returns = {
 #|   - Momentum-sorted portfolio characteristics
 #|   - Portfolio returns and winner-minus-loser spreads
 #| code-fold: true
+
+def spread_statistics(series, weight, *, ff_factors=ff3, capm=True):
+    sample = (
+        series
+        .select("month", weight)
+        .join(factors, on="month", validate="m:1")
+        .sort("month")
+    )
+    models = {"Return": "1"}
+    if capm:
+        models["CAPM α"] = "market"
+    models["FF α"] = " + ".join(ff_factors)
+    return {
+        name: format_fit(hac(f"{weight} ~ {rhs}", sample), "Intercept")
+        for name, rhs in models.items()
+    }
 
 characteristics = {"mom": "`mom`", "beta": "Beta", "cap": "Market cap (millions)", "bm": "`bm`"}
 mom_groups = (
@@ -255,7 +253,12 @@ holding_returns = (
     .join(factors.select("month", "rf", "market"), on="month", validate="m:1")
     .select("permno", "market", holding="month", excess=100 * pl.col("ret") - pl.col("rf"))
 )
+```
 
+```{python}
+#| label: tbl-bem11-horizons
+#| tbl-cap: Winner-minus-loser returns and FF alphas by horizon (BEM Table 11.4)
+#| code-fold: true
 
 def returns_at_horizon(stocks, k):
     realized = (
@@ -266,12 +269,6 @@ def returns_at_horizon(stocks, k):
         .rename({"holding": "month"})
     )
     return portfolio_months(realized, ["portfolio"])
-```
-
-```{python}
-#| label: tbl-bem11-horizons
-#| tbl-cap: Winner-minus-loser returns and FF alphas by horizon (BEM Table 11.4)
-#| code-fold: true
 
 horizon_results = {}
 for signal, stocks in members.items():
@@ -306,7 +303,19 @@ The last column averages the control portfolios each month before calculating th
 
 ```{python}
 sort_panel = panel.select(*keys, "mom", "beta", "cap", "bm", "excess", "market")
+```
 
+I apply this summary to dependent sorts on capitalization and momentum.
+
+```{python}
+quintiles = [str(i) for i in range(1, 6)]
+size_momentum = bivariate_months(sort_panel, "cap", "mom", nyse=False, dependent=True)
+```
+
+```{python}
+#| label: tbl-bem11-size
+#| tbl-cap: Dependent sorts on capitalization and momentum (BEM Table 11.5)
+#| code-fold: true
 
 def two_way_results(
     monthly, weight, control_labels, *, ff_factors=ff3, show_cells=False, show_average=True,
@@ -341,19 +350,6 @@ def two_way_results(
         **{label: value[metric] for label, value in stats.items()},
     } for metric in ("Return", "CAPM α", "FF α"))
     return [{"Weights": weights[weight], **row} for row in rows]
-```
-
-I apply this summary to dependent sorts on capitalization and momentum.
-
-```{python}
-quintiles = [str(i) for i in range(1, 6)]
-size_momentum = bivariate_months(sort_panel, "cap", "mom", nyse=False, dependent=True)
-```
-
-```{python}
-#| label: tbl-bem11-size
-#| tbl-cap: Dependent sorts on capitalization and momentum (BEM Table 11.5)
-#| code-fold: true
 
 pl.DataFrame([
     row for weight in weights
@@ -393,7 +389,12 @@ The tables show the high-minus-low `mom` spread within each control quintile and
 
 ```{python}
 sort_variables = {"beta": "Beta", "cap": "Market cap", "bm": "`bm`"}
+```
 
+```{python}
+#| label: tbl-bem11-dependent
+#| tbl-cap: Momentum spreads from dependent sorts controlling for beta or book-to-market (BEM Table 11.7)
+#| code-fold: true
 
 def two_way_spreads(pairs, *, dependent, momentum_first=False):
     rows = []
@@ -408,12 +409,6 @@ def two_way_spreads(pairs, *, dependent, momentum_first=False):
                 for row in two_way_results(monthly, weight, quintiles, ff_factors=ff_factors)
             )
     return pl.DataFrame(rows)
-```
-
-```{python}
-#| label: tbl-bem11-dependent
-#| tbl-cap: Momentum spreads from dependent sorts controlling for beta or book-to-market (BEM Table 11.7)
-#| code-fold: true
 
 two_way_spreads([("beta", "mom"), ("bm", "mom")], dependent=True).eap.show_table()
 ```

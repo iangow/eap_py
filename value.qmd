@@ -238,6 +238,10 @@ Each portfolio is the intersection of the two quintile assignments.
 An average portfolio equally weights the five constituent portfolio returns each month.
 
 ```{python}
+#| label: tbl-bem10-independent-beta
+#| tbl-cap: Independent book-to-market and beta sorts (BEM Table 10.6)
+#| code-fold: true
+
 def value_quintiles(control):
     portfolios = bivariate_months(panel, control, "bm", nyse=False, dependent=False)
     return pl.concat([
@@ -245,12 +249,7 @@ def value_quintiles(control):
         .with_columns(pl.lit(weight).alias("Weights"))
         for weight in ("EW", "VW")
     ]).select("Weights", pl.exclude("Weights")).rename({"Target": "`bm`"})
-```
 
-```{python}
-#| label: tbl-bem10-independent-beta
-#| tbl-cap: Independent book-to-market and beta sorts (BEM Table 10.6)
-#| code-fold: true
 value_quintiles("beta").eap.show_table()
 ```
 

@@ -568,6 +568,10 @@ spread = (
     .select(portfolios.columns)
 )
 portfolio_series = pl.concat([portfolios, spread]).sort("holding")
+```
+
+```{python}
+#| code-fold: true
 
 def portfolio_fit(series, outcome):
     mean = sp.regress(f"{outcome} ~ 1", data=series, robust="hac", hac_lags=6, hac_small=True)
@@ -576,10 +580,6 @@ def portfolio_fit(series, outcome):
         mean.params["Intercept"], mean.tvalues["Intercept"],
         capm.params["Intercept"], capm.tvalues["Intercept"],
     )
-```
-
-```{python}
-#| code-fold: true
 
 def portfolio_table(outcome, include_beta):
     rows = []

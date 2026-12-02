@@ -77,9 +77,13 @@ The `"stata"` option uses the same quantile definition with Stata's arithmetic, 
 The [`eap_pl` quantile reference](eap_pl/reference/EAPExprNamespace.quantile.html) lists the available methods.
 
 ```{python}
-def breakpoints(stocks, variable, probabilities, by, *, quantile_method="linear"):
+def breakpoints(
+    stocks, variable, probabilities, by, *, quantile_method="linear",
+):
     return stocks.group_by(by).agg(
-        pl.col(variable).eap.quantile(p, method=quantile_method).alias(f"{p:.0%}")
+        pl.col(variable)
+        .eap.quantile(p, method=quantile_method)
+        .alias(f"{p:.0%}")
         for p in probabilities
     )
 
@@ -156,7 +160,11 @@ last_portfolio = 1 + pl.sum_horizontal(
 )
 (
     with_breaks
-    .select("beta", first_portfolio=first_portfolio, last_portfolio=last_portfolio)
+    .select(
+        "beta",
+        first_portfolio=first_portfolio,
+        last_portfolio=last_portfolio,
+    )
     .eap.show_table()
 )
 ```
@@ -195,7 +203,9 @@ def assign_portfolio(
     assignments = {
         "lower": first_portfolio,
         "upper": last_portfolio,
-        "both": pl.int_ranges(first_portfolio, last_portfolio + 1, dtype=pl.Int32),
+        "both": pl.int_ranges(
+            first_portfolio, last_portfolio + 1, dtype=pl.Int32,
+        ),
     }
     members = (
         stocks
@@ -209,7 +219,9 @@ def assign_portfolio(
 For the annual beta sort, I use the breakpoints from each stock's formation year.
 
 ```{python}
-beta_members = assign_portfolio(beta_stocks, "Beta", beta_breaks, ["year"], assign_ties="both")
+beta_members = assign_portfolio(
+    beta_stocks, "Beta", beta_breaks, ["year"], assign_ties="both",
+)
 ```
 
 ```{python}
@@ -286,8 +298,11 @@ In @fig-bem5-beta-weights, points below the dashed line have higher equal-weight
     .geom_point(alpha=0.8)
     .coord_fixed()
     .scale_color_brewer(type="qual", palette="Dark2")
-    .labs(x="Equal-weighted excess return (%)", y="Value-weighted excess return (%)",
-          color="Beta portfolio")
+    .labs(
+        x="Equal-weighted excess return (%)",
+        y="Value-weighted excess return (%)",
+        color="Beta portfolio",
+    )
     .theme_minimal()
 )
 ```
@@ -304,25 +319,37 @@ Each return table shows the seven portfolio returns and the 7–1 spread, with c
 #| label: tbl-bem5-equal
 #| tbl-cap: Equal-weighted beta portfolio excess returns in percent (BEM Table 5.3)
 #| code-fold: true
+portfolio_columns = [str(group) for group in range(1, 8)]
+univariate_columns = [*portfolio_columns, "7–1"]
+
+def univariate_series(cells, outcome):
+    """Pivot the outcome to formation-year rows and portfolio columns.
+
+    Add the 7–1 spread by subtracting portfolio 1 from portfolio 7
+    within each year.
+    """
+    return (
+        cells
+        .pivot(on="portfolio", index="year", values=outcome)
+        .sort("year")
+        .select(
+            "year",
+            *portfolio_columns,
+            (pl.col("7") - pl.col("1")).alias("7–1"),
+        )
+    )
 
 def show_holding_year(returns):
+    """Display annual outcomes with separate formation and holding years.
+
+    Use `year` as the formation year and add one for the holding year.
+    """
     (
         returns
         .select(pl.col("year").alias("Formation year"),
                 pl.col("year").add(1).alias("Holding year"),
                 pl.exclude("year"))
         .eap.show_table()
-    )
-
-portfolio_columns = [str(group) for group in range(1, 8)]
-univariate_columns = [*portfolio_columns, "7–1"]
-
-def univariate_series(cells, outcome):
-    return (
-        cells
-        .pivot(on="portfolio", index="year", values=outcome)
-        .sort("year")
-        .select("year", *portfolio_columns, (pl.col("7") - pl.col("1")).alias("7–1"))
     )
 
 show_holding_year(univariate_series(beta_returns, "EW"))
@@ -368,23 +395,44 @@ factor_models = {
 
 
 def fit_portfolios(returns, columns, model="Excess return"):
+    """Fit the chosen model to each outcome column in an annual table.
+
+    Supply one row per formation year, with each series in its own column.
+    The factor regressions match each formation year to the following
+    holding year.
+    Return the fits keyed by outcome column.
+    """
     terms = factor_models[model]
     sample = returns.sort("year")
     if terms:
         sample = (
             sample
             .with_columns(pl.col("year").add(1).alias("Holding year"))
-            .join(factors.select("Holding year", *terms), on="Holding year",
-                  how="left", validate="1:1", maintain_order="left")
+            .join(
+                factors.select("Holding year", *terms),
+                on="Holding year",
+                how="left",
+                validate="1:1",
+                maintain_order="left",
+            )
         )
     rhs = " + ".join(terms) or "1"
     return {
-        column: hac(f"outcome ~ {rhs}", sample.select(pl.col(column).alias("outcome"), *terms))
+        column: hac(
+            f"outcome ~ {rhs}",
+            sample.select(pl.col(column).alias("outcome"), *terms),
+        )
         for column in columns
     }
 
 
 def fit_univariate_portfolios(returns, outcome, model="Excess return"):
+    """Fit the outcome for seven portfolios and their 7–1 spread.
+
+    Supply one row per formation year and portfolio.
+    Match portfolios 7 and 1 by year before subtracting their outcomes.
+    Return the fits keyed by portfolio label and `7–1`.
+    """
     groups = returns.partition_by("portfolio", as_dict=True)
     high = groups[(7,)].select("year", outcome)
     low = groups[(1,)].select("year", low=pl.col(outcome))
@@ -392,7 +440,9 @@ def fit_univariate_portfolios(returns, outcome, model="Excess return"):
         high.join(low, on="year", validate="1:1")
         .select("year", (pl.col(outcome) - pl.col("low")).alias(outcome))
     )
-    series = {str(portfolio): groups[(portfolio,)] for portfolio in range(1, 8)}
+    series = {
+        str(portfolio): groups[(portfolio,)] for portfolio in range(1, 8)
+    }
     series["7–1"] = spread
     return {
         label: fit_portfolios(sample, [outcome], model)[outcome]
@@ -430,7 +480,8 @@ In @tbl-bem5-sorts, the high-minus-low spread is negative for beta and market ca
 #| code-fold: true
 
 pl.DataFrame({
-    column: [format_fit(fit, "Intercept")] for column, fit in beta_means.items()
+    column: [format_fit(fit, "Intercept")]
+    for column, fit in beta_means.items()
 }).eap.show_table()
 ```
 
@@ -443,16 +494,29 @@ For market capitalization the units are millions of dollars.
 #| tbl-cap: Average characteristics of beta portfolios (BEM Table 5.7)
 #| code-fold: true
 
-variable_labels = {"Beta": "Beta", "MktCap": "Market cap", "BM": "Book-to-market"}
+variable_labels = {
+    "Beta": "Beta", "MktCap": "Market cap", "BM": "Book-to-market",
+}
 characteristics = ["Beta", "MktCap", "BM"]
-beta_characteristics = beta_members.group_by("year", "portfolio").agg(pl.col(characteristics).mean())
+beta_characteristics = (
+    beta_members
+    .group_by("year", "portfolio")
+    .agg(pl.col(characteristics).mean())
+)
 rows = []
 for variable in characteristics:
     series = univariate_series(beta_characteristics, variable)
     spread_fit = fit_portfolios(series, ["7–1"])["7–1"]
-    rows.append([variable_labels[variable], *series.select(pl.exclude("year").mean()).row(0),
-                 spread_fit.tvalues["Intercept"]])
-pl.DataFrame(rows, schema=["Outcome", *univariate_columns, "7–1 t-statistic"], orient="row").eap.show_table()
+    rows.append([
+        variable_labels[variable],
+        *series.select(pl.exclude("year").mean()).row(0),
+        spread_fit.tvalues["Intercept"],
+    ])
+pl.DataFrame(
+    rows,
+    schema=["Outcome", *univariate_columns, "7–1 t-statistic"],
+    orient="row",
+).eap.show_table()
 ```
 
 @fig-bem5-size-by-beta compares stock sizes across the seven beta portfolios formed in December 2012.
@@ -472,7 +536,9 @@ The two lowest-beta portfolios have the lowest median sizes, but their size dist
     .filter(pl.col("year") == 2012, pl.col("Size").is_finite())
     .select(pl.col("portfolio").cast(pl.String), log_cap="Size")
     .ggplot(aes(x="portfolio", y="log_cap"))
-    .geom_boxplot(fill="#c8e1e8", color="#15627c", outlier_size=1.4, outlier_alpha=0.55)
+    .geom_boxplot(
+        fill="#c8e1e8", color="#15627c", outlier_size=1.4, outlier_alpha=0.55,
+    )
     .labs(x="Beta portfolio (low to high)", y="Log market capitalization")
     .theme_minimal()
     .add_theme(figure_size=(7.5, 4.0), panel_grid_major_x=element_blank())
@@ -489,7 +555,9 @@ Use the signed book-to-market ratio from @sec-summary-characteristics.
 def univariate_sort(variable):
     stocks = annual_panel.filter(pl.col(variable).is_finite())
     breaks = breakpoints(stocks, variable, seven_way, ["year"])
-    return assign_portfolio(stocks, variable, breaks, ["year"], assign_ties="both")
+    return assign_portfolio(
+        stocks, variable, breaks, ["year"], assign_ties="both",
+    )
 
 univariate_means = {"Beta": beta_means}
 for variable in ["MktCap", "BM"]:
@@ -500,7 +568,9 @@ for variable in ["MktCap", "BM"]:
         .group_by("year", "portfolio")
         .agg(pl.col("excess").mean())
     )
-    univariate_means[variable] = fit_univariate_portfolios(returns, outcome="excess")
+    univariate_means[variable] = fit_univariate_portfolios(
+        returns, outcome="excess",
+    )
 ```
 
 ```{python}
@@ -509,9 +579,15 @@ for variable in ["MktCap", "BM"]:
 #| code-fold: true
 
 pl.DataFrame(
-    [[variable_labels[variable], *[format_fit(fit, "Intercept") for fit in fits.values()]]
-     for variable, fits in univariate_means.items()],
-    schema=["Sort variable", *univariate_columns], orient="row",
+    [
+        [
+            variable_labels[variable],
+            *[format_fit(fit, "Intercept") for fit in fits.values()],
+        ]
+        for variable, fits in univariate_means.items()
+    ],
+    schema=["Sort variable", *univariate_columns],
+    orient="row",
 ).eap.show_table()
 ```
 
@@ -528,21 +604,35 @@ Book-to-market has its highest return in the highest-ratio portfolio.
 portfolio_returns = pl.DataFrame({
     "portfolio": range(1, 8),
     **{
-        name: [univariate_means[variable][p].params["Intercept"] for p in portfolio_columns]
+        name: [
+            univariate_means[variable][p].params["Intercept"]
+            for p in portfolio_columns
+        ]
         for variable, name in variable_labels.items()
     },
 })
 (
     portfolio_returns
-    .unpivot(index="portfolio", variable_name="characteristic", value_name="excess")
-    .with_columns(pl.col("characteristic").cast(pl.Enum(list(variable_labels.values()))))
+    .unpivot(
+        index="portfolio",
+        variable_name="characteristic",
+        value_name="excess",
+    )
+    .with_columns(
+        pl.col("characteristic").cast(pl.Enum(list(variable_labels.values())))
+    )
     .ggplot(aes(x="portfolio", y="excess", color="characteristic"))
     .geom_line()
     .geom_point(aes(shape="characteristic"))
     .scale_x_continuous(breaks=range(1, 8))
     .scale_color_brewer(type="qual", palette="Dark2")
     .scale_shape_manual(values=["o", "s", "^"])
-    .labs(x="Portfolio (low to high)", y="Average annual excess return (%)", color="", shape="")
+    .labs(
+        x="Portfolio (low to high)",
+        y="Average annual excess return (%)",
+        color="",
+        shape="",
+    )
     .theme_minimal()
     .add_theme(figure_size=(8, 3.8), legend_position="top")
 )
@@ -588,10 +678,16 @@ for model, terms in factor_models.items():
     intercept_label = "Mean" if model == "Excess return" else "Alpha"
     for term in ["Intercept", *terms]:
         label = intercept_label if term == "Intercept" else f"`{term.lower()}`"
-        rows.append([model, label, *[format_fit(fit, term) for fit in fits.values()]])
+        rows.append([
+            model, label, *[format_fit(fit, term) for fit in fits.values()],
+        ])
 
 (
-    pl.DataFrame(rows, schema=["Model", "Coefficient", *univariate_columns], orient="row")
+    pl.DataFrame(
+        rows,
+        schema=["Model", "Coefficient", *univariate_columns],
+        orient="row",
+    )
     .style
     .tab_stub(rowname_col="Coefficient", groupname_col="Model")
     .tab_stubhead("Model and coefficient")
@@ -638,17 +734,21 @@ The dependent sort uses the same pipeline with an additional grouping key for th
 control_ports = ["1", "2", "3"]
 
 def bivariate_sort(first, second, *, dependent=False):
-    stocks = annual_panel.filter(pl.all_horizontal(pl.col(first, second).is_finite()))
+    stocks = annual_panel.filter(
+        pl.all_horizontal(pl.col(first, second).is_finite())
+    )
     first_breaks = breakpoints(stocks, first, [.30, .70], ["year"])
     first_groups = assign_portfolio(
-        stocks, first, first_breaks, ["year"], label="control", assign_ties="both",
+        stocks, first, first_breaks, ["year"],
+        label="control", assign_ties="both",
     )
 
     by = ["year", "control"] if dependent else ["year"]
     breakpoint_sample = first_groups if dependent else stocks
     second_breaks = breakpoints(breakpoint_sample, second, [.25, .50, .75], by)
     members = assign_portfolio(
-        first_groups, second, second_breaks, by, label="target", assign_ties="both",
+        first_groups, second, second_breaks, by,
+        label="target", assign_ties="both",
     )
     return members, first_breaks, second_breaks
 
@@ -660,10 +760,20 @@ independent, first_breaks, second_breaks = bivariate_sort("Beta", "MktCap")
 #| tbl-cap: Annual breakpoints for the independent beta and market-cap sorts (BEM Table 5.10)
 #| code-fold: true
 
-first_breaks.join(second_breaks, on="year", validate="1:1").sort("year").rename({
-    "year": "Year", "30%": "Beta 30%", "70%": "Beta 70%", "25%": "Market cap 25%",
-    "50%": "Market cap 50%", "75%": "Market cap 75%",
-}).eap.show_table()
+(
+    first_breaks
+    .join(second_breaks, on="year", validate="1:1")
+    .sort("year")
+    .rename({
+        "year": "Year",
+        "30%": "Beta 30%",
+        "70%": "Beta 70%",
+        "25%": "Market cap 25%",
+        "50%": "Market cap 50%",
+        "75%": "Market cap 75%",
+    })
+    .eap.show_table()
+)
 ```
 
 ### Portfolio Formation
@@ -758,7 +868,9 @@ pl.DataFrame({
     "Second sort": ["Low", "High", "High minus low"],
     "First sort low": ["$A$", "$C$", "$C-A$"],
     "First sort high": ["$B$", "$D$", "$D-B$"],
-    "First sort high minus low": ["$B-A$", "$D-C$", "$(D-C)-(B-A)=(D-B)-(C-A)$"],
+    "First sort high minus low": [
+        "$B-A$", "$D-C$", "$(D-C)-(B-A)=(D-B)-(C-A)$",
+    ],
 }).eap.show_table()
 ```
 
@@ -787,13 +899,20 @@ def bivariate_returns(members, *, dependent=False):
 
     rows = [grid, spread.select(grid.columns)]
     if not dependent:
-        average = grid.group_by("year").agg(pl.col(control_ports).mean()).with_columns(target=pl.lit(6))
+        average = (
+            grid
+            .group_by("year")
+            .agg(pl.col(control_ports).mean())
+            .with_columns(target=pl.lit(6))
+        )
         rows.append(average.select(grid.columns))
     return (
         pl.concat(rows)
         .sort("year", "target")
-        .with_columns(Diff=pl.col("3") - pl.col("1"),
-                      Avg=pl.mean_horizontal(control_ports, ignore_nulls=False))
+        .with_columns(
+            Diff=pl.col("3") - pl.col("1"),
+            Avg=pl.mean_horizontal(control_ports, ignore_nulls=False),
+        )
     )
 
 independent_returns = bivariate_returns(independent)
@@ -816,7 +935,9 @@ For each market-cap group, fit the models to the portfolios in that row and to t
 def grid_fits(returns):
     columns = [*control_ports, "Diff", "Avg"]
     return {
-        (group, model): fit_portfolios(returns.filter(pl.col("target") == group), columns, model)
+        (group, model): fit_portfolios(
+            returns.filter(pl.col("target") == group), columns, model,
+        )
         for group in sorted(returns["target"].unique())
         for model in ["Excess return", "FFC"]
     }
@@ -831,19 +952,37 @@ independent_fits = grid_fits(independent_returns)
 #| code-fold: true
 
 def target_label(variable, group):
-    return f"{variable_labels[variable]} " + {5: "4–1", 6: "average"}.get(group, str(group))
+    """Label a target portfolio, spread, or average for the table."""
+    return (
+        f"{variable_labels[variable]} "
+        + {5: "4–1", 6: "average"}.get(group, str(group))
+    )
 
 
 def show_grid_fits(fits, *, dependent=False):
-    columns = [*control_ports, "Avg"] if dependent else [*control_ports, "Diff", "Avg"]
+    """Display mean returns and four-factor alphas for a bivariate sort."""
+    columns = (
+        [*control_ports, "Avg"] if dependent
+        else [*control_ports, "Diff", "Avg"]
+    )
     headers = [f"Beta {column}" for column in columns]
     rows = [
-        [target_label("MktCap", group), label,
-         *[format_fit(fits[group, model][column], "Intercept") for column in columns]]
+        [
+            target_label("MktCap", group),
+            label,
+            *[
+                format_fit(fits[group, model][column], "Intercept")
+                for column in columns
+            ],
+        ]
         for group in range(1, 6 if dependent else 7)
-        for model, label in [("Excess return", "Excess return"), ("FFC", "FFC alpha")]
+        for model, label in [
+            ("Excess return", "Excess return"), ("FFC", "FFC alpha"),
+        ]
     ]
-    pl.DataFrame(rows, schema=["Portfolio", "Statistic", *headers], orient="row").eap.show_table()
+    pl.DataFrame(
+        rows, schema=["Portfolio", "Statistic", *headers], orient="row",
+    ).eap.show_table()
 
 
 show_grid_fits(independent_fits)
@@ -869,8 +1008,13 @@ for group in range(1, 7):
     if group == 6:
         row[-1] = None
     rows.append([target_label("MktCap", group), *row])
-pl.DataFrame(rows, schema=["Portfolio", "Beta 1", "Beta 2", "Beta 3", "Beta 3–1",
-                                     "Beta average"], orient="row").eap.show_table()
+pl.DataFrame(
+    rows,
+    schema=[
+        "Portfolio", "Beta 1", "Beta 2", "Beta 3", "Beta 3–1", "Beta average",
+    ],
+    orient="row",
+).eap.show_table()
 ```
 
 To check the size effect with a different control, group on book-to-market first and market capitalization second.
@@ -890,15 +1034,29 @@ First report the market-cap spread within each control group, along with its ave
 #| code-fold: true
 
 def show_spreads(results, label):
+    """Display target spreads by control group.
+
+    Include the average and high-minus-low difference across groups.
+    """
     columns = [*control_ports, "Avg", "Diff"]
     rows = [
-        [variable_labels[variable], statistic,
-         *[format_fit(fits[5, model][column], "Intercept") for column in columns]]
+        [
+            variable_labels[variable],
+            statistic,
+            *[
+                format_fit(fits[5, model][column], "Intercept")
+                for column in columns
+            ],
+        ]
         for variable, fits in results.items()
-        for model, statistic in [("Excess return", "Excess return"), ("FFC", "FFC alpha")]
+        for model, statistic in [
+            ("Excess return", "Excess return"), ("FFC", "FFC alpha"),
+        ]
     ]
     pl.DataFrame(
-        rows, schema=[label, "Statistic", "1", "2", "3", "Average", "3–1"], orient="row"
+        rows,
+        schema=[label, "Statistic", "1", "2", "3", "Average", "3–1"],
+        orient="row",
     ).eap.show_table()
 
 
@@ -913,13 +1071,26 @@ Then show how returns vary across market-cap portfolios after averaging across t
 #| code-fold: true
 
 def show_average_portfolios(results, label):
+    """Display fits to target returns averaged across control portfolios."""
     rows = [
-        [variable_labels[variable], statistic,
-         *[format_fit(fits[group, model]["Avg"], "Intercept") for group in range(1, 6)]]
+        [
+            variable_labels[variable],
+            statistic,
+            *[
+                format_fit(fits[group, model]["Avg"], "Intercept")
+                for group in range(1, 6)
+            ],
+        ]
         for variable, fits in results.items()
-        for model, statistic in [("Excess return", "Excess return"), ("FFC", "FFC alpha")]
+        for model, statistic in [
+            ("Excess return", "Excess return"), ("FFC", "FFC alpha"),
+        ]
     ]
-    pl.DataFrame(rows, schema=[label, "Statistic", "1", "2", "3", "4", "4–1"], orient="row").eap.show_table()
+    pl.DataFrame(
+        rows,
+        schema=[label, "Statistic", "1", "2", "3", "4", "4–1"],
+        orient="row",
+    ).eap.show_table()
 
 
 show_average_portfolios(cap_controls, "Control")
@@ -963,7 +1134,9 @@ B_{2j,k,t}=\operatorname{Pctl}_{p_{2k}}(\{X_{2i,t}:i\in P^{(1)}_{j,t}\}).
 $$ {#eq-bem5-conditional-breaks}
 
 ```{python}
-dependent, beta_cutoffs, conditional_cutoffs = bivariate_sort("Beta", "MktCap", dependent=True)
+dependent, beta_cutoffs, conditional_cutoffs = bivariate_sort(
+    "Beta", "MktCap", dependent=True,
+)
 ```
 
 ```{python}
@@ -976,8 +1149,15 @@ dependent, beta_cutoffs, conditional_cutoffs = bivariate_sort("Beta", "MktCap", 
     .join(beta_cutoffs, on="year", validate="m:1")
     .sort("year", "control")
     .select("year", "control", "30%", "70%", "25%", "50%", "75%")
-    .rename({"year": "Year", "control": "Beta group", "30%": "Beta 30%", "70%": "Beta 70%",
-             "25%": "Market cap 25%", "50%": "Market cap 50%", "75%": "Market cap 75%"})
+    .rename({
+        "year": "Year",
+        "control": "Beta group",
+        "30%": "Beta 30%",
+        "70%": "Beta 70%",
+        "25%": "Market cap 25%",
+        "50%": "Market cap 50%",
+        "75%": "Market cap 75%",
+    })
     .eap.show_table()
 )
 ```
@@ -1021,21 +1201,28 @@ average_counts = pl.concat(
     .group_by("control", "target")
     .agg(count=pl.col("len").mean())
     .with_columns(method=pl.lit(method, dtype=pl.Enum(sort_methods)))
-    for method, counts in zip(sort_methods, [independent_counts, dependent_counts], strict=True)
+    for method, counts in zip(
+        sort_methods, [independent_counts, dependent_counts], strict=True,
+    )
 )
 max_count = average_counts["count"].max()
 (
     average_counts
     .with_columns(
         label=pl.col("count").round().cast(pl.Int64),
-        label_color=pl.when(pl.col("count") > 0.58 * max_count)
-        .then(pl.lit("white")).otherwise(pl.lit("#172b4d")),
+        label_color=(
+            pl.when(pl.col("count") > 0.58 * max_count)
+            .then(pl.lit("white"))
+            .otherwise(pl.lit("#172b4d"))
+        ),
     )
     .ggplot(aes(x="control", y="target", fill="count"))
     .geom_tile()
     .geom_text(aes(label="label", color="label_color"))
     .facet_wrap("method", nrow=1)
-    .scale_fill_gradient(low="#f7fbff", high="#08306b", limits=(0, max_count), guide=None)
+    .scale_fill_gradient(
+        low="#f7fbff", high="#08306b", limits=(0, max_count), guide=None,
+    )
     .scale_color_identity()
     .scale_x_continuous(breaks=range(1, 4), expand=(0, 0))
     .scale_y_reverse(breaks=range(1, 5), expand=(0, 0))
@@ -1058,7 +1245,11 @@ dependent_returns = bivariate_returns(dependent, dependent=True)
 #| tbl-cap: Annual equal-weighted returns for the dependent sorts (BEM Table 5.22)
 #| code-fold: true
 
-dependent_returns.drop("Diff").eap.show_grid("Beta", "Market cap", holding=True)
+(
+    dependent_returns
+    .drop("Diff")
+    .eap.show_grid("Beta", "Market cap", holding=True)
+)
 ```
 
 ### Summarizing the Results
@@ -1089,18 +1280,36 @@ They show whether the size effect varies with beta.
 
 columns = [*control_ports, "Avg"]
 rows = [
-    [target_label("MktCap", group), *[
-        f"{dependent_fits[group, 'Excess return'][column].params['Intercept']:.2f}"
-        for column in columns
-    ]]
+    [
+        target_label("MktCap", group),
+        *[
+            format(
+                dependent_fits[group, "Excess return"][column]
+                .params["Intercept"],
+                ".2f",
+            )
+            for column in columns
+        ],
+    ]
     for group in range(1, 5)
 ]
 rows += [
-    [label, *[format_fit(dependent_fits[5, model][column], "Intercept") for column in columns]]
-    for label, model in [("Market cap 4–1", "Excess return"), ("FFC alpha", "FFC")]
+    [
+        label,
+        *[
+            format_fit(dependent_fits[5, model][column], "Intercept")
+            for column in columns
+        ],
+    ]
+    for label, model in [
+        ("Market cap 4–1", "Excess return"), ("FFC alpha", "FFC"),
+    ]
 ]
-pl.DataFrame(rows, schema=["Portfolio", "Beta 1", "Beta 2", "Beta 3", "Beta average"],
-                        orient="row").eap.show_table()
+pl.DataFrame(
+    rows,
+    schema=["Portfolio", "Beta 1", "Beta 2", "Beta 3", "Beta average"],
+    orient="row",
+).eap.show_table()
 ```
 
 The same dependent sort can use book-to-market as the first variable or the second variable.
@@ -1185,7 +1394,11 @@ dependent_caps = average_capitalization(dependent)
 #| tbl-cap: Average market capitalization in the independent sorts, millions of dollars (BEM Table 5.29)
 #| code-fold: true
 
-independent_caps.with_columns(pl.col(control_ports).round().cast(pl.Int64)).eap.show_grid("Beta", "Market cap")
+(
+    independent_caps
+    .with_columns(pl.col(control_ports).round().cast(pl.Int64))
+    .eap.show_grid("Beta", "Market cap")
+)
 ```
 
 ```{python}
@@ -1193,7 +1406,11 @@ independent_caps.with_columns(pl.col(control_ports).round().cast(pl.Int64)).eap.
 #| tbl-cap: Average market capitalization in the dependent sorts, millions of dollars (BEM Table 5.30)
 #| code-fold: true
 
-dependent_caps.with_columns(pl.col(control_ports).round().cast(pl.Int64)).eap.show_grid("Beta", "Market cap")
+(
+    dependent_caps
+    .with_columns(pl.col(control_ports).round().cast(pl.Int64))
+    .eap.show_grid("Beta", "Market cap")
+)
 ```
 
 @fig-bem5-capitalization plots the same means on a log scale.
@@ -1208,7 +1425,9 @@ capitalization = pl.concat(
     caps
     .unpivot(index="target", variable_name="group", value_name="cap")
     .with_columns(method=pl.lit(method, dtype=pl.Enum(sort_methods)))
-    for method, caps in zip(sort_methods, [independent_caps, dependent_caps], strict=True)
+    for method, caps in zip(
+        sort_methods, [independent_caps, dependent_caps], strict=True,
+    )
 )
 (
     capitalization
@@ -1220,8 +1439,12 @@ capitalization = pl.concat(
     .scale_y_log10(labels=lambda values: [f"{value:,.0f}" for value in values])
     .scale_color_brewer(type="qual", palette="Dark2")
     .scale_shape_manual(values=["o", "s", "^"])
-    .labs(x="Market-cap quartile", y="Average market cap ($ millions, log scale)",
-          color="Beta group", shape="Beta group")
+    .labs(
+        x="Market-cap quartile",
+        y="Average market cap ($ millions, log scale)",
+        color="Beta group",
+        shape="Beta group",
+    )
     .theme_minimal()
     .add_theme(figure_size=(8, 3.7), legend_position="top")
 )

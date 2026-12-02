@@ -209,6 +209,10 @@ Returns and CAPM alphas are in percent per month.
 The $t$-statistics use six Newey–West lags.
 
 ```{python}
+#| label: tbl-bem9-nyse-deciles
+#| tbl-cap: Size deciles using NYSE breakpoints (BEM Table 9.4)
+#| code-fold: true
+
 def size_deciles(nyse):
     return pl.concat([
         univariate_panel(
@@ -226,12 +230,7 @@ def size_deciles(nyse):
             ("cap", "cap_real", "Monthly"), ("cap_june", "cap_june_real", "June"),
         ]
     ]).select("Sort", pl.exclude("Sort"))
-```
 
-```{python}
-#| label: tbl-bem9-nyse-deciles
-#| tbl-cap: Size deciles using NYSE breakpoints (BEM Table 9.4)
-#| code-fold: true
 size_deciles(nyse=True).eap.show_table()
 ```
 
@@ -253,6 +252,10 @@ The rows are size quintiles and the columns are beta quintiles.
 Average portfolios give each constituent portfolio equal weight each month.
 
 ```{python}
+#| label: tbl-bem9-nyse-dependent
+#| tbl-cap: Dependent beta and size sorts using NYSE breakpoints (BEM Table 9.6)
+#| code-fold: true
+
 def size_quintiles(nyse, dependent):
     monthly = bivariate_months(panel, "beta", "cap", nyse=nyse, dependent=dependent)
     return pl.concat([
@@ -260,12 +263,7 @@ def size_quintiles(nyse, dependent):
         .with_columns(pl.lit(weight).alias("Weights"))
         for weight in ("EW", "VW")
     ]).select("Weights", pl.exclude("Weights")).rename({"Target": "Size"})
-```
 
-```{python}
-#| label: tbl-bem9-nyse-dependent
-#| tbl-cap: Dependent beta and size sorts using NYSE breakpoints (BEM Table 9.6)
-#| code-fold: true
 size_quintiles(nyse=True, dependent=True).eap.show_table()
 ```
 

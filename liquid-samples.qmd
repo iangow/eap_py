@@ -270,6 +270,13 @@ omitted_factors = {"cap": "smb", "bm": "hml", "mom": "mom_factor"}
 Within each screened sample, I form the deciles and estimate the high-minus-low return and alphas for both portfolio weights.
 
 ```{python}
+#| code-fold: true
+#| label: tbl-bem16-crsp-portfolios
+#| tbl-cap: Univariate portfolios in the CRSP sample (BEM Table 16.4)
+#| tbl-subcap:
+#|   - Value-weighted portfolios
+#|   - Equal-weighted portfolios
+
 def portfolio_tables(sample):
     rows = {"VW": [], "EW": []}
     for variable, label in sorts.items():
@@ -297,15 +304,6 @@ def portfolio_tables(sample):
                 **results,
             })
     return [pl.DataFrame(rows[weight]) for weight in ("VW", "EW")]
-```
-
-```{python}
-#| code-fold: true
-#| label: tbl-bem16-crsp-portfolios
-#| tbl-cap: Univariate portfolios in the CRSP sample (BEM Table 16.4)
-#| tbl-subcap:
-#|   - Value-weighted portfolios
-#|   - Equal-weighted portfolios
 
 for table in portfolio_tables(samples["CRSP"]):
     table.eap.show_table()

@@ -225,6 +225,13 @@ for terms in labels.values():
 Within each formation month, I use stocks with both measures available and winsorize each variable at the 0.5th and 99.5th percentiles. Each table averages the resulting correlations across months. The square tables put Pearson coefficients below the diagonal and Spearman coefficients above it.
 
 ```{python}
+#| code-fold: true
+#| label: tbl-bem15-total-correlations
+#| tbl-cap: Correlations among total volatility measures (BEM Table 15.2)
+#| tbl-subcap:
+#|   - Sample standard deviation
+#|   - Root mean square
+
 def average_pairs(pairs):
     expressions = []
     for left, right in pairs:
@@ -244,19 +251,9 @@ def average_pairs(pairs):
         .row(0, named=True)
     )
 
-
 def within_family(family):
     terms = labels[family]
     return correlation_matrix(average_pairs(combinations(terms, 2)), terms)
-```
-
-```{python}
-#| code-fold: true
-#| label: tbl-bem15-total-correlations
-#| tbl-cap: Correlations among total volatility measures (BEM Table 15.2)
-#| tbl-subcap:
-#|   - Sample standard deviation
-#|   - Root mean square
 
 for family in ("vol", "vol_ss"):
     within_family(family).eap.show_table()
@@ -354,21 +351,6 @@ models["FFCPS α"] = [*models["FFC α"], "ps"]
 
 I fit the spread regressions on holding-month returns and factors.
 
-```{python}
-def spread_statistics(series, weight):
-    sample = (
-        series
-        .select(pl.col("month").dt.offset_by("1mo"), weight)
-        .join(factor_returns, on="month", how="left", validate="1:1")
-        .sort("month")
-    )
-    return {
-        name: format_fit(hac(f"{weight} ~ " + (" + ".join(terms) or "1"),
-                             sample.drop_nulls([weight, *terms])), "Intercept")
-        for name, terms in models.items()
-    }
-```
-
 I use the same decile assignments and table calculations for both return series. The return column determines whether the delisting adjustment enters the portfolio outcome.
 
 ```{python}
@@ -382,6 +364,30 @@ def decile_returns(return_column):
         for term in iv_labels
     }
 
+adjusted_deciles = decile_returns("excess")
+unadjusted_deciles = decile_returns("raw_excess")
+```
+
+```{python}
+#| code-fold: true
+#| label: tbl-bem15-adjusted
+#| tbl-cap: Idiosyncratic volatility decile returns using delisting adjustments (BEM Table 15.7)
+#| tbl-subcap:
+#|   - Value-weighted returns
+#|   - Equal-weighted returns
+
+def spread_statistics(series, weight):
+    sample = (
+        series
+        .select(pl.col("month").dt.offset_by("1mo"), weight)
+        .join(factor_returns, on="month", how="left", validate="1:1")
+        .sort("month")
+    )
+    return {
+        name: format_fit(hac(f"{weight} ~ " + (" + ".join(terms) or "1"),
+                             sample.drop_nulls([weight, *terms])), "Intercept")
+        for name, terms in models.items()
+    }
 
 def univariate_table(monthly_returns, weight):
     rows = []
@@ -395,19 +401,6 @@ def univariate_table(monthly_returns, weight):
             **estimates,
         })
     return pl.DataFrame(rows)
-
-
-adjusted_deciles = decile_returns("excess")
-unadjusted_deciles = decile_returns("raw_excess")
-```
-
-```{python}
-#| code-fold: true
-#| label: tbl-bem15-adjusted
-#| tbl-cap: Idiosyncratic volatility decile returns using delisting adjustments (BEM Table 15.7)
-#| tbl-subcap:
-#|   - Value-weighted returns
-#|   - Equal-weighted returns
 
 for weight in ("VW", "EW"):
     univariate_table(adjusted_deciles, weight).eap.show_table()
@@ -455,6 +448,10 @@ pl.DataFrame({
 I sort on a control and one-month FF idiosyncratic volatility, using stocks with both variables available. In the dependent sort, I form control quintiles and then sort on volatility within each control quintile. In the independent sort, I form both sets of quintiles from the same monthly sample and intersect them. I report the volatility 5–1 spread within each control quintile and the 5–1 spread after averaging returns across control quintiles.
 
 ```{python}
+#| code-fold: true
+#| label: tbl-bem15-dependent-vw
+#| tbl-cap: Value-weighted dependent-sort portfolios (BEM Table 15.10)
+
 def two_way_table(dependent, weight):
     rows = []
     sort_controls = {("cap" if term == "log_cap" else term):
@@ -475,12 +472,6 @@ def two_way_table(dependent, weight):
             **{label: results[statistic] for label, results in estimates.items()},
         } for statistic in models)
     return pl.DataFrame(rows)
-```
-
-```{python}
-#| code-fold: true
-#| label: tbl-bem15-dependent-vw
-#| tbl-cap: Value-weighted dependent-sort portfolios (BEM Table 15.10)
 
 two_way_table(dependent=True, weight="VW").eap.show_table()
 ```
@@ -542,6 +533,10 @@ fits[0].select("Term").with_columns(
 ```
 
 ```{python}
+#| code-fold: true
+#| label: tbl-bem15-fm-idio
+#| tbl-cap: Full Fama–MacBeth regressions by idiosyncratic volatility window (BEM Table 15.15)
+
 def horizon_regressions(family):
     table = {"Term": [families[family], *controls.values(), "Intercept", "Adjusted R²", "n"]}
     for term, window in labels[family].items():
@@ -550,12 +545,6 @@ def horizon_regressions(family):
                                  {term: families[family]} | controls, digits=3)
         table[window] = fit["(1)"]
     return pl.DataFrame(table)
-```
-
-```{python}
-#| code-fold: true
-#| label: tbl-bem15-fm-idio
-#| tbl-cap: Full Fama–MacBeth regressions by idiosyncratic volatility window (BEM Table 15.15)
 
 horizon_regressions("iv_ff").eap.show_table()
 ```

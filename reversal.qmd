@@ -146,20 +146,6 @@ models = {
     "FFC α": "mkt + smb + hml + mom_factor",
 }
 weights = {"EW": "Equal weighted", "VW": "Value weighted"}
-
-
-def portfolio_statistics(series, weight, specifications):
-    sample = (
-        series
-        .select(pl.col("month").dt.offset_by("1mo"), weight)
-        .join(factors, on="month", how="left", validate="m:1")
-        .drop_nulls(weight)
-        .sort("month")
-    )
-    return {
-        name: format_fit(hac(f"{weight} ~ {rhs}", sample), "Intercept")
-        for name, rhs in specifications.items()
-    }
 ```
 
 I form deciles separately for the most recent return and each lag. For the most recent return, I also summarize the characteristics of the stocks in each decile.
@@ -184,6 +170,19 @@ for term in lag_labels:
 #|   - Equal-weighted portfolio returns
 #|   - Value-weighted portfolio returns
 #| code-fold: true
+
+def portfolio_statistics(series, weight, specifications):
+    sample = (
+        series
+        .select(pl.col("month").dt.offset_by("1mo"), weight)
+        .join(factors, on="month", how="left", validate="m:1")
+        .drop_nulls(weight)
+        .sort("month")
+    )
+    return {
+        name: format_fit(hac(f"{weight} ~ {rhs}", sample), "Intercept")
+        for name, rhs in specifications.items()
+    }
 
 monthly = decile_returns["rev"]
 means = monthly.group_by("portfolio").agg(pl.col(*characteristics.values()).mean()).sort("portfolio")
@@ -245,6 +244,23 @@ The average column equally weights the control quintiles within each month befor
 sort_variables = {"beta": "Beta", "cap": "Market cap", "bm": "`bm`", "mom": "`mom`"}
 quintiles = [str(i) for i in range(1, 6)]
 
+dependent_sorts = {
+    variable: bivariate_months(panel, variable, "rev", nyse=False, dependent=True)
+    for variable in sort_variables
+}
+independent_sorts = {
+    variable: bivariate_months(panel, variable, "rev", nyse=False, dependent=False)
+    for variable in sort_variables
+}
+```
+
+```{python}
+#| label: tbl-bem12-size
+#| tbl-cap: Reversal portfolios within market capitalization quintiles (BEM Table 12.5)
+#| tbl-subcap:
+#|   - Equal-weighted portfolios
+#|   - Value-weighted portfolios
+#| code-fold: true
 
 def two_way_results(monthly, weight, specifications, *, show_cells=False):
     groups = monthly.partition_by("control", as_dict=True)
@@ -270,25 +286,6 @@ def two_way_results(monthly, weight, specifications, *, show_cells=False):
         for name in specifications
     )
     return pl.DataFrame(rows)
-
-
-dependent_sorts = {
-    variable: bivariate_months(panel, variable, "rev", nyse=False, dependent=True)
-    for variable in sort_variables
-}
-independent_sorts = {
-    variable: bivariate_months(panel, variable, "rev", nyse=False, dependent=False)
-    for variable in sort_variables
-}
-```
-
-```{python}
-#| label: tbl-bem12-size
-#| tbl-cap: Reversal portfolios within market capitalization quintiles (BEM Table 12.5)
-#| tbl-subcap:
-#|   - Equal-weighted portfolios
-#|   - Value-weighted portfolios
-#| code-fold: true
 
 for weight in weights:
     two_way_results(dependent_sorts["cap"], weight, models, show_cells=True).eap.show_table()
@@ -330,6 +327,10 @@ For momentum spreads, use the three-factor model.
 For the dependent sort, follow BEM's discussion and the heading of Table 12.8 and set the second breakpoints within each reversal quintile.
 
 ```{python}
+#| label: tbl-bem12-reverse-dependent
+#| tbl-cap: Dependent characteristic spreads within reversal quintiles (BEM Table 12.8)
+#| code-fold: true
+
 def spreads_within_reversal(sorts):
     alpha = {
         "beta": {"FFC α": models["FFC α"]},
@@ -346,12 +347,6 @@ def spreads_within_reversal(sorts):
                 pl.lit(weight).alias("Weights"), pl.all(),
             ))
     return pl.concat(results)
-```
-
-```{python}
-#| label: tbl-bem12-reverse-dependent
-#| tbl-cap: Dependent characteristic spreads within reversal quintiles (BEM Table 12.8)
-#| code-fold: true
 
 spreads_within_reversal({
     term: bivariate_months(panel, "rev", term, nyse=False, dependent=True)
