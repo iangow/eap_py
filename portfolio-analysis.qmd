@@ -273,8 +273,6 @@ beta_returns = (
     .agg(EW=r.mean(), VW=(w * r.filter(valid)).sum() / w.sum())
     .with_columns(pl.col("VW").fill_nan(None))
 )
-beta_ew = univariate_series(beta_returns, "EW")
-beta_vw = univariate_series(beta_returns, "VW")
 ```
 
 The return tables show both the formation year and the following holding year.^[
@@ -296,7 +294,7 @@ def show_holding_year(returns):
         .eap.show_table()
     )
 
-show_holding_year(beta_ew)
+show_holding_year(univariate_series(beta_returns, "EW"))
 ```
 
 ```{python}
@@ -304,7 +302,7 @@ show_holding_year(beta_ew)
 #| tbl-cap: Value-weighted beta portfolio excess returns in percent (BEM Table 5.4)
 #| code-fold: true
 
-show_holding_year(beta_vw)
+show_holding_year(univariate_series(beta_returns, "VW"))
 ```
 
 The 2012 formation cohort appears in the membership tables.
@@ -325,6 +323,7 @@ $$ {#eq-bem5-average-spread}
 An intercept-only regression gives the same time-series mean.
 I use StatsPAI and six Newey–West lags for inference, as specified by BEM.
 The same function estimates factor-adjusted returns by matching portfolios formed in year $t$ to factors in year $t+1$.
+For the univariate sorts, I fit each portfolio's annual series directly and match portfolios 7 and 1 by year to calculate the spread.
 
 ```{python}
 #| code-fold: true
@@ -354,7 +353,24 @@ def fit_portfolios(returns, columns, model="Excess return"):
     }
 
 
-beta_means = fit_portfolios(beta_ew, univariate_columns)
+def fit_univariate_portfolios(returns, outcome, model="Excess return"):
+    groups = returns.partition_by("portfolio", as_dict=True)
+    high = groups[(7,)].select("year", outcome)
+    low = groups[(1,)].select("year", low=pl.col(outcome))
+    spread = (
+        high.join(low, on="year", validate="1:1")
+        .select("year", (pl.col(outcome) - pl.col("low")).alias(outcome))
+    )
+    series = {str(portfolio): groups[(portfolio,)] for portfolio in range(1, 8)}
+    series["7–1"] = spread
+    return {
+        label: fit_portfolios(sample, [outcome], model)[outcome]
+        for label, sample in series.items()
+    }
+```
+
+```{python}
+beta_means = fit_univariate_portfolios(beta_returns, outcome="EW")
 ```
 
 ```{python}
@@ -453,8 +469,7 @@ for variable in ["MktCap", "BM"]:
         .group_by("year", "portfolio")
         .agg(pl.col("excess").mean())
     )
-    series = univariate_series(returns, "excess")
-    univariate_means[variable] = fit_portfolios(series, univariate_columns)
+    univariate_means[variable] = fit_univariate_portfolios(returns, outcome="excess")
 ```
 
 ```{python}
@@ -535,7 +550,10 @@ from great_tables import md
 
 rows = []
 for model, terms in factor_models.items():
-    fits = beta_means if model == "Excess return" else fit_portfolios(beta_ew, univariate_columns, model)
+    fits = (
+        beta_means if model == "Excess return"
+        else fit_univariate_portfolios(beta_returns, outcome="EW", model=model)
+    )
     intercept_label = "Mean" if model == "Excess return" else "Alpha"
     for term in ["Intercept", *terms]:
         label = intercept_label if term == "Intercept" else f"`{term.lower()}`"
