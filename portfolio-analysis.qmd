@@ -246,23 +246,10 @@ $$
 Y_{\mathrm{Diff},t}=Y_{n_P,t}-Y_{1,t}.
 $$ {#eq-bem5-spread}
 
+I compute equal- and value-weighted returns within each portfolio and year.
+
 ```{python}
-portfolio_columns = [str(group) for group in range(1, 8)]
-univariate_columns = [*portfolio_columns, "7–1"]
 last_holding_year = 2012
-
-def univariate_series(cells, outcome):
-    return (
-        cells
-        .pivot(on="portfolio", index="year", values=outcome)
-        .sort("year")
-        .select("year", *portfolio_columns, (pl.col("7") - pl.col("1")).alias("7–1"))
-    )
-```
-
-I compute equal- and value-weighted returns within each portfolio and year, then use the same reshaping function to calculate each 7–1 spread.
-
-```{python}
 r = pl.col("excess")
 valid = pl.all_horizontal(r.is_finite(), pl.col("MktCap").is_finite())
 w = pl.col("MktCap").filter(valid)
@@ -275,7 +262,40 @@ beta_returns = (
 )
 ```
 
-The return tables show both the formation year and the following holding year.^[
+Each row of `beta_returns` represents one formation year and beta portfolio.
+The columns `EW` and `VW` give the equal- and value-weighted excess returns for the following year, in percentage points.
+The first seven rows in year and portfolio order show all seven portfolios formed at the end of 1988.
+
+```{python}
+beta_returns.sort("year", "portfolio").show(7, float_precision=2)
+```
+
+In @fig-bem5-beta-weights, points below the dashed line have higher equal-weighted returns.
+
+```{python}
+#| label: fig-bem5-beta-weights
+#| fig-cap: Annual equal- and value-weighted excess returns by beta portfolio
+#| fig-alt: Scatterplot with equal-weighted returns on the horizontal axis and value-weighted returns on the vertical axis. Most points for the lowest-beta portfolio lie below the diagonal.
+#| code-fold: true
+
+(
+    beta_returns
+    .with_columns(pl.col("portfolio").cast(pl.String))
+    .ggplot(aes(x="EW", y="VW", color="portfolio"))
+    .geom_abline(slope=1, intercept=0, color="gray", linetype="dashed")
+    .geom_point(alpha=0.8)
+    .coord_fixed()
+    .scale_color_brewer(type="qual", palette="Dark2")
+    .labs(x="Equal-weighted excess return (%)", y="Value-weighted excess return (%)",
+          color="Beta portfolio")
+    .theme_minimal()
+)
+```
+
+In the lowest-beta portfolio, the equal-weighted return exceeds the value-weighted return in 19 of 24 holding years, more often than in any other portfolio.
+The gap for that portfolio averages about 16 percentage points.
+
+Each return table shows the seven portfolio returns and the 7–1 spread, with columns for formation and holding years.^[
     Holding the annual excess returns fixed, the June 2014 daily beta inputs reduce the mean absolute difference from BEM Table 5.3 to 0.12 percentage points across the seven portfolios, compared with 0.19 using the WRDS factors.
     The mean absolute gap in the 7–1 spread falls from 0.19 to 0.10 percentage points.
 ]
@@ -292,6 +312,17 @@ def show_holding_year(returns):
                 pl.col("year").add(1).alias("Holding year"),
                 pl.exclude("year"))
         .eap.show_table()
+    )
+
+portfolio_columns = [str(group) for group in range(1, 8)]
+univariate_columns = [*portfolio_columns, "7–1"]
+
+def univariate_series(cells, outcome):
+    return (
+        cells
+        .pivot(on="portfolio", index="year", values=outcome)
+        .sort("year")
+        .select("year", *portfolio_columns, (pl.col("7") - pl.col("1")).alias("7–1"))
     )
 
 show_holding_year(univariate_series(beta_returns, "EW"))
