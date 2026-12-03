@@ -6,7 +6,7 @@ jupyter: python3
 
 {{< include _draft-warning.qmd >}}
 
-This chapter uses BEM's methodologies sample from @sec-summary-statistics to illustrate the two steps of a Fama–MacBeth regression.
+This chapter illustrates the two steps of a Fama–MacBeth regression.
 The first step fits a cross-sectional regression in each formation year.
 The second averages the coefficients across years and estimates their standard errors from the time series of annual coefficients.
 
@@ -16,6 +16,9 @@ import statspai as sp
 
 from eap_pl import build_annual_panel, format_fit
 ```
+
+I use `build_annual_panel()` to assemble the data for BEM's 1988–2012 methodologies sample, as described in @sec-summary-characteristics.
+For each stock-year with a December beta estimate, the panel includes that beta, market capitalization and its log, the signed book-to-market ratio, and the following calendar year's excess return when available.
 
 ```{python}
 annual_panel = build_annual_panel(vintage="201406")

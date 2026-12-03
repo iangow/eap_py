@@ -7,7 +7,6 @@ jupyter: python3
 {{< include _draft-warning.qmd >}}
 
 In Chapter 4, @bali2016 measure persistence by correlating a stock characteristic with its own future value across stocks.
-I use the December 1988–2012 panel from @sec-summary-statistics, including its signed book-to-market ratio.
 
 ```{python}
 import polars as pl
@@ -15,6 +14,9 @@ from plotnine_polars import aes
 
 from eap_pl import build_annual_panel, winsorized_corr
 ```
+
+I use `build_annual_panel()` to assemble the data for BEM's 1988–2012 methodologies sample, as described in @sec-summary-characteristics.
+For each stock-year with a December beta estimate, the panel includes that beta, market capitalization and its log, the signed book-to-market ratio, and the following calendar year's excess return when available.
 
 ```{python}
 annual_panel = build_annual_panel(vintage="201406")
