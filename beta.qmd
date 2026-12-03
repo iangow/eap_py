@@ -20,10 +20,17 @@ aliases:
 </style>
 ```
 
-I reconstruct Tables 8.1–8.6 of @bali2016.
-The sample consists of CRSP common stocks at the end of each month from June 1963 through November 2012.
-I use legacy CRSP daily and monthly stock returns and the June 2014 Fama–French factors.
-See @tbl-data-vintages for the source vintages.
+Starting with Chapter 8, the focus @bali2016 turns to cross-sectional determinants of stock returns.
+Each chapter explores a different determinant and Chapter 8 focuses on beta, the determinant with perhaps the strongest theoretical support.
+As pointed out by @bali2016 [p. 122, emphasis added], "the CAPM predicts that cross-sectional variation in the expected returns of different securities is driven *only* by cross-sectional variation in the betas of the securities."
+If true, we might expect Chapter 8 to be the final chapter of @bali2016.
+However,
+Chapter 8 of @bali2016 [p. 122] continue: "This hypothesis is perhaps the most researchers, and one of the most strongly refuted, hypotheses in all of empirical asset pricing."
+One could probably expand the scope of that claim to "finance" or "economics" or even "social sciences".
+
+Following Chapter 8 of @bali2016, we have two tasks for this chapter.
+First, we need to estimate betas.
+Second, we need to examine the cross-sectional relation between beta, as estimated in the first task, and stock returns.
 
 ```{python}
 import polars as pl
@@ -37,50 +44,97 @@ from eap_pl import (
 
 ## Estimating Beta {#estimate-market-beta}
 
-The CAPM predicts that a stock's expected excess return is its market beta times the market risk premium, $\mathbb E[r_i]=\beta_i\mathbb E[MKT]$.
-To estimate beta, regress the stock's historical excess return $r_{i,s}=R_{i,s}-R_{f,s}$ on the market excess return $MKT_s$, with an intercept.
-For stock $i$ at the end of month $t$,
+In §8.1, BEM describe eleven ways to estimate a stock's market beta.
+To produce their Chapter 8 tables, BEM estimate each of these eleven betas for US common stocks in CRSP at the end of each month from June 1963 through November 2012.
+BEM take daily and monthly stock returns from CRSP and the corresponding market excess returns and risk-free rates from Kenneth French's data library.
+For the replication, we use the June 2014 vintage of the French data (see @tbl-data-vintages).
+
+BEM start with the CAPM prediction for the expected return on stock $i$.
+In @eq-bem8-capm, $R_{f,t}$ is the risk-free rate and $\mathbb E[R_{m,t}]-R_{f,t}$ is the expected market risk premium.
 
 $$
-r_{i,s}=\alpha_i+\beta_i MKT_s+\varepsilon_{i,s},
-\qquad
-\widehat\beta_{i,t}
-=\frac{\operatorname{Cov}_{s\in W_t}(r_{i,s},MKT_s)}
-{\operatorname{Var}_{s\in W_t}(MKT_s)},
-$$
+\mathbb E[R_{i,t}]
+= R_{f,t} + \beta_i\bigl(\mathbb E[R_{m,t}]-R_{f,t}\bigr).
+$$ {#eq-bem8-capm}
 
-where $W_t$ is the estimation window ending in month $t$.
-Both moments use the same dates with valid stock and market returns.
-BEM use the following windows and minimum observation counts (§8.1).
-
-| Return frequency | Window | Minimum observations |
-|:--|:--|:--|
-| Daily | 1, 3, 6, 12, or 24 months | 15, 50, 100, 200, or 450 |
-| Monthly | 1, 2, 3, or 5 years | 10, 20, 24, or 24 |
-
-Suppose a stock trades infrequently.
-Its return may reflect news that first moved the market on a different trading day.
-BEM consider two adjustments that use a year of daily returns and a 200-observation minimum.
-Scholes–Williams uses three separate slopes $b_{-1}$, $b_0$, and $b_{+1}$ from regressing $r_{i,s}$ on $MKT_{s+k}$ one at a time.
-Dimson uses the slopes $\gamma_k$ from one regression with all eleven market returns from $s-5$ through $s+5$ as predictors.
+BEM define market beta in @eq-bem8-market-beta as the covariance of the stock return $R_{i,t}$ and the market return $R_{m,t}$ divided by the variance of the market return.
 
 $$
-\widehat\beta^{SW}_{i,t}
-=\frac{\widehat b_{-1}+\widehat b_0+\widehat b_{+1}}{1+2\widehat\rho_M},
-\qquad
-\widehat\beta^{D}_{i,t}=\sum_{k=-5}^{5}\widehat\gamma_k,
-$$
+\beta_i = \frac{\operatorname{Cov}(R_{i,t},R_{m,t})}
+               {\operatorname{Var}(R_{m,t})}.
+$$ {#eq-bem8-market-beta}
 
-where $\widehat\rho_M$ is the market return's first-order autocorrelation over the estimation window.
-I shift the market series on the trading calendar before joining it to stock returns.
-A lag can precede the first stock-return date in the window.
-I omit response dates whose market lead falls after formation and apply the minimum to the remaining complete observations.
-This keeps all beta inputs observable at formation.
+Nine of BEM's eleven estimates use the regression in @eq-bem8-market-model.
+For each stock, they regress its excess return $r_{i,t}=R_{i,t}-R_{f,t}$ on the market excess return $\mathrm{MKT}_t=R_{m,t}-R_{f,t}$.
+
+$$
+r_{i,t} = \alpha_i + \beta_i\,\mathrm{MKT}_t + \epsilon_{i,t}.
+$$ {#eq-bem8-market-model}
+
+The CAPM predicts $\alpha_i=0$, but BEM allow for an intercept when estimating the regression.
+The fitted slope gives the stock's estimated market beta at the end of the estimation window.
+
+BEM describe a year of daily returns and five years of monthly returns as two common choices.
+They examine both and also vary the window length at each frequency.
+Their superscripts identify the return frequency and window length.
+For example, $\beta^{12M}$ uses daily returns over the past twelve months, while $\beta^{1Y}$ uses monthly returns over the same year.
+For each window, BEM specify how many valid returns a stock needs for them to estimate its beta.
+A higher minimum rules out estimates based on very few returns, but it also excludes stocks with shorter trading histories.
+
+| Window for daily returns | Minimum days | Window for monthly returns | Minimum months |
+|:--|--:|:--|--:|
+| 1 month   | 15  | 1 year  | 10 |
+| 3 months  | 50  | 2 years | 20 |
+| 6 months  | 100 | 3 years | 24 |
+| 12 months | 200 | 5 years | 24 |
+| 24 months | 450 |         |    |
+
+For the five-year beta, we use all available monthly returns from $t-59$ through $t$, provided there are at least 24.^[
+    BEM (p. 124) describe this as requiring “a maximum of 24 monthly data points.”
+    We read 24 as the largest of the four minimum requirements listed in the preceding sentence.
+]
+Thus a stock with a full five-year history contributes 60 returns, and a stock that began trading three years ago can contribute all 36 of its returns.
+
+BEM's two other estimates allow for nonsynchronous trading.
+A stock that first trades on Tuesday after market news on Monday may appear less sensitive to the market in a same-day regression.
+BEM use one year of daily returns and require at least 200 observations for both measures [@bali2016, pp. 124–125].
+
+For Scholes–Williams, BEM run three separate regressions.
+They pair the stock's excess return with the market excess return one trading day earlier in @eq-bem8-sw-lag, on the same day in @eq-bem8-sw-current, and one trading day later in @eq-bem8-sw-lead.
+
+$$
+r_{i,t} = a_i + b_i^{-}\,\mathrm{MKT}_{t-1} + e_{i,t}^{-}.
+$$ {#eq-bem8-sw-lag}
+
+$$
+r_{i,t} = a_i + b_i\,\mathrm{MKT}_t + e_{i,t}.
+$$ {#eq-bem8-sw-current}
+
+$$
+r_{i,t} = a_i + b_i^{+}\,\mathrm{MKT}_{t+1} + e_{i,t}^{+}.
+$$ {#eq-bem8-sw-lead}
+
+The Scholes–Williams beta in @eq-bem8-sw-beta adds the three estimated slopes and adjusts their sum for $\rho$, the first-order autocorrelation of the market excess return.
+
+$$
+\beta_i^{SW} = \frac{\widehat b_i^{-} + \widehat b_i + \widehat b_i^{+}}{1+2\rho}.
+$$ {#eq-bem8-sw-beta}
+
+The Dimson beta in @eq-bem8-dimson-beta sums eleven slopes estimated together in the single regression in @eq-bem8-dimson-regression.
+The regression includes the same day's market excess return and five trading days of market excess returns on either side.
+
+$$
+\beta_i^{D} = \sum_{k=-5}^{5}\widehat b_i^{k}.
+$$ {#eq-bem8-dimson-beta}
+
+$$
+r_{i,t} = a_i + \sum_{k=-5}^{5} b_i^{k}\,\mathrm{MKT}_{t+k} + e_{i,t}.
+$$ {#eq-bem8-dimson-regression}
 
 {{< include _show-code.qmd >}}
 
-I screen for common shares at formation using historical share codes 10 and 11.
-For each names record, I generate the candidate months and keep those whose month-end falls within the record's date range.
+To construct BEM's monthly sample, we use the CRSP names file to identify stocks with share code 10 or 11 on the last calendar day of the formation month.
+For each names record, we keep the month-ends that fall within the record's date range.
 
 ```{python}
 first = pl.date(1963, 6, 1)
@@ -91,7 +145,9 @@ keys = ["permno", "month"]
 names = load_parquet("msenames", "crsp").filter(pl.col("shrcd").is_in([10, 11]))
 universe = (
     names
-    .filter(pl.col("namedt") <= last.dt.month_end(), pl.col("nameendt") >= first)
+    .filter(
+        pl.col("namedt") <= last.dt.month_end(),
+        pl.col("nameendt") >= first)
     .with_columns(month=pl.date_ranges(
         pl.max_horizontal(pl.col("namedt").dt.month_start(), first),
         pl.min_horizontal(pl.col("nameendt").dt.month_start(), last),
@@ -105,7 +161,7 @@ universe = (
 )
 ```
 
-I put the common-share screen in `eap_pl.load_beta_universe()` so it can be used with other formation dates.
+The function `eap_pl.load_beta_universe()` applies this screen for any range of formation months.
 
 ```{python}
 #| eval: false
@@ -115,8 +171,9 @@ from eap_pl import load_beta_universe
 universe = load_beta_universe(first, last).collect()
 ```
 
-A stock can contribute its earlier returns to the estimation window even if its historical share code changed.
-I use CRSP's reported returns for estimation and apply the delisting convention in @sec-bem-returns to the next-month returns used to evaluate the beta estimates.
+Because we screen on share code at formation, a stock can contribute earlier returns even if its share code has changed.
+We start the monthly return history 59 months before the first formation month so that the first five-year estimate can use the full window.
+We use CRSP's reported returns to estimate beta and apply the delisting convention in @sec-bem-returns to the following month's holding return.
 
 ```{python}
 monthly_stock = (
@@ -134,7 +191,7 @@ monthly_stock = (
 )
 ```
 
-I match each stock-month to the market and risk-free returns. The monthly beta calculation uses observations with both stock and market excess returns.
+We subtract the monthly risk-free rate (`rf`) from the stock return (`ret`) and keep months with both a stock excess return (`retrf`) and a market excess return (`mktrf`).
 
 ```{python}
 vintage = "201406"
@@ -149,9 +206,17 @@ monthly_excess = (
 )
 ```
 
-The covariance-over-variance formula applies directly to monthly returns.
-I include the formation dates in the rolling index so a window is evaluated even if the current month's return is missing.
-The window is open at its left endpoint and includes the formation month.
+We calculate the fitted slope in @eq-bem8-market-model directly from the sample covariance and variance.
+If $W_t$ contains the dates with both excess returns available in the window ending in month $t$, the estimate is
+
+$$
+\widehat\beta_{i,t}
+= \frac{\operatorname{Cov}_{s\in W_t}(r_{i,s},\mathrm{MKT}_s)}
+       {\operatorname{Var}_{s\in W_t}(\mathrm{MKT}_s)}.
+$$
+
+Each pair in `monthly_windows` gives the length of the window in calendar months and the minimum number of monthly returns.
+We include all formation dates in the rolling index so that a stock with a missing return in month $t$ can still receive a beta based on its earlier returns.
 
 ```{python}
 def beta_slope(stock, market):
@@ -171,7 +236,7 @@ monthly_returns = (
 )
 ```
 
-For each window length, I apply the slope formula and retain estimates with enough matched observations.
+For each stock and formation month, `monthly_beta()` calculates the slope using all matched returns in the window and keeps the estimate if their count meets BEM's minimum.
 
 ```{python}
 def monthly_beta(label, months, minimum):
@@ -190,10 +255,8 @@ def monthly_beta(label, months, minimum):
     )
 ```
 
-For daily returns, each trading day enters many windows.
-I sum the regression inputs once per stock and month, then roll those sums across months.
-For example, the slope uses $\sum xy-(\sum x)(\sum y)/n$ divided by $\sum x^2-(\sum x)^2/n$.
-The adjusted regressions use the same idea with cross-products between market returns at different offsets.
+For the daily estimates, we align market returns on French's trading calendar before matching them to each stock's returns.
+To keep the adjusted betas observable at month-end, we omit any stock return that would require a market return from the following month before applying the 200-day minimum.
 
 ```{python}
 daily_factors, daily_excess = load_daily_beta_inputs(
@@ -207,6 +270,9 @@ daily_factors, daily_excess = load_daily_beta_inputs(
 
 show_code(load_daily_beta_inputs, "offsets", "daily_factors", "daily_excess")
 ```
+
+Successive windows share most of their daily returns, so we can sum the regression inputs once per stock and month and then add the monthly sums over each window.
+For example, with market excess return $x$ and stock excess return $y$, the slope is $[\sum xy-(\sum x)(\sum y)/n]/[\sum x^2-(\sum x)^2/n]$.
 
 ```{python}
 #| echo: false
@@ -324,10 +390,9 @@ window_months = {label: months for label, (months, _) in (daily_windows | monthl
 window_months.update(SW=12, D=12)
 ```
 
-The tables in this chapter end with November 2012 formation, followed by December 2012 holding returns.
-Several later chapters also use the 12-month daily beta.
-I could save those estimates to a Parquet file for reuse across chapters.
-On my machine, [`eap_pl.load_monthly_betas()`](eap_pl/reference/load_monthly_betas.html) takes about 1.2 seconds to calculate this beta for the full sample, so I calculate it on demand.
+November 2012 is BEM's last formation month, so December 2012 supplies the last holding returns in the Chapter 8 tables.
+Several later chapters use just the 12-month daily beta.
+On my machine, [`eap_pl.load_monthly_betas()`](eap_pl/reference/load_monthly_betas.html) takes about 1.2 seconds to calculate this measure for the full sample, so I calculate it on demand.
 
 ```{python}
 #| include: false
@@ -339,8 +404,9 @@ assert all(betas.select(pl.col(beta_labels).is_finite().drop_nulls().all()).row(
 
 ### December Betas for the Methodologies Sample {#sec-annual-betas}
 
-BEM's methodologies sample uses the 12-month daily beta at each December year-end from 1988 through 2012.
-I apply the common-share screen above through December 2012 and keep the December observations to get one row per eligible stock and year.
+The beta that BEM use in their Part I methodologies sample is a special case of $\beta^{12M}$.
+They estimate it each December from 1988 through 2012 using the daily returns for that calendar year [@bali2016, pp. 4–5].
+To reproduce that sample, we apply the same common-share screen through December 2012 and keep one December observation per eligible stock and year.
 
 ```{python}
 start_year, end_year = 1988, 2012
@@ -351,8 +417,7 @@ december_stocks = (
 )
 ```
 
-At the end of December, the 12-month estimation window is the calendar year.
-I match daily stock and market excess returns from January 1988 through December 2012 using the same June 2014 factor vintage.
+We match daily stock and market excess returns from January 1988 through December 2012 using the same June 2014 factor vintage.
 
 ```{python}
 _, annual_daily_returns = load_daily_beta_inputs(
@@ -360,8 +425,8 @@ _, annual_daily_returns = load_daily_beta_inputs(
 )
 ```
 
-Within each stock-year, I divide the covariance of the stock excess return (`retrf`) and the same day's market excess return (`mkt_5`) by the variance of the market excess return.
-I require at least 200 matched daily observations and positive market variance.
+Within each stock-year, we divide the covariance of the stock excess return (`retrf`) and the same day's market excess return (`mkt_5`) by the variance of the market excess return.
+We require BEM's minimum of 200 matched daily observations and a positive market variance to calculate the slope.
 
 ```{python}
 market_variance = pl.col("mkt_5").var()
@@ -376,7 +441,7 @@ annual_estimates = (
 )
 ```
 
-I join the estimates to the December common stocks.
+We join the estimates to the December common stocks.
 The left join keeps an eligible stock-year even when its beta is missing.
 
 ```{python}
