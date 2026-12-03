@@ -190,7 +190,7 @@ I use `permno` and `year` as the join keys, with `year` denoting the formation y
 ```{python}
 start_year, end_year = 1988, 2012
 keys = ["permno", "year"]
-betas = annual_beta.lazy().filter(pl.col("year").is_between(start_year, end_year))
+betas = annual_beta.filter(pl.col("year").is_between(start_year, end_year))
 ```
 
 `build_sizes()` provides monthly market capitalization and its log, as described in @sec-size-replication.
@@ -275,7 +275,7 @@ The final `.collect()` gives us the assembled panel as a Polars `DataFrame`.
 
 ```{python}
 annual_panel = (
-    betas
+    betas.lazy()
     .join(capitalizations, on=keys, how="left", validate="1:1")
     .join(book_to_market, on=keys, how="left", validate="1:1")
     .join(next_year, on=keys, how="left", validate="1:1")
