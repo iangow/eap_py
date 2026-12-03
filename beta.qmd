@@ -24,8 +24,7 @@ Starting with Chapter 8, the focus @bali2016 turns to cross-sectional determinan
 Each chapter explores a different determinant and Chapter 8 focuses on beta, the determinant with perhaps the strongest theoretical support.
 As pointed out by @bali2016 [p. 122, emphasis added], "the CAPM predicts that cross-sectional variation in the expected returns of different securities is driven *only* by cross-sectional variation in the betas of the securities."
 If true, we might expect Chapter 8 to be the final chapter of @bali2016.
-However,
-Chapter 8 of @bali2016 [p. 122] continue: "This hypothesis is perhaps the most researchers, and one of the most strongly refuted, hypotheses in all of empirical asset pricing."
+However, @bali2016 [p. 122] continue, "This hypothesis is perhaps the most researched, and one of the most strongly refuted, hypotheses in all of empirical asset pricing."
 One could probably expand the scope of that claim to "finance" or "economics" or even "social sciences".
 
 Following Chapter 8 of @bali2016, we have two tasks for this chapter.
@@ -37,19 +36,15 @@ import polars as pl
 import statspai as sp
 
 from eap_pl import (
-    assign_portfolio, get_ff_factors, load_beta_universe, load_daily_beta_inputs,
-    load_parquet, ptime,
+    adjusted_window, assign_portfolio, daily_betas, daily_slope, get_ff_factors,
+    load_beta_universe, load_daily_beta_inputs, load_parquet, ptime,
 )
 ```
 
 ## Estimating Beta {#estimate-market-beta}
 
 In §8.1, BEM describe eleven ways to estimate a stock's market beta.
-To produce their Chapter 8 tables, BEM estimate each of these eleven betas for US common stocks in CRSP at the end of each month from June 1963 through November 2012.
-BEM take daily and monthly stock returns from CRSP and the corresponding market excess returns and risk-free rates from Kenneth French's data library.
-For the replication, we use the June 2014 vintage of the French data (see @tbl-data-vintages).
-
-BEM start with the CAPM prediction for the expected return on stock $i$.
+They start with the CAPM prediction for the expected return on stock $i$.
 In @eq-bem8-capm, $R_{f,t}$ is the risk-free rate and $\mathbb E[R_{m,t}]-R_{f,t}$ is the expected market risk premium.
 
 $$
@@ -99,7 +94,7 @@ BEM's two other estimates allow for nonsynchronous trading.
 A stock that first trades on Tuesday after market news on Monday may appear less sensitive to the market in a same-day regression.
 BEM use one year of daily returns and require at least 200 observations for both measures [@bali2016, pp. 124–125].
 
-For Scholes–Williams, BEM run three separate regressions.
+Following @scholesWilliams1977, BEM run three separate regressions.
 They pair the stock's excess return with the market excess return one trading day earlier in @eq-bem8-sw-lag, on the same day in @eq-bem8-sw-current, and one trading day later in @eq-bem8-sw-lead.
 
 $$
@@ -120,7 +115,7 @@ $$
 \beta_i^{SW} = \frac{\widehat b_i^{-} + \widehat b_i + \widehat b_i^{+}}{1+2\rho}.
 $$ {#eq-bem8-sw-beta}
 
-The Dimson beta in @eq-bem8-dimson-beta sums eleven slopes estimated together in the single regression in @eq-bem8-dimson-regression.
+Following @dimson1979, BEM estimate eleven slopes jointly in @eq-bem8-dimson-regression and sum them in @eq-bem8-dimson-beta.
 The regression includes the same day's market excess return and five trading days of market excess returns on either side.
 
 $$
@@ -133,17 +128,29 @@ $$ {#eq-bem8-dimson-regression}
 
 {{< include _show-code.qmd >}}
 
-To construct BEM's monthly sample, we use the CRSP names file to identify stocks with share code 10 or 11 on the last calendar day of the formation month.
-For each names record, we keep the month-ends that fall within the record's date range.
+To produce their Chapter 8 tables, BEM estimate each of these eleven betas for US common stocks in CRSP at the end of each month from June 1963 through November 2012.
 
 ```{python}
 first = pl.date(1963, 6, 1)
 last = pl.date(2012, 11, 1)
-last_holding = last.dt.offset_by("1mo")
-keys = ["permno", "month"]
+```
 
-names = load_parquet("msenames", "crsp").filter(pl.col("shrcd").is_in([10, 11]))
-universe = (
+To construct BEM's monthly sample, we use the CRSP names file to identify stocks with share code 10 or 11 on the last calendar day of the formation month.
+After filtering on `shrcd`, we keep the stock identifier (`permno`) and the dates when each record begins (`namedt`) and ends (`nameendt`).
+
+```{python}
+names = (
+    load_parquet("msenames", "crsp")
+    .filter(pl.col("shrcd").is_in([10, 11]))
+    .select("permno", "namedt", "nameendt")
+)
+```
+
+For each names record that overlaps our sample, we generate the months from its first through its last, bounded by `first` and `last`.
+We use the first day of each month to identify it.
+
+```{python}
+candidate_months = (
     names
     .filter(
         pl.col("namedt") <= last.dt.month_end(),
@@ -154,6 +161,15 @@ universe = (
         interval="1mo",
     ))
     .explode("month")
+)
+```
+
+For each names record, we keep the month-ends that fall within the record's date range.
+A record ending on June 15, for example, generates a June row above, which the month-end screen removes.
+
+```{python}
+universe = (
+    candidate_months
     .filter(pl.col("month").dt.month_end().is_between("namedt", "nameendt"))
     .select("permno", "month")
     .unique()
@@ -171,11 +187,14 @@ from eap_pl import load_beta_universe
 universe = load_beta_universe(first, last).collect()
 ```
 
+BEM take daily and monthly stock returns from CRSP and the corresponding market excess returns and risk-free rates from Kenneth French's data library.
 Because we screen on share code at formation, a stock can contribute earlier returns even if its share code has changed.
 We start the monthly return history 59 months before the first formation month so that the first five-year estimate can use the full window.
-We use CRSP's reported returns to estimate beta and apply the delisting convention in @sec-bem-returns to the following month's holding return.
+We also need returns through the month following the last formation month (`last_holding`) to measure portfolio performance.
+We keep CRSP's reported return (`ret`) for estimating beta and calculate market capitalization (`cap`) for the value-weighted portfolios.
 
 ```{python}
+last_holding = last.dt.offset_by("1mo")
 monthly_stock = (
     load_parquet("msf", "crsp")
     .filter(pl.col("date").is_between(
@@ -191,13 +210,21 @@ monthly_stock = (
 )
 ```
 
-We subtract the monthly risk-free rate (`rf`) from the stock return (`ret`) and keep months with both a stock excess return (`retrf`) and a market excess return (`mktrf`).
+For the replication, we use the June 2014 vintage of the French data (see @tbl-data-vintages).
+From the monthly file, we need the risk-free rate (`rf`) and the market excess return (`mktrf`).
 
 ```{python}
 vintage = "201406"
 monthly_market = get_ff_factors("monthly", vintage=vintage).lazy().select(
     pl.col("date").alias("month"), "mktrf", "rf",
 )
+```
+
+We match these series to each stock by month, subtract `rf` from `ret`, and keep stock-months with both a stock excess return (`retrf`) and a market excess return.
+The pair `permno` and `month` identifies a stock-month in the joins that follow.
+
+```{python}
+keys = ["permno", "month"]
 monthly_excess = (
     monthly_stock
     .join(monthly_market, on="month", validate="m:1")
@@ -215,18 +242,15 @@ $$
        {\operatorname{Var}_{s\in W_t}(\mathrm{MKT}_s)}.
 $$
 
-Each pair in `monthly_windows` gives the length of the window in calendar months and the minimum number of monthly returns.
-We include all formation dates in the rolling index so that a stock with a missing return in month $t$ can still receive a beta based on its earlier returns.
-
 ```{python}
 def beta_slope(stock, market):
     return pl.cov(stock, market) / pl.col(market).var()
+```
 
+The full join keeps the return history preceding the first formation month and every eligible formation date.
+This lets us estimate a beta even if the stock's return is missing in the formation month itself.
 
-monthly_windows = {"1Y": (12, 10), "2Y": (24, 20), "3Y": (36, 24), "5Y": (60, 24)}
-daily_windows = {"1M": (1, 15), "3M": (3, 50), "6M": (6, 100),
-                 "12M": (12, 200), "24M": (24, 450)}
-
+```{python}
 monthly_returns = (
     universe
     .lazy()
@@ -237,8 +261,11 @@ monthly_returns = (
 ```
 
 For each stock and formation month, `monthly_beta()` calculates the slope using all matched returns in the window and keeps the estimate if their count meets BEM's minimum.
+Each pair in `monthly_windows` gives the length of the window in calendar months and the minimum number of monthly returns.
 
 ```{python}
+monthly_windows = {"1Y": (12, 10), "2Y": (24, 20), "3Y": (36, 24), "5Y": (60, 24)}
+
 def monthly_beta(label, months, minimum):
     return (
         monthly_returns
@@ -255,8 +282,26 @@ def monthly_beta(label, months, minimum):
     )
 ```
 
-For the daily estimates, we align market returns on French's trading calendar before matching them to each stock's returns.
-To keep the adjusted betas observable at month-end, we omit any stock return that would require a market return from the following month before applying the 200-day minimum.
+For the daily estimates, `load_daily_beta_inputs()` first aligns market returns on French's trading calendar.
+In the function excerpt below, `mkt_5` is the same day's market excess return, and `days_left` counts the trading days remaining in the month.
+
+```{python}
+#| echo: false
+#| output: asis
+
+show_code(load_daily_beta_inputs, "offsets", "daily_factors")
+```
+
+The function then matches the market series to each stock by trading date and subtracts the daily risk-free rate from the stock return.
+
+```{python}
+#| echo: false
+#| output: asis
+
+show_code(load_daily_beta_inputs, "daily_excess")
+```
+
+BEM's longest daily window covers 24 months, so we request daily returns starting 23 months before the first formation month.
 
 ```{python}
 daily_factors, daily_excess = load_daily_beta_inputs(
@@ -264,130 +309,193 @@ daily_factors, daily_excess = load_daily_beta_inputs(
 )
 ```
 
+### Daily Betas for Three Stocks
+
+To see how the seven daily estimates differ, consider a single formation month, November 2012.
+We take the first three eligible securities by `permno` and collect their daily returns for the longest window.
+
+```{python}
+example_daily = universe.filter(pl.col("month") == last).sort("permno").head(3)
+example_permnos = example_daily["permno"].to_list()
+example_returns = (
+    daily_excess
+    .filter(
+        pl.col("permno").is_in(example_permnos),
+        pl.col("month").is_between(last.dt.offset_by("-23mo"), last),
+    )
+    .collect()
+)
+```
+
+For each of BEM's five ordinary betas, we take the daily returns in the specified window and calculate the slope on the same day's market excess return (`mkt_5`).
+For example, the twelve-month estimate uses December 2011 through November 2012 and requires at least 200 daily observations.
+Each pass through the loop adds one beta column to `example_daily`.
+
+```{python}
+daily_windows = {"1M": (1, 15), "3M": (3, 50), "6M": (6, 100),
+                 "12M": (12, 200), "24M": (24, 450)}
+
+for label, (months, minimum) in daily_windows.items():
+    start = last.dt.offset_by(f"-{months - 1}mo")
+    estimates = (
+        example_returns
+        .filter(pl.col("month") >= start)
+        .group_by("permno")
+        .agg(pl.when(pl.len() >= minimum).then(beta_slope("retrf", "mkt_5")).alias(label))
+    )
+    example_daily = example_daily.join(estimates, on="permno", how="left", validate="1:1")
+```
+
+For Scholes–Williams we need yesterday's, today's, and tomorrow's market returns, `mkt_4`, `mkt_5`, and `mkt_6`.
+At the end of November, we can use October's last stock return because its market lead falls in November.
+We omit November's last stock return because its market lead falls in December.
+We apply the 200-observation minimum after this exclusion and estimate the three slopes on the same dates.
+
+```{python}
+year_start = last.dt.offset_by("-11mo")
+year_returns = example_returns.filter(pl.col("month") >= year_start)
+sw_returns = year_returns.filter((pl.col("month") < last) | (pl.col("days_left") >= 1))
+
+slopes = (
+    sw_returns
+    .group_by("permno")
+    .agg(
+        n=pl.len(),
+        b_lag=beta_slope("retrf", "mkt_4"),
+        b_same=beta_slope("retrf", "mkt_5"),
+        b_lead=beta_slope("retrf", "mkt_6"),
+    )
+    .filter(pl.col("n") >= 200)
+)
+```
+
+The denominator in @eq-bem8-sw-beta uses the first-order autocorrelation of the market return, so it is the same for all three stocks.
+We restrict the market series to the twelve-month window before taking its lag, so both trading days in each pair fall inside the window.
+
+```{python}
+rho = (
+    daily_factors
+    .filter(pl.col("month").is_between(year_start, last))
+    .select(pl.corr("mktrf", pl.col("mktrf").shift(1)))
+    .item()
+)
+```
+
+We add the three slopes for each stock and divide by $1+2\rho$.
+The intermediate columns show how each slope contributes to the estimate.
+
+```{python}
+sum_slopes = pl.col("b_lag") + pl.col("b_same") + pl.col("b_lead")
+sw = (
+    slopes.with_columns(rho=pl.lit(rho))
+    .with_columns(SW=sum_slopes / (1 + 2 * pl.col("rho")))
+)
+sw.sort("permno").eap.show_table()
+```
+
+For `permno` 10001, the positive slopes on the adjacent days raise the estimate from a same-day slope of 0.15 to a Scholes–Williams beta of 0.38.
+
+For Dimson we omit the last five trading days of November because the longest market lead is five trading days.
+For each stock with at least 200 remaining observations, we fit @eq-bem8-dimson-regression and sum the eleven market coefficients, excluding the intercept.
+
+```{python}
+dimson_returns = year_returns.filter((pl.col("month") < last) | (pl.col("days_left") >= 5))
+dimson_predictors = [f"mkt_{i}" for i in range(11)]
+dimson_formula = "retrf ~ " + " + ".join(dimson_predictors)
+dimson_rows = []
+for permno in example_permnos:
+    stock = dimson_returns.filter(pl.col("permno") == permno)
+    if stock.height >= 200:
+        fit = sp.regress(dimson_formula, data=stock)
+        dimson_rows.append((permno, sum(fit.params[name] for name in dimson_predictors)))
+
+dimson = pl.DataFrame(
+    dimson_rows,
+    schema={"permno": example_daily.schema["permno"], "D": pl.Float64},
+    orient="row",
+)
+```
+
+Joining the two adjusted estimates to the five ordinary estimates gives us all seven daily betas for November.
+The `12M`, `SW`, and `D` columns all cover the same year.
+
+```{python}
+example_daily = (
+    example_daily
+    .join(sw.select("permno", "SW"), on="permno", how="left", validate="1:1")
+    .join(dimson, on="permno", how="left", validate="1:1")
+    .sort("permno")
+)
+example_daily.select("permno", *daily_windows, "SW", "D").eap.show_table()
+```
+
+### Daily Betas for the Full Sample
+
+Repeating the example for every formation month would use most of the same daily returns many times.
+Instead, we sum the regression inputs once per stock and month and roll those sums over each window.
+With market excess return $x$ and stock excess return $y$, `daily_slope()` calculates the slope as $[\sum xy-(\sum x)(\sum y)/n]/[\sum x^2-(\sum x)^2/n]$.
+
 ```{python}
 #| echo: false
 #| output: asis
 
-show_code(load_daily_beta_inputs, "offsets", "daily_factors", "daily_excess")
+show_code(daily_slope)
 ```
 
-Successive windows share most of their daily returns, so we can sum the regression inputs once per stock and month and then add the monthly sums over each window.
-For example, with market excess return $x$ and stock excess return $y$, the slope is $[\sum xy-(\sum x)(\sum y)/n]/[\sum x^2-(\sum x)^2/n]$.
+For Scholes–Williams and Dimson, we also need to account for the trading days whose market leads extend beyond the formation month.
+[`adjusted_window()`](eap_pl/reference/adjusted_window.html) first adds up the counts, returns, and cross-products over the full twelve months.
+It then subtracts the contribution of the last `lead` trading days of the formation month from each of those totals.
+For example, each of our three stocks has 251 daily returns from December 2011 through November 2012.
+Subtracting the last trading day of November leaves 250 for Scholes–Williams, and subtracting the last five leaves 246 for Dimson.
+The function applies the 200-observation minimum to the count after subtraction.
+
+With `lead=1`, we can recover the three Scholes–Williams slopes above from these sums.
 
 ```{python}
-#| echo: false
-
-from itertools import combinations_with_replacement
-
-import numpy as np
-
-from eap_pl._beta import (
-    add_anchors,
-    daily_slope,
-    monthly_moments,
-    product_name,
-    roll_moments,
-    rolling_daily_beta,
+sw_window = adjusted_window(
+    example_returns, example_daily.select(keys), ["mkt_4", "mkt_5", "mkt_6"], lead=1,
 )
-
-market_offsets = {k: f"mkt_{k + 5}" for k in range(-5, 6)}
-dimson_predictors = list(market_offsets.values())
-sw_predictors = [market_offsets[k] for k in [-1, 0, 1]]
-
-def adjusted_window(returns, anchors, predictors, lead, *, joint=False):
-    monthly = monthly_moments(returns, predictors, joint=joint)
-    unavailable = monthly_moments(
-        returns.filter(pl.col("days_left") < lead), predictors, joint=joint,
-    )
-    windows = roll_moments(add_anchors(monthly, anchors), 12)
-    return (
-        anchors
-        .join(windows, on=keys, validate="1:1")
-        .join(unavailable, on=keys, how="left", validate="1:1", suffix="_unavailable")
-        .select(*keys, *(
-            (pl.col(col) - pl.col(f"{col}_unavailable").fill_null(0)).alias(col)
-            for col in monthly.columns if col not in keys
-        ))
-        .filter(pl.col("n") >= 200)
-    )
-
-formation_months = universe.select("month").unique().with_columns(
-    start=pl.col("month").dt.offset_by("-11mo"),
-    end=pl.col("month").dt.month_end(),
+rolling_slopes = sw_window.select(
+    "permno", "n",
+    b_lag=daily_slope("mkt_4"),
+    b_same=daily_slope("mkt_5"),
+    b_lead=daily_slope("mkt_6"),
 )
-market_rho = (
-    daily_factors
-    .select("date", "mktrf", lag=sw_predictors[0], lag_date=pl.col("date").shift(1))
-    .join_where(
-        formation_months,
-        pl.col("lag_date") >= pl.col("start"),
-        pl.col("date") <= pl.col("end"),
-    )
-    .group_by("month")
-    .agg(rho=pl.corr("mktrf", "lag"))
-)
-
-def dimson_beta(windows):
-    # Center X'X and X'y to fit the slopes of a regression with an intercept.
-    predictors = dimson_predictors
-    n = windows["n"].to_numpy()
-    x = windows.select(predictors).to_numpy()
-    y = windows["retrf"].to_numpy()
-    xy = windows.select(product_name(col, "retrf") for col in predictors).to_numpy()
-    row, col = np.triu_indices(len(predictors))
-    xx = np.empty((windows.height, len(predictors), len(predictors)))
-    upper = windows.select(
-        product_name(a, b) for a, b in combinations_with_replacement(predictors, 2)
-    ).to_numpy()
-    xx[:, row, col] = upper
-    xx[:, col, row] = upper
-
-    gram = xx - x[:, :, None] * x[:, None, :] / n[:, None, None]
-    rhs = xy - x * (y / n)[:, None]
-    coefficients = np.linalg.solve(gram, rhs[:, :, None])[:, :, 0]
-    return windows.select(*keys).with_columns(pl.Series("D", coefficients.sum(axis=1)))
-
-def daily_betas(anchors):
-    low, high = anchors["permno"].min(), anchors["permno"].max()
-    returns = daily_excess.filter(pl.col("permno").is_between(low, high)).collect()
-    monthly = add_anchors(monthly_moments(returns, [market_offsets[0]]), anchors)
-    result = anchors
-    for label, (months, minimum) in daily_windows.items():
-        estimates = rolling_daily_beta(monthly, months, minimum, label)
-        result = result.join(estimates, on=keys, how="left", validate="1:1")
-
-    sw = (
-        adjusted_window(returns, anchors, sw_predictors, 1)
-        .join(market_rho, on="month", validate="m:1")
-        .select(*keys, SW=pl.sum_horizontal(
-            *(daily_slope(x) for x in sw_predictors), ignore_nulls=False,
-        ) / (1 + 2 * pl.col("rho")))
-    )
-    dimson = dimson_beta(adjusted_window(returns, anchors, dimson_predictors, 5, joint=True))
-    return result.join(sw, on=keys, how="left", validate="1:1").join(
-        dimson, on=keys, how="left", validate="1:1",
-    )
 ```
 
-```{python}
-#| echo: false
+For Dimson, `lead=5` makes the five-day adjustment, and `joint=True` includes the cross-products between the eleven market predictors so that we can fit their slopes jointly.
 
-# Batch by security to bound the memory needed for the daily cross-products.
+We have put these steps in [`eap_pl.daily_betas()`](eap_pl/reference/daily_betas.html).
+Given the formation dates, daily stock excess returns, and daily market factors, it estimates all seven betas using BEM's windows and observation minimums.
+It processes up to 1,000 stocks at a time, so we can pass the entire `universe` in one call.
+
+```{python}
 with ptime():
-    permnos = universe["permno"].unique().sort().to_list()
-    batches = [permnos[start:start + 1000] for start in range(0, len(permnos), 1000)]
-    daily = pl.concat([
-        daily_betas(universe.filter(pl.col("permno").is_between(batch[0], batch[-1])))
-        for batch in batches
-    ])
+    daily = daily_betas(universe, daily_excess, daily_factors)
+```
 
+```{python}
+#| include: false
+
+from polars.testing import assert_frame_equal
+
+assert_frame_equal(rolling_slopes.sort("permno"), slopes.sort("permno"), check_dtypes=False)
+assert_frame_equal(
+    daily.join(example_daily.select(keys), on=keys, how="semi").sort(keys),
+    example_daily.sort(keys),
+    rel_tol=1e-10, abs_tol=1e-12,
+)
+```
+
+We join the four monthly beta estimates to the daily estimates by stock and formation month.
+
+```{python}
+with ptime():
     betas = daily
     for label, (months, minimum) in monthly_windows.items():
         betas = betas.join(monthly_beta(label, months, minimum), on=keys, how="left", validate="1:1")
 
 beta_labels = [*daily_windows, *monthly_windows, "SW", "D"]
-window_months = {label: months for label, (months, _) in (daily_windows | monthly_windows).items()}
-window_months.update(SW=12, D=12)
 ```
 
 November 2012 is BEM's last formation month, so December 2012 supplies the last holding returns in the Chapter 8 tables.
@@ -465,17 +573,21 @@ annual_beta = load_annual_betas(vintage=vintage).collect()
 
 ## Summary Statistics {#compare-the-beta-estimates}
 
-@tbl-bem8-summary averages monthly cross-sectional statistics.
-The count is the average number of stocks with an available estimate in a month.
-For example, the dispersion of the one-month daily beta reflects both differences in stocks' exposures and estimation noise from short return histories.
-I use sample standard deviations, bias-adjusted skewness and excess kurtosis, and linearly interpolated quantiles.
+To calculate @tbl-bem8-summary, we first put the eleven beta columns into long form.
+Each row of `beta_long` contains one beta measure for one stock in one formation month.
 
 ```{python}
 beta_long = betas.unpivot(
     on=beta_labels, index=keys, variable_name="measure", value_name="beta",
 )
+```
+
+Within each month, we calculate the cross-sectional statistics for each measure using the stocks with an available estimate.
+We use sample standard deviations, bias-adjusted skewness and excess kurtosis, and linearly interpolated quantiles.
+
+```{python}
 b = pl.col("beta")
-summary = (
+monthly_summary = (
     beta_long
     .group_by("measure", "month")
     .agg(
@@ -486,6 +598,15 @@ summary = (
         p75=b.quantile(.75, interpolation="linear"),
         p95=b.quantile(.95, interpolation="linear"), max=b.max(), n=b.count(),
     )
+)
+```
+
+We then average each statistic over months.
+For example, `sd` is the average of the monthly cross-sectional standard deviations, and `n` is the average number of stocks with a beta estimate.
+
+```{python}
+summary = (
+    monthly_summary
     .group_by("measure")
     .agg(pl.exclude("measure", "month").mean())
 )
@@ -508,20 +629,23 @@ beta_order = pl.DataFrame({"measure": beta_labels})
 )
 ```
 
+The dispersion of the one-month daily beta reflects both differences in stocks' exposures and estimation noise from short return histories.
 In my data the five-day lead cutoff reduces coverage by eight stocks per month relative to the 12-month daily beta.
 
 ## Correlations
 
-@tbl-bem8-correlations reports the mean of the monthly correlations.
-For each pair, I use stocks for which both estimates are available.
-Winsorize each beta within month at the 0.5th and 99.5th percentiles for Pearson correlations below the diagonal.
-Use the original values for Spearman rank correlations above the diagonal.
+For the Pearson correlations in @tbl-bem8-correlations, we first winsorize each beta measure within month at the 0.5th and 99.5th percentiles.
 
 ```{python}
 clipped = betas.with_columns(
     pl.col(beta_labels).eap.winsorize(prob=0.005, quantile_method="linear").over("month")
 )
+```
 
+For each pair of measures, we calculate a correlation across stocks with both estimates available in a given month.
+We then average the monthly correlations for that pair.
+
+```{python}
 def mean_correlations(panel, method):
     return (
         panel
@@ -533,7 +657,12 @@ def mean_correlations(panel, method):
         .select(pl.exclude("month").fill_nan(None).mean())
         .row(0, named=True)
     )
+```
 
+Below the diagonal we report Pearson correlations using the winsorized betas.
+Above the diagonal we report Spearman rank correlations using the original betas.
+
+```{python}
 pearson = mean_correlations(clipped, "pearson")
 spearman = mean_correlations(betas, "spearman")
 ```
@@ -560,9 +689,16 @@ Correlations between similar lookbacks can partly reflect the observations share
 ## Persistence {#measure-persistence}
 
 @tbl-bem8-persistence compares a stock's winsorized beta with its beta exactly $\tau$ calendar months later.
-I calculate a Pearson correlation across stocks in each month and average over months.
-I leave cells blank when the stock-return windows overlap.
-This helps distinguish persistence from the effect of using some of the same returns twice.
+For each lag, BEM report only measures whose two windows use distinct return histories.
+For example, a lag of six months suffices for the six-month daily beta, but the twelve-month daily beta requires a lag of at least twelve months.
+
+```{python}
+window_months = {label: months for label, (months, _) in (daily_windows | monthly_windows).items()}
+window_months.update(SW=12, D=12)
+```
+
+For the eligible measures, we move the later estimates' month labels back by `lag` months so that the join pairs each stock's current and future betas.
+We calculate a Pearson correlation across stocks in each formation month and average the correlations over months.
 
 ```{python}
 def persistence(lag):
@@ -576,7 +712,11 @@ def persistence(lag):
         .agg(pl.corr(b, f"{b}_future").alias(b) for b in columns)
         .select(pl.lit(lag).alias("Lag (months)"), pl.col(columns).fill_nan(None).mean())
     )
+```
 
+Stacking the results for BEM's nine lags leaves a blank wherever the two estimation windows overlap.
+
+```{python}
 persistence_table = pl.concat(
     [persistence(lag) for lag in [1, 3, 6, 12, 24, 36, 48, 60, 120]],
     how="diagonal",
@@ -601,14 +741,22 @@ This difference suggests that, over the same one-year lookback, the daily estima
 
 ### Portfolio Analysis {#sort-stocks-into-beta-deciles}
 
-I form deciles using all eligible stocks with an estimate of the given beta in month $t$.
-I use the default rule in `assign_portfolio()`, which puts a stock exactly on a breakpoint in the lower decile.
-After forming the groups, I join the next month's excess return.
-I keep a holding-period return even if a stock leaves the common-share universe during that month.
-The value weights use market capitalization measured at formation.
+For each beta measure, we sort stocks with an available estimate in formation month $t$ into deciles.
+The default rule in `assign_portfolio()` puts a stock exactly on a breakpoint in the lower decile.
 
 ```{python}
-#| echo: false
+eligible = beta_long.lazy().filter(pl.col("beta").is_not_null())
+members = assign_portfolio(
+    eligible, "beta", 10, ["measure", "month"], label="decile",
+)
+```
+
+To measure portfolio performance, we apply the delisting convention in @sec-bem-returns and subtract the holding month's risk-free rate.
+We express the stock and market excess returns in percent per month.
+
+```{python}
+#| code-fold: true
+#| code-summary: Calculate holding-month excess returns
 
 delist = (
     load_parquet("msedelist", "crsp")
@@ -635,6 +783,13 @@ holding_returns = (
         excess=100 * (pl.col("ret_adj") - pl.col("rf")), market=100 * pl.col("mktrf"),
     )
 )
+```
+
+The weights and returns come from different months.
+For each stock in the formation sample, we take market capitalization from month $t$ and the excess return from month $t+1$.
+The stock can contribute a holding-period return even if it leaves the common-share universe during that month.
+
+```{python}
 outcomes = (
     universe
     .lazy()
@@ -645,12 +800,9 @@ outcomes = (
 )
 ```
 
+We attach these weights and returns to the decile memberships using the stock identifier and formation month.
+
 ```{python}
-deciles = [str(i) for i in range(1, 11)]
-eligible = beta_long.lazy().filter(pl.col("beta").is_not_null())
-members = assign_portfolio(
-    eligible, "beta", 10, ["measure", "month"], label="decile",
-)
 members = (
     members
     .with_columns(pl.col("decile").cast(pl.String))
@@ -658,10 +810,10 @@ members = (
 )
 ```
 
-I calculate equal- and value-weighted holding returns within each beta decile. For value weights, the same stocks enter the numerator and denominator.
+The equal-weighted decile return is the mean of the available excess returns.
+For the value-weighted return, we use stocks with both a return and a formation-month market capitalization so the same stocks enter the numerator and denominator.
 
 ```{python}
-# Use the same stocks in the numerator and denominator of the weighted return.
 has_weight = pl.all_horizontal(pl.col("cap", "excess").is_finite())
 cap = pl.col("cap").filter(has_weight)
 r = pl.col("excess").filter(has_weight)
@@ -678,9 +830,8 @@ portfolios = (
 )
 ```
 
-I compute the high-minus-low return each month.
-Its CAPM alpha is the intercept when that return is regressed on the holding month's market excess return.
-For each portfolio, I report returns and alphas in percent per month and use six Newey–West lags for their $t$-statistics.
+For each measure and holding month, we subtract decile 1 from decile 10 to get the spread in average beta and in each of the two portfolio returns.
+Appending the spread to the ten deciles lets us analyze all eleven return series in the same way.
 
 ```{python}
 decile_values = pl.col("beta", "equal", "value")
@@ -699,9 +850,11 @@ spread = (
 portfolio_series = pl.concat([portfolios, spread]).sort("holding")
 ```
 
-```{python}
-#| code-fold: true
+For each return series, the intercept from a regression on a constant gives the mean excess return.
+Adding the holding month's market excess return to the regression gives the CAPM alpha as its intercept.
+We use six Newey–West lags for both $t$-statistics.
 
+```{python}
 def portfolio_fit(series, outcome):
     mean = sp.regress(f"{outcome} ~ 1", data=series, robust="hac", hac_lags=6, hac_small=True)
     capm = sp.regress(f"{outcome} ~ market", data=series, robust="hac", hac_lags=6, hac_small=True)
@@ -709,6 +862,15 @@ def portfolio_fit(series, outcome):
         mean.params["Intercept"], mean.tvalues["Intercept"],
         capm.params["Intercept"], capm.tvalues["Intercept"],
     )
+```
+
+We apply these regressions to each decile and to the high-minus-low portfolio for each beta measure.
+BEM also report the average formation beta in the equal-weighted table.
+
+```{python}
+#| code-fold: true
+
+deciles = [str(i) for i in range(1, 11)]
 
 def portfolio_table(outcome, include_beta):
     rows = []
@@ -761,17 +923,24 @@ $$
 r_{i,t+1}=a_{t+1}+b_{t+1}\widehat\beta_{i,t}+u_{i,t+1}.
 $$
 
-I use the same winsorization as for the Pearson correlations and apply six Newey–West lags to the monthly coefficient series.
+We pair each winsorized beta from formation month $t$ with the stock's excess return in month $t+1$.
+A stock enters a given regression when both its return and that measure of beta are available.
+
+```{python}
+fm_data = (
+    clipped
+    .unpivot(on=beta_labels, index=keys, variable_name="measure", value_name="beta")
+    .join(outcomes.select(*keys, "excess"), on=keys, validate="m:1")
+    .filter(pl.all_horizontal(pl.col("beta", "excess").is_finite()))
+)
+```
+
+For each measure, `sp.fama_macbeth()` fits the monthly cross-sectional regressions and averages the resulting coefficients over time.
 The CAPM predicts that the mean slope estimates the market risk premium and the mean intercept is zero.
+We use six Newey–West lags for inference on those means.
 
 ```{python}
 with ptime():
-    fm_data = (
-        clipped
-        .unpivot(on=beta_labels, index=keys, variable_name="measure", value_name="beta")
-        .join(outcomes.select(*keys, "excess"), on=keys, validate="m:1")
-        .filter(pl.all_horizontal(pl.col("beta", "excess").is_finite()))
-    )
     fm = {
         b: sp.fama_macbeth(
             "excess ~ beta", data=fm_data.filter(pl.col("measure") == b),

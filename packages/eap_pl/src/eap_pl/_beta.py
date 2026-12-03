@@ -1,7 +1,9 @@
 """CRSP common-stock formation dates and daily beta inputs."""
 
+from collections.abc import Mapping, Sequence
 from itertools import combinations_with_replacement
 
+import numpy as np
 import polars as pl
 
 from era_pl import load_parquet
@@ -86,11 +88,27 @@ def load_daily_beta_inputs(
     return daily_factors, daily_excess
 
 
-def product_name(left, right):
+def product_name(left: str, right: str) -> str:
+    """Name the sum of products of two return columns as `left_x_right`."""
     return f"{left}_x_{right}"
 
 
-def monthly_moments(returns, predictors, *, joint=False):
+def monthly_moments(
+    returns: pl.DataFrame | pl.LazyFrame, predictors: Sequence[str], *, joint: bool = False
+) -> pl.DataFrame | pl.LazyFrame:
+    """Sum daily returns and their cross-products by stock and month.
+
+    Args:
+        returns: Daily observations with `permno`, `month`, stock excess return
+            `retrf`, and a complete set of market excess returns on each row.
+        predictors: Market return column names, including any leads or lags.
+        joint: Include products between different predictors for a joint regression.
+
+    Returns:
+        (polars.DataFrame | polars.LazyFrame): One row per stock-month with the
+            count `n`, column sums, and sums of each predictor squared and
+            multiplied by `retrf`. Product columns use `product_name()`.
+    """
     pairs = [(x, "retrf") for x in predictors]
     pairs += list(combinations_with_replacement(predictors, 2)) if joint else [(x, x) for x in predictors]
     return returns.group_by(_MONTH_KEYS).agg(
@@ -100,21 +118,36 @@ def monthly_moments(returns, predictors, *, joint=False):
     )
 
 
-def add_anchors(monthly, anchors):
+def add_anchors(
+    monthly: pl.DataFrame | pl.LazyFrame, anchors: pl.DataFrame | pl.LazyFrame
+) -> pl.DataFrame | pl.LazyFrame:
+    """Add formation months to the return history before rolling the sums.
+
+    Supply monthly sums from `monthly_moments()` and formation dates with
+    columns `permno` and `month`, each unique by stock and month. The result
+    retains dates from either input, sorted by stock and month.
+    """
     return (
         monthly.join(anchors, on=_MONTH_KEYS, how="full", coalesce=True, validate="1:1")
         .sort(_MONTH_KEYS)
     )
 
 
-def roll_moments(monthly, months):
+def roll_moments(monthly: pl.DataFrame | pl.LazyFrame, months: int) -> pl.DataFrame | pl.LazyFrame:
+    """Sum monthly regression inputs over trailing calendar months.
+
+    Supply stock-month sums sorted by `permno` and `month`, as returned by
+    `add_anchors()`. Each window includes the current month and the
+    preceding `months - 1` calendar months.
+    """
     return (
         monthly.rolling("month", period=f"{months}mo", group_by="permno")
         .agg(pl.exclude(_MONTH_KEYS).sum())
     )
 
 
-def daily_slope(market):
+def daily_slope(market: str) -> pl.Expr:
+    """Return the slope of `retrf` on `market` from sums of daily returns."""
     n = pl.col("n")
     x = pl.col(market)
     numerator = pl.col(product_name(market, "retrf")) - x * pl.col("retrf") / n
@@ -122,11 +155,167 @@ def daily_slope(market):
     return pl.when(denominator > 0).then(numerator / denominator)
 
 
-def rolling_daily_beta(monthly, months, minimum, label):
+def rolling_daily_beta(
+    monthly: pl.DataFrame | pl.LazyFrame, months: int, minimum: int, label: str
+) -> pl.DataFrame | pl.LazyFrame:
+    """Estimate stock betas from daily returns over a rolling calendar window.
+
+    Args:
+        monthly: Sorted stock-month sums from `add_anchors()`, including
+            the sums for stock excess return `retrf` and market return `mkt_5`.
+        months: Number of calendar months in the window, including the current month.
+        minimum: Minimum number of daily observations required in the window.
+        label: Name of the output beta column.
+
+    Returns:
+        (polars.DataFrame | polars.LazyFrame): `permno`, `month`, and the beta
+            estimate. The estimate is null when the observation count is below
+            `minimum` or the market variance is zero.
+    """
     return roll_moments(monthly, months).select(
         *_MONTH_KEYS,
         pl.when(pl.col("n") >= minimum).then(daily_slope("mkt_5")).alias(label),
     )
+
+
+def adjusted_window(
+    returns: pl.DataFrame, anchors: pl.DataFrame, predictors: Sequence[str],
+    lead: int, *, joint: bool = False,
+) -> pl.DataFrame:
+    """Calculate twelve-month regression sums using market returns observable at formation.
+
+    Args:
+        returns: Daily observations from `load_daily_beta_inputs()`, including
+            `days_left`, the number of later trading days in each month.
+        anchors: Eligible `permno` and `month` pairs.
+        predictors: Market return columns for the regressions.
+        lead: Longest market lead in trading days (one for Scholes–Williams or five for Dimson).
+        joint: Include cross-products between predictors for a joint regression.
+
+    Returns:
+        (polars.DataFrame): Regression sums for formation dates with at least
+            200 observations after excluding the last `lead` trading days of
+            the formation month.
+    """
+    monthly = monthly_moments(returns, predictors, joint=joint)
+    windows = roll_moments(add_anchors(monthly, anchors), 12)
+    month_end = monthly_moments(
+        returns.filter(pl.col("days_left") < lead), predictors, joint=joint,
+    )
+    at_formation = (
+        anchors.join(windows, on=_MONTH_KEYS, validate="1:1")
+        .join(month_end, on=_MONTH_KEYS, how="left", validate="1:1", suffix="_end")
+    )
+    adjusted = at_formation.select(*_MONTH_KEYS, *(
+        (pl.col(name) - pl.col(f"{name}_end").fill_null(0)).alias(name)
+        for name in monthly.columns if name not in _MONTH_KEYS
+    ))
+    return adjusted.filter(pl.col("n") >= 200)
+
+
+def _dimson_beta(windows: pl.DataFrame, predictors: Sequence[str]) -> pl.DataFrame:
+    # Center X'X and X'y to fit the eleven slopes with an intercept.
+    n = windows["n"].to_numpy()
+    x = windows.select(predictors).to_numpy()
+    y = windows["retrf"].to_numpy()
+    xy = windows.select(product_name(col, "retrf") for col in predictors).to_numpy()
+    row, col = np.triu_indices(len(predictors))
+    xx = np.empty((windows.height, len(predictors), len(predictors)))
+    upper = windows.select(
+        product_name(a, b) for a, b in combinations_with_replacement(predictors, 2)
+    ).to_numpy()
+    xx[:, row, col] = upper
+    xx[:, col, row] = upper
+    gram = xx - x[:, :, None] * x[:, None, :] / n[:, None, None]
+    rhs = xy - x * (y / n)[:, None]
+    slopes = np.linalg.solve(gram, rhs[:, :, None])[:, :, 0]
+    return windows.select(_MONTH_KEYS).with_columns(pl.Series("D", slopes.sum(axis=1)))
+
+
+def daily_betas(
+    anchors: pl.DataFrame, daily_excess: pl.LazyFrame, daily_factors: pl.DataFrame,
+    *, windows: Mapping[str, tuple[int, int]] | None = None,
+) -> pl.DataFrame:
+    """Estimate ordinary, Scholes–Williams, and Dimson betas at each formation month.
+
+    Processes up to 1,000 stocks at a time.
+
+    Args:
+        anchors: Eligible `permno` and `month` pairs, with months dated on the first.
+        daily_excess: Daily stock and market excess returns from `load_daily_beta_inputs()`.
+        daily_factors: Trading-day factor data from the same loader.
+        windows: Optional mapping from each ordinary beta's label to its window
+            in calendar months and its minimum number of daily observations.
+            Defaults to BEM's one-, three-, six-, twelve-, and 24-month estimates.
+
+    Returns:
+        (polars.DataFrame): A row for every input stock-month with one column per
+            ordinary beta and the twelve-month adjusted estimates `SW` and `D`.
+            Missing estimates are null.
+    """
+    if windows is None:
+        windows = {
+            "1M": (1, 15), "3M": (3, 50), "6M": (6, 100),
+            "12M": (12, 200), "24M": (24, 450),
+        }
+    anchors = anchors.select(_MONTH_KEYS)
+    if anchors.is_empty():
+        return anchors.with_columns(
+            pl.lit(None, dtype=pl.Float64).alias(name) for name in (*windows, "SW", "D")
+        )
+
+    formation_months = anchors.select("month").unique().with_columns(
+        start=pl.col("month").dt.offset_by("-11mo"), end=pl.col("month").dt.month_end(),
+    )
+    market_rho = (
+        daily_factors
+        .select("date", "mktrf", lag="mkt_4", lag_date=pl.col("date").shift(1))
+        .join_where(
+            formation_months,
+            pl.col("lag_date") >= pl.col("start"),
+            pl.col("date") <= pl.col("end"),
+        )
+        .group_by("month")
+        .agg(rho=pl.corr("mktrf", "lag"))
+    )
+
+    dimson_predictors = [f"mkt_{i}" for i in range(11)]
+    permnos = anchors["permno"].unique().sort().to_list()
+    batches = []
+    for start in range(0, len(permnos), 1000):
+        batch = permnos[start:start + 1000]
+        batch_anchors = anchors.filter(pl.col("permno").is_between(batch[0], batch[-1]))
+        returns = daily_excess.filter(pl.col("permno").is_in(batch)).collect()
+        monthly = add_anchors(monthly_moments(returns, ["mkt_5"]), batch_anchors)
+        daily = batch_anchors
+        for label, (months, minimum) in windows.items():
+            estimates = rolling_daily_beta(monthly, months, minimum, label)
+            daily = daily.join(estimates, on=_MONTH_KEYS, how="left", validate="1:1")
+
+        sw = (
+            adjusted_window(returns, batch_anchors, ["mkt_4", "mkt_5", "mkt_6"], lead=1)
+            .select(
+                *_MONTH_KEYS,
+                b_lag=daily_slope("mkt_4"),
+                b_same=daily_slope("mkt_5"),
+                b_lead=daily_slope("mkt_6"),
+            )
+            .join(market_rho, on="month", validate="m:1")
+            .select(
+                *_MONTH_KEYS,
+                SW=(pl.col("b_lag") + pl.col("b_same") + pl.col("b_lead"))
+                / (1 + 2 * pl.col("rho")),
+            )
+        )
+        dimson = _dimson_beta(
+            adjusted_window(returns, batch_anchors, dimson_predictors, lead=5, joint=True),
+            dimson_predictors,
+        )
+        batches.append(
+            daily.join(sw, on=_MONTH_KEYS, how="left", validate="1:1")
+            .join(dimson, on=_MONTH_KEYS, how="left", validate="1:1")
+        )
+    return pl.concat(batches)
 
 
 def load_monthly_betas(

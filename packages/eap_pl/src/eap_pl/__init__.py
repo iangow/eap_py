@@ -2,7 +2,20 @@
 
 from era_pl import load_parquet, ptime
 
-from ._beta import load_annual_betas, load_beta_universe, load_daily_beta_inputs, load_monthly_betas
+from ._beta import (
+    add_anchors,
+    adjusted_window,
+    daily_betas,
+    daily_slope,
+    load_annual_betas,
+    load_beta_universe,
+    load_daily_beta_inputs,
+    load_monthly_betas,
+    monthly_moments,
+    product_name,
+    roll_moments,
+    rolling_daily_beta,
+)
 from ._characteristics import build_bm, build_book_to_market, build_sizes
 from ._data import (
     build_annual_panel,
@@ -36,6 +49,8 @@ from ._tables import EAPDataFrameNamespace
 __all__ = [
     "EAPDataFrameNamespace",
     "EAPExprNamespace",
+    "add_anchors",
+    "adjusted_window",
     "assign_portfolio",
     "bivariate_months",
     "bivariate_panel",
@@ -45,6 +60,8 @@ __all__ = [
     "build_momentum",
     "build_sizes",
     "correlation_matrix",
+    "daily_betas",
+    "daily_slope",
     "fama_macbeth_table",
     "format_fit",
     "get_ff_factors",
@@ -56,12 +73,16 @@ __all__ = [
     "load_parquet",
     "load_pastor_stambaugh_2013",
     "mean_cross_sections",
+    "monthly_moments",
     "monthly_panel",
     "period_correlations",
     "persistence",
     "plot_cumulative_returns",
     "plot_factor",
+    "product_name",
     "ptime",
+    "roll_moments",
+    "rolling_daily_beta",
     "rolling_ols",
     "univariate_panel",
     "winsorized_corr",
