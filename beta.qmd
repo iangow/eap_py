@@ -29,7 +29,10 @@ See @tbl-data-vintages for the source vintages.
 import polars as pl
 import statspai as sp
 
-from eap_pl import assign_portfolio, get_ff_factors, load_daily_beta_inputs, load_parquet, ptime
+from eap_pl import (
+    assign_portfolio, get_ff_factors, load_beta_universe, load_daily_beta_inputs,
+    load_parquet, ptime,
+)
 ```
 
 ## Estimating Beta {#estimate-market-beta}
@@ -332,6 +335,67 @@ On my machine, [`eap_pl.load_monthly_betas()`](eap_pl/reference/load_monthly_bet
 assert betas.height == universe.height
 assert betas["month"].n_unique() == 594
 assert all(betas.select(pl.col(beta_labels).is_finite().drop_nulls().all()).row(0))
+```
+
+### December Betas for the Methodologies Sample {#sec-annual-betas}
+
+BEM's methodologies sample uses the 12-month daily beta at each December year-end from 1988 through 2012.
+I apply the common-share screen above through December 2012 and keep the December observations to get one row per eligible stock and year.
+
+```{python}
+start_year, end_year = 1988, 2012
+december_stocks = (
+    load_beta_universe(pl.date(start_year, 12, 1), pl.date(end_year, 12, 1))
+    .filter(pl.col("month").dt.month() == 12)
+    .select("permno", year=pl.col("month").dt.year())
+)
+```
+
+At the end of December, the 12-month estimation window is the calendar year.
+I match daily stock and market excess returns from January 1988 through December 2012 using the same June 2014 factor vintage.
+
+```{python}
+_, annual_daily_returns = load_daily_beta_inputs(
+    pl.date(start_year, 1, 1), pl.date(end_year, 12, 31), vintage=vintage,
+)
+```
+
+Within each stock-year, I divide the covariance of the stock excess return (`retrf`) and the same day's market excess return (`mkt_5`) by the variance of the market excess return.
+I require at least 200 matched daily observations and positive market variance.
+
+```{python}
+market_variance = pl.col("mkt_5").var()
+annual_estimates = (
+    annual_daily_returns
+    .with_columns(year=pl.col("month").dt.year())
+    .group_by("permno", "year")
+    .agg(
+        Beta=pl.when((pl.len() >= 200) & (market_variance > 0))
+        .then(pl.cov("retrf", "mkt_5") / market_variance)
+    )
+)
+```
+
+I join the estimates to the December common stocks.
+The left join keeps an eligible stock-year even when its beta is missing.
+
+```{python}
+annual_beta = (
+    december_stocks
+    .join(annual_estimates, on=["permno", "year"], how="left", validate="1:1")
+    .collect()
+)
+```
+
+I put these steps in `eap_pl.load_annual_betas()`, which returns a lazy query and defaults to 1988 through 2012.
+In @sec-summary-statistics, I collect the estimates once and use them for both the annual summary statistics and the stock-year panel.
+
+```{python}
+#| eval: false
+
+from eap_pl import load_annual_betas
+
+annual_beta = load_annual_betas(vintage=vintage).collect()
 ```
 
 ## Summary Statistics {#compare-the-beta-estimates}
