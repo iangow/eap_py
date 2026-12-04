@@ -20,14 +20,14 @@ aliases:
 </style>
 ```
 
-Starting with Chapter 8, the focus @bali2016 turns to cross-sectional determinants of stock returns.
+Starting with Chapter 8, @bali2016 turn their focus to cross-sectional determinants of stock returns.
 Each chapter explores a different determinant and Chapter 8 focuses on beta, the determinant with perhaps the strongest theoretical support.
 As pointed out by @bali2016 [p. 122, emphasis added], "the CAPM predicts that cross-sectional variation in the expected returns of different securities is driven *only* by cross-sectional variation in the betas of the securities."
 If true, we might expect Chapter 8 to be the final chapter of @bali2016.
-However, @bali2016 [p. 122] continue, "This hypothesis is perhaps the most researched, and one of the most strongly refuted, hypotheses in all of empirical asset pricing."
+However, as @bali2016 [p. 122] explain, "this hypothesis is perhaps the most researched, and one of the most strongly refuted, hypotheses in all of empirical asset pricing."
 One could probably expand the scope of that claim to "finance" or "economics" or even "social sciences".
 
-Following Chapter 8 of @bali2016, we have two tasks for this chapter.
+We have two tasks for Chapter 8 of @bali2016.
 First, we need to estimate betas.
 Second, we need to examine the cross-sectional relation between beta, as estimated in the first task, and stock returns.
 
@@ -43,14 +43,26 @@ from eap_pl import (
 
 ## Estimating Beta {#estimate-market-beta}
 
-In §8.1, BEM describe eleven ways to estimate a stock's market beta.
-They start with the CAPM prediction for the expected return on stock $i$.
-In @eq-bem8-capm, $R_{f,t}$ is the risk-free rate and $\mathbb E[R_{m,t}]-R_{f,t}$ is the expected market risk premium.
+The tables in Chapter 8 of BEM are based on a sample comprising US common stocks in CRSP at the end of each month from June 1963 through November 2012.
+Because many of BEM's analyses use one-month-ahead excess returns, we also set `last_holding` to the month after the last formation month.
+
+```{python}
+first = pl.date(1963, 6, 1)
+last = pl.date(2012, 11, 1)
+last_holding = last.dt.offset_by("1mo")
+```
+
+BEM estimate up to eleven betas for each stock-month, depending on how many valid returns are available for each estimator.
+Five betas are estimated using daily returns over the past 1, 3, 6, 12, or 24 months, four using monthly returns over the past 1, 2, 3, or 5 years, and two using the Scholes–Williams and Dimson methods with one year of daily returns.
+In §8.1, BEM provide the details for each of these eleven estimates and I include some of these details below as I describe the code used to estimate them.
+
+We can start with the CAPM prediction for the expected return on stock $i$:
 
 $$
 \mathbb E[R_{i,t}]
 = R_{f,t} + \beta_i\bigl(\mathbb E[R_{m,t}]-R_{f,t}\bigr).
 $$ {#eq-bem8-capm}
+In @eq-bem8-capm, $R_{f,t}$ is the risk-free rate and $\mathbb E[R_{m,t}]-R_{f,t}$ is the expected market risk premium.^[The risk-free return for period $t$ is known at the start of the period, so $\mathbb E_{t-1}[R_{m,t}-R_{f,t}] = \mathbb E_{t-1}[R_{m,t}]-R_{f,t}$.]
 
 BEM define market beta in @eq-bem8-market-beta as the covariance of the stock return $R_{i,t}$ and the market return $R_{m,t}$ divided by the variance of the market return.
 
@@ -66,10 +78,10 @@ $$
 r_{i,t} = \alpha_i + \beta_i\,\mathrm{MKT}_t + \epsilon_{i,t}.
 $$ {#eq-bem8-market-model}
 
-The CAPM predicts $\alpha_i=0$, but BEM allow for an intercept when estimating the regression.
+Estimating the intercept lets us test the CAPM prediction that the stock's time-series alpha is zero.
 The fitted slope gives the stock's estimated market beta at the end of the estimation window.
 
-BEM describe a year of daily returns and five years of monthly returns as two common choices.
+BEM describe a year of daily returns and five years of monthly returns as two common choices for beta estimation.
 They examine both and also vary the window length at each frequency.
 Their superscripts identify the return frequency and window length.
 For example, $\beta^{12M}$ uses daily returns over the past twelve months, while $\beta^{1Y}$ uses monthly returns over the same year.
@@ -85,16 +97,16 @@ A higher minimum rules out estimates based on very few returns, but it also excl
 | 24 months | 450 |         |    |
 
 For the five-year beta, we use all available monthly returns from $t-59$ through $t$, provided there are at least 24.^[
-    BEM (p. 124) describe this as requiring “a maximum of 24 monthly data points.”
-    We read 24 as the largest of the four minimum requirements listed in the preceding sentence.
+    We read "a maximum of 24 monthly data points" in BEM (p. 124) as a minimum of 24, consistent with the preceding sentence.
 ]
 Thus a stock with a full five-year history contributes 60 returns, and a stock that began trading three years ago can contribute all 36 of its returns.
 
-BEM's two other estimates allow for nonsynchronous trading.
-A stock that first trades on Tuesday after market news on Monday may appear less sensitive to the market in a same-day regression.
-BEM use one year of daily returns and require at least 200 observations for both measures [@bali2016, pp. 124–125].
+BEM's two other estimates are designed to address issues that arise from nonsynchronous trading.
+Suppose that major market news is released late in the Monday trading day and Stock $i$ does not trade again until Tuesday.
+A regression constrained to use only same-day data might systematically underestimate betas for thinly traded stocks.
 
-Following @scholesWilliams1977, BEM run three separate regressions.
+The first approach BEM use to address this concern is due to @scholesWilliams1977.
+To implement this, BEM run three separate regressions.
 They pair the stock's excess return with the market excess return one trading day earlier in @eq-bem8-sw-lag, on the same day in @eq-bem8-sw-current, and one trading day later in @eq-bem8-sw-lead.
 
 $$
@@ -128,12 +140,7 @@ $$ {#eq-bem8-dimson-regression}
 
 {{< include _show-code.qmd >}}
 
-To produce their Chapter 8 tables, BEM estimate each of these eleven betas for US common stocks in CRSP at the end of each month from June 1963 through November 2012.
-
-```{python}
-first = pl.date(1963, 6, 1)
-last = pl.date(2012, 11, 1)
-```
+For both of these last two approaches, BEM use one year of daily returns and require at least 200 observations [@bali2016, pp. 124–125].
 
 To construct BEM's monthly sample, we use the CRSP names file to identify stocks with share code 10 or 11 on the last calendar day of the formation month.
 After filtering on `shrcd`, we keep the stock identifier (`permno`) and the dates when each record begins (`namedt`) and ends (`nameendt`).
@@ -146,8 +153,10 @@ names = (
 )
 ```
 
-For each names record that overlaps our sample, we generate the months from its first through its last, bounded by `first` and `last`.
-We use the first day of each month to identify it.
+For each record in `names`, we generate the months from its first through its last, bounded by `first` and `last`.
+We label each month by its first day and keep it only if its last calendar day falls within the names record.
+For example, a record ending on June 15 does not qualify for June formation.
+We then keep one row per `permno` and `month`.^[The call to `.unique()` is redundant because `msenames` has at most one record per `permno` covering any given month-end [@bali2016, p. 104, n. 1].]
 
 ```{python}
 candidate_months = (
@@ -161,23 +170,15 @@ candidate_months = (
         interval="1mo",
     ))
     .explode("month")
-)
-```
-
-For each names record, we keep the month-ends that fall within the record's date range.
-A record ending on June 15, for example, generates a June row above, which the month-end screen removes.
-
-```{python}
-universe = (
-    candidate_months
     .filter(pl.col("month").dt.month_end().is_between("namedt", "nameendt"))
     .select("permno", "month")
     .unique()
-    .collect()
 )
+
+universe = candidate_months.collect()
 ```
 
-The function `eap_pl.load_beta_universe()` applies this screen for any range of formation months.
+The `eap_pl` package supplies the function `load_beta_universe()`, which applies this screen for any range of formation months.
 
 ```{python}
 #| eval: false
@@ -190,11 +191,9 @@ universe = load_beta_universe(first, last).collect()
 BEM take daily and monthly stock returns from CRSP and the corresponding market excess returns and risk-free rates from Kenneth French's data library.
 Because we screen on share code at formation, a stock can contribute earlier returns even if its share code has changed.
 We start the monthly return history 59 months before the first formation month so that the first five-year estimate can use the full window.
-We also need returns through the month following the last formation month (`last_holding`) to measure portfolio performance.
 We keep CRSP's reported return (`ret`) for estimating beta and calculate market capitalization (`cap`) for the value-weighted portfolios.
 
 ```{python}
-last_holding = last.dt.offset_by("1mo")
 monthly_stock = (
     load_parquet("msf", "crsp")
     .filter(pl.col("date").is_between(
@@ -207,6 +206,7 @@ monthly_stock = (
         cap=pl.when((pl.col("altprc") != 0) & (pl.col("shrout") > 0))
         .then(pl.col("altprc").abs() * pl.col("shrout")),
     )
+    .collect()
 )
 ```
 
@@ -215,8 +215,9 @@ From the monthly file, we need the risk-free rate (`rf`) and the market excess r
 
 ```{python}
 vintage = "201406"
-monthly_market = get_ff_factors("monthly", vintage=vintage).lazy().select(
-    pl.col("date").alias("month"), "mktrf", "rf",
+monthly_market = (
+    get_ff_factors("monthly", vintage=vintage)
+    .select(pl.col("date").alias("month"), "mktrf", "rf")
 )
 ```
 
@@ -253,10 +254,8 @@ This lets us estimate a beta even if the stock's return is missing in the format
 ```{python}
 monthly_returns = (
     universe
-    .lazy()
     .join(monthly_excess, on=keys, how="full", coalesce=True, validate="1:1")
     .sort(keys)
-    .collect()
 )
 ```
 
@@ -637,8 +636,11 @@ In my data the five-day lead cutoff reduces coverage by eight stocks per month r
 For the Pearson correlations in @tbl-bem8-correlations, we first winsorize each beta measure within month at the 0.5th and 99.5th percentiles.
 
 ```{python}
-clipped = betas.with_columns(
-    pl.col(beta_labels).eap.winsorize(prob=0.005).over("month")
+clipped = (
+    betas
+    .with_columns(
+        pl.col(beta_labels).eap.winsorize(prob=0.005).over("month")
+    )
 )
 ```
 
@@ -764,6 +766,7 @@ delist = (
         first.dt.offset_by("1mo"), last_holding.dt.month_end()
     ))
     .select("permno", month=pl.col("dlstdt").dt.month_start(), dlret="dlret", dlstcd="dlstcd")
+    .collect()
 )
 poor_performance = (
     pl.col("dlstcd").is_in([500, 520, 580, 584])
@@ -792,11 +795,9 @@ The stock can contribute a holding-period return even if it leaves the common-sh
 ```{python}
 outcomes = (
     universe
-    .lazy()
     .join(monthly_stock.select(*keys, "cap"), on=keys, how="left", validate="1:1")
     .with_columns(holding=pl.col("month").dt.offset_by("1mo"))
     .join(holding_returns, on=["permno", "holding"], how="left", validate="1:1")
-    .collect()
 )
 ```
 
