@@ -47,7 +47,7 @@ for terms in specifications:
         .select("year", "excess", *terms)
         .drop_nulls()
         .with_columns(
-            pl.col(terms).eap.winsorize(prob=0.005, quantile_method="linear").over("year")
+            pl.col(terms).eap.winsorize(prob=0.005).over("year")
         )
     )
     fits.append(sp.fama_macbeth("excess ~ " + " + ".join(terms),

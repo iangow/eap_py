@@ -105,7 +105,7 @@ class EAPExprNamespace(EraExpr):
 
     def winsorize(
         self, prob: float | None = 0.01, p_low: float | None = None,
-        p_high: float | None = None, *, quantile_method: str = "type2",
+        p_high: float | None = None, *, quantile_method: str = "linear",
     ) -> pl.Expr:
         """Clip values to percentile cutoffs.
 
@@ -114,9 +114,9 @@ class EAPExprNamespace(EraExpr):
                 Use `None` with an explicit probability for one-sided clipping.
             p_low: Override the lower cutoff probability.
             p_high: Override the upper cutoff probability.
-            quantile_method: `"type2"` (the default) uses the existing
-                `era_pl` calculation. `"linear"` uses Polars' linear
-                interpolation. See [`EAPExprNamespace.quantile()`](EAPExprNamespace.quantile.html)
+            quantile_method: `"linear"` (the default) uses Polars' linear
+                interpolation. `"type2"` uses the `era_pl` calculation.
+                See [`EAPExprNamespace.quantile()`](EAPExprNamespace.quantile.html)
                 for the additional StatsPAI and NumPy method names, including
                 the separate `"r"` and `"stata"` rules.
 
@@ -136,6 +136,7 @@ class EAPExprNamespace(EraExpr):
 
         The probabilities and method names match
         [`EAPExprNamespace.winsorize()`](EAPExprNamespace.winsorize.html).
+        Truncation defaults to `"type2"`.
         """
         if quantile_method in ("type2", "linear"):
             return super().truncate(prob, p_low, p_high, quantile_method=quantile_method)

@@ -237,7 +237,7 @@ def average_pairs(pairs):
     for left, right in pairs:
         a, b = pl.col(left), pl.col(right)
         valid = pl.all_horizontal(a.is_finite(), b.is_finite())
-        a, b = (x.filter(valid).eap.winsorize(prob=0.005, quantile_method="linear")
+        a, b = (x.filter(valid).eap.winsorize(prob=0.005)
                 for x in (a, b))
         expressions.extend([
             pl.corr(a, b).alias(f"Pearson {left}–{right}"),
