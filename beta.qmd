@@ -315,8 +315,8 @@ To see how the seven daily estimates differ, consider a single formation month, 
 We take the first three eligible securities by `permno` and collect their daily returns for the longest window.
 
 ```{python}
-example_daily = universe.filter(pl.col("month") == last).sort("permno").head(3)
-example_permnos = example_daily["permno"].to_list()
+example_stocks = universe.filter(pl.col("month") == last).sort("permno").head(3)
+example_permnos = example_stocks["permno"].to_list()
 example_returns = (
     daily_excess
     .filter(
@@ -329,12 +329,13 @@ example_returns = (
 
 For each of BEM's five ordinary betas, we take the daily returns in the specified window and calculate the slope on the same day's market excess return (`mkt_5`).
 For example, the twelve-month estimate uses December 2011 through November 2012 and requires at least 200 daily observations.
-Each pass through the loop adds one beta column to `example_daily`.
+Starting from `example_stocks`, each pass through the loop adds one beta column to `example_ordinary_betas`.
 
 ```{python}
 daily_windows = {"1M": (1, 15), "3M": (3, 50), "6M": (6, 100),
                  "12M": (12, 200), "24M": (24, 450)}
 
+example_ordinary_betas = example_stocks
 for label, (months, minimum) in daily_windows.items():
     start = last.dt.offset_by(f"-{months - 1}mo")
     estimates = (
@@ -343,7 +344,9 @@ for label, (months, minimum) in daily_windows.items():
         .group_by("permno")
         .agg(pl.when(pl.len() >= minimum).then(beta_slope("retrf", "mkt_5")).alias(label))
     )
-    example_daily = example_daily.join(estimates, on="permno", how="left", validate="1:1")
+    example_ordinary_betas = example_ordinary_betas.join(
+        estimates, on="permno", how="left", validate="1:1",
+    )
 ```
 
 For Scholes–Williams we need yesterday's, today's, and tomorrow's market returns, `mkt_4`, `mkt_5`, and `mkt_6`.
@@ -411,7 +414,7 @@ for permno in example_permnos:
 
 dimson = pl.DataFrame(
     dimson_rows,
-    schema={"permno": example_daily.schema["permno"], "D": pl.Float64},
+    schema={"permno": example_stocks.schema["permno"], "D": pl.Float64},
     orient="row",
 )
 ```
@@ -420,13 +423,13 @@ Joining the two adjusted estimates to the five ordinary estimates gives us all s
 The `12M`, `SW`, and `D` columns all cover the same year.
 
 ```{python}
-example_daily = (
-    example_daily
+example_daily_betas = (
+    example_ordinary_betas
     .join(sw.select("permno", "SW"), on="permno", how="left", validate="1:1")
     .join(dimson, on="permno", how="left", validate="1:1")
     .sort("permno")
 )
-example_daily.select("permno", *daily_windows, "SW", "D").eap.show_table()
+example_daily_betas.select("permno", *daily_windows, "SW", "D").eap.show_table()
 ```
 
 ### Daily Betas for the Full Sample
@@ -453,7 +456,7 @@ With `lead=1`, we can recover the three Scholes–Williams slopes above from the
 
 ```{python}
 sw_window = adjusted_window(
-    example_returns, example_daily.select(keys), ["mkt_4", "mkt_5", "mkt_6"], lead=1,
+    example_returns, example_stocks, ["mkt_4", "mkt_5", "mkt_6"], lead=1,
 )
 rolling_slopes = sw_window.select(
     "permno", "n",
@@ -481,8 +484,8 @@ from polars.testing import assert_frame_equal
 
 assert_frame_equal(rolling_slopes.sort("permno"), slopes.sort("permno"), check_dtypes=False)
 assert_frame_equal(
-    daily.join(example_daily.select(keys), on=keys, how="semi").sort(keys),
-    example_daily.sort(keys),
+    daily.join(example_stocks, on=keys, how="semi").sort(keys),
+    example_daily_betas.sort(keys),
     rel_tol=1e-10, abs_tol=1e-12,
 )
 ```
@@ -805,7 +808,7 @@ outcomes = (
 We attach these weights and returns to the decile memberships using the stock identifier and formation month.
 
 ```{python}
-members = (
+members_with_returns = (
     members
     .with_columns(pl.col("decile").cast(pl.String))
     .join(outcomes.lazy(), on=keys, validate="m:1")
@@ -820,7 +823,7 @@ has_weight = pl.all_horizontal(pl.col("cap", "excess").is_finite())
 cap = pl.col("cap").filter(has_weight)
 r = pl.col("excess").filter(has_weight)
 portfolios = (
-    members
+    members_with_returns
     .group_by("measure", "holding", "decile")
     .agg(
         beta=pl.col("beta").mean(),

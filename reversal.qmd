@@ -55,7 +55,7 @@ I join the formation-month return and other characteristics to the panel of next
 ```{python}
 sizes = build_sizes()
 book_to_market = build_bm(sizes).select(*keys, "bm")
-panel = (
+reversal_panel = (
     monthly_panel(sizes, first, last, vintage=vintage)
     .join(book_to_market, on=keys, how="left", validate="1:1")
     .join(build_momentum(first, last).select(*keys, "mom").lazy(),
@@ -67,6 +67,7 @@ panel = (
 For a lag of $k$ months, I move each return's date forward by $k$ months before joining, so it matches the formation month exactly.
 
 ```{python}
+panel = reversal_panel
 for k in range(1, 12):
     lagged = (
         stock_returns
