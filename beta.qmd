@@ -33,8 +33,8 @@ aliases:
 </style>
 ```
 
-Starting with Chapter 8, @bali2016 turn their focus to cross-sectional determinants of stock returns.
-Each chapter explores a different determinant and Chapter 8 focuses on beta, the determinant with perhaps the strongest theoretical support.
+Starting with Chapter 8, @bali2016 turn their focus to cross-sectional determinants of stock returns, with each chapter exploring a different determinant.
+Chapter 8 focuses on beta, the determinant with perhaps the strongest theoretical support.
 As pointed out by @bali2016 [p. 122, emphasis added], "the CAPM predicts that cross-sectional variation in the expected returns of different securities is driven *only* by cross-sectional variation in the betas of the securities."
 If true, we might expect Chapter 8 to be the final chapter of @bali2016.
 However, as @bali2016 [p. 122] explain, "this hypothesis is perhaps the most researched, and one of the most strongly refuted, hypotheses in all of empirical asset pricing."
@@ -52,6 +52,12 @@ from eap_pl import (
     adjusted_window, assign_portfolio, daily_betas, daily_slope, get_ff_factors,
     load_beta_universe, load_daily_beta_inputs, load_parquet, ptime,
 )
+```
+
+```{python}
+#| include: false
+
+from eap_pl.excerpts import show_code
 ```
 
 ## Estimating Beta {#estimate-market-beta}
@@ -150,8 +156,6 @@ $$ {#eq-bem8-dimson-beta}
 $$
 r_{i,t} = a_i + \sum_{k=-5}^{5} b_i^{k}\,\mathrm{MKT}_{t+k} + e_{i,t}.
 $$ {#eq-bem8-dimson-regression}
-
-{{< include _show-code.qmd >}}
 
 For both of these last two approaches, BEM use one year of daily returns and require at least 200 observations [@bali2016, pp. 124–125].
 
@@ -354,6 +358,7 @@ We take the first three eligible securities by `permno` and collect their daily 
 ```{python}
 example_stocks = universe.filter(pl.col("month") == last).sort("permno").head(3)
 example_permnos = example_stocks["permno"].to_list()
+
 example_returns = (
     daily_excess
     .filter(
@@ -369,8 +374,13 @@ For example, the twelve-month estimate uses December 2011 through November 2012 
 Starting from `example_stocks`, each pass through the loop adds one beta column to `example_ordinary_betas`.
 
 ```{python}
-daily_windows = {"1M": (1, 15), "3M": (3, 50), "6M": (6, 100),
-                 "12M": (12, 200), "24M": (24, 450)}
+daily_windows = {
+    "1M": (1, 15),
+    "3M": (3, 50),
+    "6M": (6, 100),
+    "12M": (12, 200),
+    "24M": (24, 450)
+}
 
 example_ordinary_betas = example_stocks
 for label, (months, minimum) in daily_windows.items():
@@ -379,23 +389,39 @@ for label, (months, minimum) in daily_windows.items():
         example_returns
         .filter(pl.col("month") >= start)
         .group_by("permno")
-        .agg(pl.when(pl.len() >= minimum).then(beta_slope("retrf", "mkt_5")).alias(label))
+        .agg(pl.when(pl.len() >= minimum)
+             .then(beta_slope("retrf", "mkt_5")).alias(label))
     )
     example_ordinary_betas = example_ordinary_betas.join(
         estimates, on="permno", how="left", validate="1:1",
     )
 ```
 
-For Scholes–Williams we need yesterday's, today's, and tomorrow's market returns, `mkt_4`, `mkt_5`, and `mkt_6`.
-At the end of November, we can use October's last stock return because its market lead falls in November.
-We omit November's last stock return because its market lead falls in December.
-We apply the 200-observation minimum after this exclusion and estimate the three slopes on the same dates.
+For Scholes–Williams we need market returns for yesterday (`mkt_4`), today (`mkt_5`), and tomorrow (`mkt_6`).
+We start with the twelve months of stock returns ending in November 2012 (`last`), so `year_start` is December 2011.
 
 ```{python}
 year_start = last.dt.offset_by("-11mo")
 year_returns = example_returns.filter(pl.col("month") >= year_start)
-sw_returns = year_returns.filter((pl.col("month") < last) | (pl.col("days_left") >= 1))
+```
 
+To use a stock return, we must be able to observe the next trading day's market return (`mkt_6`) by the end of November.
+The first condition in the filter (`month < last`) keeps every earlier month in the window, including October 31, whose next trading day is November 1.
+For November rows, `month < last` is false, so the "or" operator (`|`) keeps only those with at least one trading day left in the month (`days_left >= 1`).
+November 29 qualifies because its next trading day is November 30, but November 30 would require the December 3 market return.
+
+```{python}
+sw_returns = (
+    year_returns
+    .filter((pl.col("month") < last) | (pl.col("days_left") >= 1))
+)
+```
+
+Within each stock (`permno`), `n=pl.len()` counts the dates left in `sw_returns`.
+The three calls to `beta_slope()` pair `retrf` on those same dates with `mkt_4`, `mkt_5`, and `mkt_6`, respectively.
+The final filter keeps the stock's three slopes if at least 200 dates remain.
+
+```{python}
 slopes = (
     sw_returns
     .group_by("permno")
@@ -427,7 +453,8 @@ The intermediate columns show how each slope contributes to the estimate.
 ```{python}
 sum_slopes = pl.col("b_lag") + pl.col("b_same") + pl.col("b_lead")
 sw = (
-    slopes.with_columns(rho=pl.lit(rho))
+    slopes
+    .with_columns(rho=pl.lit(rho))
     .with_columns(SW=sum_slopes / (1 + 2 * pl.col("rho")))
 )
 sw.sort("permno").eap.show_table()
@@ -660,7 +687,7 @@ beta_symbols = {label: rf"$\beta^{{{label}}}$" for label in beta_labels}
     .with_columns(pl.col("measure").replace_strict(beta_symbols),
                   pl.col("n").round().cast(pl.Int64))
     .rename({"measure": "Beta", "mean": "Mean", "sd": "SD", "skew": "Skew",
-             "kurt": "Kurt.", "min": "Min", "p05": "5%", "p25": "25%",
+             "kurt": "Kurt", "min": "Min", "p05": "5%", "p25": "25%",
              "median": "Median", "p75": "75%", "p95": "95%", "max": "Max"})
     .eap.show_table()
 )
@@ -795,7 +822,7 @@ daily_first = [*daily_windows, "SW", "D", *monthly_windows]
 
 Persistence
 [The lag $\tau$ is measured in months.
-For each measure, we correlate stocks’ betas in month $t$ with their betas in month $t+\tau$, using stocks observed at both dates and winsorizing betas at each month’s 0.5th and 99.5th percentiles.
+For each measure, we correlate stocks' betas in month $t$ with their betas in month $t+\tau$, using stocks observed at both dates and winsorizing betas at each month's 0.5th and 99.5th percentiles.
 Each entry is the average Pearson correlation over all such month pairs from June 1963 through November 2012.
 A blank indicates that the two estimation windows overlap.]{.table-caption-note}
 
@@ -974,7 +1001,7 @@ table_8_4.eap.show_table()
 Univariate Portfolio Analysis—Equal-Weighted
 [At each month-end from June 1963 through November 2012, we sort CRSP common stocks with an available estimate of the indicated beta into deciles from lowest (1) to highest (10).
 The first row for each sort gives the average formation beta in each decile.
-The next two rows give the mean of the following month’s equal-weighted excess returns and the CAPM alpha, both in percent per month.
+The next two rows give the mean of the following month's equal-weighted excess returns and the CAPM alpha, both in percent per month.
 The 10–1 column gives the difference between the highest and lowest deciles.
 Parentheses contain Newey–West $t$-statistics with six lags for tests of zero mean excess return or zero alpha.]{.table-caption-note}
 
@@ -991,7 +1018,7 @@ table_8_5.eap.show_table()
 
 Univariate Portfolio Analysis—Value-Weighted
 [At each month-end from June 1963 through November 2012, we sort CRSP common stocks with an available estimate of the indicated beta into deciles from lowest (1) to highest (10).
-Within each decile, we weight the following month’s excess returns by market capitalization at formation.
+Within each decile, we weight the following month's excess returns by market capitalization at formation.
 The rows give the mean excess return and CAPM alpha in percent per month.
 The 10–1 portfolio holds the highest decile long and the lowest decile short.
 Parentheses contain Newey–West $t$-statistics with six lags for tests of zero mean excess return or zero alpha.]{.table-caption-note}
@@ -1060,7 +1087,7 @@ table_8_6.eap.show_table()
 ```
 
 Fama–MacBeth Regression Analysis
-[Each column uses a different beta in a monthly cross-sectional regression of next month’s stock excess return, measured in percent, on that beta and an intercept.
+[Each column uses a different beta in a monthly cross-sectional regression of next month's stock excess return, measured in percent, on that beta and an intercept.
 We winsorize the beta at its 0.5th and 99.5th percentiles each formation month from June 1963 through November 2012.
 The first two rows report the mean slope and intercept, with six-lag Newey–West $t$-statistics in parentheses for tests that each mean is zero.
 The last two rows give the average adjusted $R^2$ and the average number of stocks per regression.]{.table-caption-note}

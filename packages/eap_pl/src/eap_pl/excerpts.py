@@ -1,11 +1,12 @@
-```{python}
-#| include: false
+"""Display Python source excerpts in the book's executable chapters."""
 
 import ast
 from inspect import getsource
 from textwrap import dedent
 
+
 def show_code(function, *steps):
+    """Print a function or selected statements as a fenced Python code block."""
     source = getsource(function)
     if steps:
         statements = {}
@@ -19,4 +20,3 @@ def show_code(function, *steps):
             for step in steps
         )
     print(f"```python\n{source.rstrip()}\n```")
-```
