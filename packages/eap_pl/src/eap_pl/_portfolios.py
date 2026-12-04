@@ -88,6 +88,19 @@ def assign_portfolio(
 
 
 def portfolio_months(members, groups, metrics=(), *, weight="cap"):
+    """Aggregate equal- and value-weighted excess returns by portfolio-month.
+
+    Args:
+        members (polars.DataFrame or polars.LazyFrame): Membership rows with
+            `month`, `excess`, `market`, the weight, and the grouping columns.
+        groups (Sequence[str]): Portfolio grouping columns in addition to `month`.
+        metrics (Sequence[polars.Expr]): Additional aggregation expressions.
+        weight (str): Column containing value weights.
+
+    Returns:
+        (polars.DataFrame or polars.LazyFrame): One row per group and month,
+            with `market`, `EW`, `VW`, and any requested metrics.
+    """
     valid = pl.all_horizontal(pl.col("excess", weight).is_finite())
     w = pl.col(weight).filter(valid)
     y = pl.col("excess")
@@ -136,6 +149,20 @@ def portfolio_inference(series, outcome, *, alpha=False):
 
 
 def spread(monthly, high, low, key, value):
+    """Subtract the low portfolio's value from the high portfolio's value.
+
+    Args:
+        monthly (polars.DataFrame or polars.LazyFrame): Portfolio-month
+            rows containing the grouping key, value, and `market`.
+        high (str or int): Group label for the long portfolio.
+        low (str or int): Group label for the short portfolio.
+        key (str): Column containing the group labels.
+        value (str): Column to difference.
+
+    Returns:
+        (polars.DataFrame or polars.LazyFrame): Shared months, the market
+            return, and the high-minus-low difference.
+    """
     def leg(index):
         return monthly.filter(pl.col(key) == index).select("month", value, "market")
 

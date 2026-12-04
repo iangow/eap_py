@@ -8,7 +8,7 @@ import polars as pl
 
 from era_pl import load_parquet
 
-from ._french import _load_ff3
+from ._french import load_ff3
 
 
 _MONTH_KEYS = ["permno", "month"]
@@ -67,7 +67,7 @@ def load_daily_beta_inputs(
     """
     offsets = {k: f"mkt_{k + 5}" for k in range(-5, 6)}
     daily_factors = (
-        _load_ff3("daily", vintage)
+        load_ff3("daily", vintage)
         .select("date", "mktrf", "rf")
         .sort("date")
         .with_columns(pl.col("mktrf").shift(-k).alias(name) for k, name in offsets.items())

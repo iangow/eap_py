@@ -16,12 +16,12 @@ from itertools import combinations
 import polars as pl
 
 from eap_pl import (
-    bivariate_months, build_bm, build_momentum, build_sizes,
+    assign_portfolio, bivariate_months, build_bm, build_momentum, build_sizes,
+    compound_trailing_return,
     fama_macbeth_table, format_fit, get_ff_factors, hac, load_parquet, mean_cross_sections,
-    monthly_panel, period_correlations, plot_cumulative_returns,
+    monthly_panel, monthly_stock_returns, period_correlations, plot_cumulative_returns,
+    portfolio_months, spread,
 )
-from eap_pl._data import monthly_stock_returns
-from eap_pl._portfolios import assign_portfolio, portfolio_months, spread
 ```
 
 ## Measuring Momentum
@@ -41,12 +41,6 @@ For the 12-, nine-, six-, and three-month windows that include month $t$, the mi
 
 {{< include _show-code.qmd >}}
 
-```{python}
-#| include: false
-
-from eap_pl._momentum import _compound_trailing_return
-```
-
 A calendar window counts months even when the CRSP file has a gap.
 The offset determines whether the window ends in month $t$ or in month $t-1$.
 
@@ -63,7 +57,7 @@ Count the nonmissing gross returns before taking their product.
 #| echo: false
 #| output: asis
 
-show_code(_compound_trailing_return)
+show_code(compound_trailing_return)
 ```
 
 ```{python}

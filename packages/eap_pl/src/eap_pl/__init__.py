@@ -21,10 +21,11 @@ from ._data import (
     build_annual_panel,
     load_pastor_stambaugh_2013,
     monthly_panel,
+    monthly_stock_returns,
     write_eap_table,
 )
-from ._french import get_ff_factors
-from ._momentum import build_momentum
+from ._french import get_ff_factors, load_ff3
+from ._momentum import build_momentum, compound_trailing_return
 from ._namespaces import EAPExprNamespace
 from ._plots import plot_cumulative_returns, plot_factor
 from ._portfolios import (
@@ -34,9 +35,12 @@ from ._portfolios import (
     fama_macbeth_table,
     format_fit,
     hac,
+    portfolio_months,
+    spread,
     univariate_panel,
 )
 from ._rolling_ols import rolling_ols
+from ._skewness import rolling_skewness
 from ._statistics import (
     correlation_matrix,
     mean_cross_sections,
@@ -45,6 +49,7 @@ from ._statistics import (
     winsorized_corr,
 )
 from ._tables import EAPDataFrameNamespace
+from ._volatility import rolling_volatility
 
 __all__ = [
     "EAPDataFrameNamespace",
@@ -59,6 +64,7 @@ __all__ = [
     "build_book_to_market",
     "build_momentum",
     "build_sizes",
+    "compound_trailing_return",
     "correlation_matrix",
     "daily_betas",
     "daily_slope",
@@ -69,21 +75,27 @@ __all__ = [
     "load_annual_betas",
     "load_beta_universe",
     "load_daily_beta_inputs",
+    "load_ff3",
     "load_monthly_betas",
     "load_parquet",
     "load_pastor_stambaugh_2013",
     "mean_cross_sections",
     "monthly_moments",
     "monthly_panel",
+    "monthly_stock_returns",
     "period_correlations",
     "persistence",
     "plot_cumulative_returns",
     "plot_factor",
+    "portfolio_months",
     "product_name",
     "ptime",
     "roll_moments",
     "rolling_daily_beta",
     "rolling_ols",
+    "rolling_skewness",
+    "rolling_volatility",
+    "spread",
     "univariate_panel",
     "winsorized_corr",
     "write_eap_table",

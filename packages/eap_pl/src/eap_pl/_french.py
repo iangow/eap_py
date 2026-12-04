@@ -199,7 +199,18 @@ def get_ff_factors(
     return factors.with_columns(date.str.to_date("%Y%m%d").alias("date")).sort("date")
 
 
-def _load_ff3(frequency: str, vintage: str | int | None) -> pl.LazyFrame:
+def load_ff3(frequency: str, vintage: str | int | None) -> pl.LazyFrame:
+    """Load the Fama–French three factors and the risk-free rate.
+
+    Args:
+        frequency: `"daily"` or `"monthly"`.
+        vintage: Kenneth French archive vintage in YYYYMM format, or
+            `None` to use the local WRDS factor table.
+
+    Returns:
+        (polars.LazyFrame): Decimal factor returns with columns `date`,
+            `mktrf`, `smb`, `hml`, and `rf`.
+    """
     if vintage is None:
         return load_parquet(f"factors_{frequency}", "ff")
     return get_ff_factors(frequency, vintage=vintage).lazy()

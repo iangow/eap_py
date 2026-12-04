@@ -7,7 +7,22 @@ from era_pl import load_parquet
 from ._data import KEYS
 
 
-def _compound_trailing_return(returns, name, length, skip, minimum):
+def compound_trailing_return(returns, name, length, skip, minimum):
+    """Compound gross stock returns over a trailing calendar-month window.
+
+    Args:
+        returns (polars.DataFrame or polars.LazyFrame): Rows with `permno`,
+            `month` sorted within each stock, and decimal gross returns in
+            `gross`. Use nulls for missing gross returns.
+        name (str): Output column name.
+        length (int): Window length in months.
+        skip (int): Number of most recent months to exclude.
+        minimum (int): Minimum number of nonmissing gross returns.
+
+    Returns:
+        (polars.DataFrame or polars.LazyFrame): Stock-month keys and the
+            compounded return in percentage points, with the input frame type.
+    """
     gross = pl.col("gross")
     return returns.rolling(
         "month", period=f"{length}mo", offset=f"-{length + skip}mo",
@@ -56,7 +71,7 @@ def build_momentum(first=pl.date(1963, 6, 1), last=pl.date(2012, 11, 1)) -> pl.D
     in_sample = pl.col("month").is_between(first, last)
     keys = returns.filter(in_sample).select(KEYS)
     signals = [
-        _compound_trailing_return(returns, name, length, skip, minimum)
+        compound_trailing_return(returns, name, length, skip, minimum)
         .filter(in_sample).sort(KEYS).select(name)
         for name, length, skip, minimum in windows
     ]

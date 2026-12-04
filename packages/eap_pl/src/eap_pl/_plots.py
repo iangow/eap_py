@@ -2,7 +2,7 @@
 
 import polars as pl
 
-from ._french import _load_ff3
+from ._french import load_ff3
 
 
 def plot_cumulative_returns(returns, y_label="Cumulative return"):
@@ -49,7 +49,7 @@ def plot_factor(factor, *, vintage: str | int | None = None):
         (plotnine_polars.ggplot): Compounded and cumulative log return panels.
     """
     returns = (
-        _load_ff3("monthly", vintage)
+        load_ff3("monthly", vintage)
         .filter(pl.col("date").is_between(pl.date(1926, 7, 1), pl.date(2012, 12, 31)))
         .select("date", factor)
         .sort("date")

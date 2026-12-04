@@ -11,7 +11,7 @@ from era_pl import load_parquet
 
 from ._beta import load_annual_betas, load_monthly_betas
 from ._characteristics import build_bm, build_sizes
-from ._french import _load_ff3
+from ._french import load_ff3
 
 KEYS = ["permno", "month"]
 
@@ -97,7 +97,7 @@ def build_annual_panel(
         .agg(gross_stock=(1 + pl.col("ret")).product())
     )
     risk_free = (
-        _load_ff3("monthly", vintage)
+        load_ff3("monthly", vintage)
         .with_columns(year=pl.col("date").dt.year())
         .filter(pl.col("year").is_between(start_year + 1, end_year))
         .group_by("year")
@@ -120,7 +120,16 @@ def build_annual_panel(
     )
 
 
-def monthly_stock_returns(first, last):
+def monthly_stock_returns(first, last) -> pl.LazyFrame:
+    """Load CRSP monthly stock returns with the book's delisting convention.
+
+    Args:
+        first (datetime.date or polars.Expr): First month-start date, inclusive.
+        last (datetime.date or polars.Expr): Last month-start date, inclusive.
+
+    Returns:
+        (polars.LazyFrame): `permno`, month-start `month`, and decimal `ret`.
+    """
     stocks = (
         load_parquet("msf", "crsp")
         .select("permno", month=pl.col("date").dt.month_start(), ret="ret")
@@ -177,7 +186,7 @@ def monthly_panel(
         {"month": "holding"},
     )
     if monthly_factors is None:
-        monthly_factors = _load_ff3("monthly", vintage)
+        monthly_factors = load_ff3("monthly", vintage)
     market = monthly_factors.lazy().select(
         holding=pl.col("date").dt.month_start(),
         market=100 * pl.col("mktrf"), rf=pl.col("rf"),
