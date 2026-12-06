@@ -8,6 +8,50 @@ aliases:
 
 {{< include _draft-warning.qmd >}}
 
+```{=html}
+<style>
+[id^="tbl-bem7-"] .cell-output-display {
+  max-width: 100%;
+  overflow-x: auto;
+}
+[id^="tbl-bem7-"] figcaption {
+  color: var(--bs-body-color);
+}
+#quarto-document-content [id^="tbl-bem7-"] .gt_table :is(th, td) {
+  border-block-width: 0;
+}
+#quarto-document-content [id^="tbl-bem7-"] :is(table.gt_table, .gt_col_headings, .gt_table_body) {
+  border-block-width: 1px;
+}
+#quarto-document-content [id^="tbl-bem7-"] .gt_col_heading {
+  font-weight: normal;
+}
+#quarto-document-content [id^="tbl-bem7-returns-"] .gt_col_heading {
+  font-style: italic;
+}
+[id^="tbl-bem7-"] .table-caption-note code {
+  color: inherit;
+  background-color: transparent;
+  padding: 0;
+}
+#tbl-bem7-sic figure {
+  max-width: 36rem;
+  margin-inline: auto;
+}
+#tbl-bem7-crash-days figure {
+  max-width: 28rem;
+  margin-inline: auto;
+}
+#quarto-document-content #tbl-bem7-drawdowns td:first-child {
+  white-space: normal;
+}
+#quarto-document-content #tbl-bem7-sic :is(th, td):nth-child(2) {
+  text-align: left;
+  white-space: normal;
+}
+</style>
+```
+
 This chapter reconstructs the figures and tables in Chapter 7 of @bali2016.
 I use a later snapshot of legacy CRSP (SIZ), the same data format used by the authors.
 See @tbl-data-vintages for source update dates.
@@ -18,7 +62,7 @@ from datetime import date
 import polars as pl
 from plotnine_polars import aes, guide_legend
 
-from eap_pl import get_ff_factors, load_parquet, plot_cumulative_returns
+from eap_pl import get_cpi, get_ff_factors, load_parquet, plot_cumulative_returns
 ```
 
 ## The US Stock Market
@@ -50,18 +94,19 @@ For example, this type stores a price of `10.10` exactly, whereas double precisi
 
 The Parquet file produced by `db2pq` preserves the precision and scale of `prc` using the Parquet logical type `DECIMAL(11, 5)`.
 Arrow reads this column as `decimal128(11, 5)`.
-To keep its decimal type in Polars, set `convert_decimals=False`.
+In @sec-liquidity-replication I use `prc`, the daily return (`ret`), and trading volume (`vol`) to calculate Amihud illiquidity.
+Setting `convert_decimals=False` preserves the decimal types of all three columns in Polars.
 
 ```{python}
 dsf = load_parquet("dsf", schema="crsp", convert_decimals=False)
-dsf.collect_schema()["prc"]
+dsf.select("prc", "ret", "vol").collect_schema()
 ```
 
 By default, `load_parquet()` converts decimal columns to `Float64`, the double-precision type in Polars.
 
 ```{python}
 dsf = load_parquet("dsf", schema="crsp")
-dsf.collect_schema()["prc"]
+dsf.select("prc", "ret", "vol").collect_schema()
 ```
 
 Double precision is also the usual numeric type in R, and [`pandas.read_sql_query()`](https://pandas.pydata.org/docs/reference/api/pandas.read_sql_query.html) attempts to convert decimal values to floating point by default.
@@ -127,16 +172,20 @@ factors = (
 )
 ```
 
-For the market-value figures, I load the monthly CPI and take December 2012 as the base month.
+To express market values in December 2012 dollars, I use the Bureau of Labor Statistics' monthly all-items Consumer Price Index for All Urban Consumers (CPI-U), without seasonal adjustment.
+The series is available from FRED as [`CPIAUCNS`](https://fred.stlouisfed.org/series/CPIAUCNS).
+[`get_cpi()`](eap_pl/reference/get_cpi.html) downloads the December 1925–December 2012 observations on first use and reads the local copy in `data/cpi-aucns.csv` on subsequent calls.
 
 ```{python}
-cpi = (
-    pl.read_csv("data/cpi-aucns.csv", try_parse_dates=True)
-    .rename({"observation_date": "month", "CPIAUCNS": "cpi"})
-)
+cpi = get_cpi()
+cpi_2012 = cpi.filter(pl.col("month") == last)["cpi"].item()
+```
+
+```{python}
+#| include: false
+
 if cpi.filter(pl.col("month").is_between(first, last))["month"].n_unique() != 1045:
     raise ValueError("Refresh the CPI file for December 1925–December 2012; see README.")
-cpi_2012 = cpi.filter(pl.col("month") == last)["cpi"].item()
 ```
 
 ### Composition of the CRSP Sample {#sec-bem7-composition}
@@ -259,13 +308,13 @@ The December 2012 stock count includes 86 stocks in the Other category, of which
 
 I use the security's current SIC code rather than a code carried back from a later date.
 [OSHA's SIC manual](https://www.osha.gov/data/sic-manual) describes the divisions.
-The table uses the intervals in BEM Table 7.1, with shortened labels.
+I use the SIC divisions in @tbl-bem7-sic and abbreviate the industry names in the figures.
 Keep zero and null codes separate from nonmissing codes that do not fall in a listed interval.
+
+::: {#tbl-bem7-sic}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem7-sic
-#| tbl-cap: "SIC code ranges used in the industry breakdown (BEM Table 7.1)."
 
 sic_divisions = pl.DataFrame({
     "first_sic": [1, 1000, 1500, 2000, 4000, 5000, 5200, 6000, 7000, 9000],
@@ -274,9 +323,26 @@ sic_divisions = pl.DataFrame({
                  "Transport and utilities", "Wholesale", "Retail",
                  "Finance", "Services", "Public administration"],
 })
-with pl.Config(tbl_rows=12):
-    display(sic_divisions)
+industry_names = {
+    "Agriculture": "Agriculture, forestry, and fishing",
+    "Transport and utilities": "Transportation, communications, electric, gas, and sanitary services",
+    "Wholesale": "Wholesale trade",
+    "Retail": "Retail trade",
+    "Finance": "Finance, insurance, and real estate",
+}
+(
+    sic_divisions.select(
+        pl.format("{}–{}", "first_sic", "last_sic").alias("SIC Codes"),
+        pl.col("industry").replace(industry_names).alias("Industries"),
+    )
+    .eap.show_table()
+)
 ```
+
+SIC Industry Code Divisions
+[Each range includes both endpoints and gives the SIC codes assigned to that industry.]{.table-caption-note}
+
+:::
 
 ```{python}
 industry = pl.coalesce([
@@ -315,12 +381,26 @@ plot_composition(by_industry, "industry", industry_labels,
 
 ## Stock Returns and Excess Returns {#sec-bem-returns}
 
-Start with eligible common stocks at the end of month $t$ and look up the return for the same security in month $t+1$.
-Do not require it to remain in the common-stock universe in the holding month: that would screen out delistings.
+For each common stock in their sample at the end of month $t$, BEM measure its return over month $t+1$.
+For most stock-months, that return is simply `ret` in `crsp.msf` [@bali2016, p. 111].
+Subtracting the risk-free return for the same month gives the stock's excess return.
 
-Chapter 7 uses the legacy CRSP delisting return in place of the regular monthly return if the stock delists.
-If no delisting return is recorded, it imputes a loss of 30% for the codes listed below and a loss of 100% for other delistings.
-This is the book's convention for legacy data, not a reason to adjust the reported returns from CRSP CIZ a second time.
+### Delisting returns {#delisting-returns .unnumbered}
+
+A stock that delists during month $t+1$ still belongs to the sample formed at the end of month $t$.
+BEM ask what an investor who “held the stock through the delisting” would have received [@bali2016, p. 111].
+The investor may have had no warning that the stock would stop trading, and the last exchange price can differ from what the investor ultimately receives.
+BEM describe `dlret` in `crsp.msedelist` as the return to that investor.
+
+BEM write that “if the stock is delisted during that month, we take the delisting return” [@bali2016, p. 112].
+I follow this rule in the legacy CRSP data wherever the replications in this book call for delisting-adjusted returns.
+In a delisting month I take `dlret` as the entire monthly return, even when `ret` is also available.
+
+BEM draw on @shumway1997 [pp. 336, 340] for their treatment of missing delisting returns.
+Shumway used over-the-counter quotes and information on stocks that became worthless to supplement CRSP's records for NYSE and AMEX stocks delisted for poor performance.
+The average delisting return in his expanded sample was about −30%.
+Omitting those losses overstates the returns earned by investors who held the stocks through delisting, so he suggested using −30% when a performance-related delisting return was missing.^[For Nasdaq stocks, @shumwayWarther1999 subsequently estimated a replacement return of −55% for performance-related delistings.]
+I follow BEM's rule when `dlret` is missing, assigning −30% if the delisting code (`dlstcd`) is 500, 520, 551–574, 580, or 584, and −100% otherwise.
 
 ```{python}
 first_return = pl.date(1926, 7, 1)
@@ -340,7 +420,9 @@ poor_performance = (
 imputed_delist = pl.when(poor_performance).then(-0.30).otherwise(-1.00)
 ```
 
-I join the regular and delisting returns to the formation universe by holding month. Subtracting that month's risk-free return gives the two excess-return series.
+I join the regular and delisting returns to the formation universe by holding month.
+Subtracting the holding month's risk-free return (`rf`) from `ret_adj` gives `excess_adj`, the $r_{t+1}$ in the first row of BEM Table 7.2.
+Applying the same calculation to `ret_raw` gives `excess_raw`, the $\mathit{ret}_{t+1}$ in the third row [@bali2016, pp. 113–114].
 
 ```{python}
 return_panel = (
@@ -367,11 +449,31 @@ return_panel = (
 )
 ```
 
+@beaverMcNicholsPrice2007 [pp. 345–346] distinguish two cases in the legacy CRSP files.
+When a stock delists before the last trading day of the month, `dlret` in `crsp.msedelist` generally includes both the return from the previous month-end through the last trade and the subsequent gain or loss on delisting.
+If CRSP cannot determine the delisting payoff, `dlret` may contain only the return through the last trade.
+To estimate the missing component, the authors use the average observed daily delisting return for stocks with the same three-digit `dlstcd` and compound it with the return through the last trade.^[My [worked example](https://iangow.github.io/notes/published/delisting.html#merge-monthly-returns-with-delisting-data) follows Richard Price's SAS code.]
+When a stock delists on the last trading day of the month, `ret` and `dlret` cover successive intervals, so the authors compound them as `(1 + ret) * (1 + dlret) - 1` when both are available.
+
+For midmonth delistings, @houXueZhang2020 [Appendix B] compound the return through the last trade with the return on the delisting itself, which they obtain from `dlret` in `crsp.dsedelist`.
+For a delisting on the last trading day, they keep `ret` from `crsp.msf` in that month and assign the delisting return to the beginning of the next month.
+
+For example, Bancorp Rhode Island (`permno` 85857) last traded on December 30, 2011.
+Its December `ret` was −8.23% and its `dlret` was +11.93%.
+BEM's rule gives +11.93% for December, while compounding the two returns gives +2.72%.
+In the newer CIZ data, CRSP reports +2.72% as the December `mthret` in `crsp.msf_v2`, even though the daily file, `crsp.dsf_v2`, records the delisting return on January 3, 2012.^[In `crsp.msf_v2`, `mthdelflg` is `A` for Bancorp Rhode Island because CRSP included the delisting distribution in `mthret`.
+    When the delisting return is missing, CRSP sets `mthdelflg` to `M` and excludes that component from the monthly return.
+    See the [CRSP guide to delisting flags](https://assets.contentstack.io/v3/assets/bltabf2a7413d5a8f05/bltb7f7b7bd614e55a3/6a71c517e35d02a71403136d/CRSP_US_Stock_Databases_Guide_for_Flat_File_Format_2_0.pdf#page=63).]
+
+### Summary Statistics for Returns (1926–2012) {.unnumbered}
+
 I first calculate the statistics across stocks for each return month, then average those monthly statistics.
 In particular, the means give each month equal weight, irrespective of the number of stocks in that month.
 I use sample standard deviations, bias-adjusted skewness and excess kurtosis, and linearly interpolated quantiles.
 
 ```{python}
+#| code-fold: true
+
 def summarize_returns(start):
     x = pl.col("return_pct")
     return (
@@ -401,46 +503,75 @@ def summarize_returns(start):
     )
 ```
 
-I arrange the four return series as columns and calculate the summary for each of the two sample periods.
+I calculate @tbl-bem7-returns-1926 using all return months from July 1926 and @tbl-bem7-returns-1963 using return months from July 1963.
+Both samples end in December 2012.
 
 ```{python}
+#| code-fold: true
+
 table_7_2 = summarize_returns(first_return)
 table_7_3 = summarize_returns(first_return_late)
 ```
 
-**[July 1926–December 2012 (Table 7.2)]{#july-1926december-2012-table-7.2}**
+::: {#tbl-bem7-returns-1926}
 
 ```{python}
 #| code-fold: true
 
 def display_returns(table):
-    labels = {
-        "excess_adj": "Adjusted excess",
-        "ret_adj": "Adjusted total",
-        "excess_raw": "Unadjusted excess",
-        "ret_raw": "Unadjusted total",
+    symbols = {
+        "excess_adj": r"$r_{t+1}$",
+        "ret_adj": r"$R_{t+1}$",
+        "excess_raw": r"$\mathit{ret}_{t+1}$",
+        "ret_raw": r"$\mathit{RET}_{t+1}$",
     }
-    return (
-        table
-        .with_columns(series=pl.col("series").replace_strict(labels))
-        .unpivot(index="series", variable_name="statistic", value_name="value")
-        .pivot(on="series", index="statistic", values="value")
-        .select("statistic", *labels.values())
-        .with_columns(pl.exclude("statistic").round(2))
+    statistics = {
+        "mean": "Mean", "sd": "SD", "skew": "Skew", "excess_kurtosis": "Kurt",
+        "min": "Min", "p05": "5%", "p25": "25%", "median": "Median",
+        "p75": "75%", "p95": "95%", "max": "Max", "n": "$n$",
+    }
+    (
+        pl.DataFrame({"series": list(symbols)})
+        .join(table, on="series", how="left", maintain_order="left")
+        .with_columns(pl.col("series").replace_strict(symbols),
+                      pl.col("n").round().cast(pl.Int64))
+        .select("series", *statistics)
+        .rename({"series": "Return", **statistics})
+        .eap.show_table()
     )
 
-with pl.Config(tbl_rows=12):
-    display(display_returns(table_7_2))
+display_returns(table_7_2)
 ```
 
+[Summary Statistics for Returns (1926–2012)]{#july-1926december-2012-table-7.2}
+[The sample consists of CRSP common stocks at each month-end from June 1926 through November 2012, with returns measured the following month (July 1926 through December 2012).
+Each column averages a statistic calculated across stocks in each return month.
+SD is the standard deviation, Skew is skewness, Kurt is excess kurtosis, and $n$ is the average number of stocks with an observed return.
+Returns are in percent.
+$R_{t+1}$ is the delisting-adjusted total return and $r_{t+1}$ is that return less the risk-free return.
+$\mathit{RET}_{t+1}$ and $\mathit{ret}_{t+1}$ are the corresponding total and excess returns using `ret` from `crsp.msf`.]{.table-caption-note}
+
+:::
+
 ### CRSP Sample (1963–2012) {#july-1963december-2012-table-7.3}
+
+::: {#tbl-bem7-returns-1963}
 
 ```{python}
 #| code-fold: true
 
-with pl.Config(tbl_rows=12):
-    display(display_returns(table_7_3))
+display_returns(table_7_3)
 ```
+
+Summary Statistics for Returns (1963–2012)
+[The sample consists of CRSP common stocks at each month-end from June 1963 through November 2012, with returns measured the following month (July 1963 through December 2012).
+Each column averages a statistic calculated across stocks in each return month.
+SD is the standard deviation, Skew is skewness, Kurt is excess kurtosis, and $n$ is the average number of stocks with an observed return.
+Returns are in percent.
+$R_{t+1}$ is the delisting-adjusted total return and $r_{t+1}$ is that return less the risk-free return.
+$\mathit{RET}_{t+1}$ and $\mathit{ret}_{t+1}$ are the corresponding total and excess returns using `ret` from `crsp.msf`.]{.table-caption-note}
+
+:::
 
 The delisting adjustment raises the average monthly maximum excess return in both samples.^[
     The adjusted maxima average 191.10% and 273.12% here, compared with 208.10% and 302.74% in BEM Tables 7.2 and 7.3.
@@ -466,57 +597,86 @@ assert (return_months["adjusted"] > 0).all()
 
 ## The Market Factor {#sec-bem7-market}
 
-The Fama–French market factor (`mkt`) is the excess return on a broad value-weighted portfolio of US common stocks.
-CRSP's value-weighted market index (`vwretd`) has a broader set of eligible securities.
-I put both measures on an excess-return basis by subtracting the risk-free rate (`rf`) from `vwretd`.
-`mkt` already has the risk-free rate subtracted.
+@bali2016 [p. 117] use $\mathrm{MKT}$ for the Fama–French market factor, the return on a value-weighted portfolio of US common stocks less the one-month Treasury bill return (`rf`).
+I use `mkt` for this excess return, which the code reads as `mktrf` from the French factor file.
+The portfolio includes common shares of US-incorporated firms on the NYSE, AMEX and Nasdaq (CRSP share codes 10 and 11).^[See [Ken French's description of the market factor](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/f-f_factors.html).]
+
+The closest CRSP counterpart is `vwretd` from `crsp.msi`, less `rf`.^[Before a December 2012 revision, the French Data Library used CRSP's value-weighted index as its US market portfolio.
+    The June 2014 factor file used here applies the revised definition to the full history.
+    See the [French Data Library's description of the revision](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html).]
+Both portfolios weight securities by market capitalization, but the CRSP value-weighted index also includes shares of foreign-incorporated firms and closed-end funds.
+It excludes American depositary receipts.
+
+In `crsp.msi`, the prefixes `vwret` and `ewret` indicate how CRSP weights the securities.
+The equal-weighted index gives each eligible security the same weight, so small stocks have more influence than they do in the value-weighted index.
+The returns in `vwretd` and `ewretd` include distributions, while those in `vwretx` and `ewretx` exclude dividends.^[See the [CRSP index file specifications](https://wrds-www.wharton.upenn.edu/documents/397/CRSP_1925_historical_indexes_guide.pdf#page=34).]
+I subtract `rf` from each of these four index returns to compare it with `mkt`.
 
 ```{python}
+crsp_indices = ["vwretd", "ewretd", "vwretx", "ewretx"]
 market = (
     factors
     .rename({"mktrf": "mkt"})
     .filter(pl.col("month").is_between(pl.date(1926, 7, 1), pl.date(2012, 12, 1)))
     .join(
         load_parquet("msi", "crsp")
-        .select(month=pl.col("date").dt.month_start(), vwretd=pl.col("vwretd")),
+        .select(pl.col("date").dt.month_start().alias("month"), *crsp_indices),
         on="month", how="left", validate="1:1",
     )
-    .with_columns(
-        vw_excess=pl.col("vwretd") - pl.col("rf"),
-        log_excess=pl.col("mkt").log1p(),
-    )
+    .with_columns(log_excess=pl.col("mkt").log1p())
     .sort("month")
     .collect()
 )
 ```
 
-The monthly correlation between `mkt` and the adjusted CRSP return (`vw_excess`) is 0.9995 in this data vintage.
-Following @bali2016 [sec. 7.3], I summarize the monthly returns from July 1926 through December 2012.
-The annualized Sharpe ratio uses $\sqrt{12}$ times the ratio of the monthly mean to the monthly standard deviation, as in the book.
+@tbl-bem7-market-summary shows why @bali2016 [p. 117] regard the two value-weighted portfolios as close substitutes.
+The monthly correlation of `mkt` with `vwretd` less `rf` is 0.9995.
+With equal weights, the correlation falls to 0.9057 and the monthly standard deviation rises from 5.46% to 7.36%.
+
+::: {#tbl-bem7-market-summary}
 
 ```{python}
 #| code-fold: true
 
-series_labels = {
-    "mkt": "`mkt`",
-    "vw_excess": "`vwretd` less `rf`",
-    "log_excess": "Log `mkt`",
-}
-returns = pl.col(*series_labels)
+crsp_labels = [f"`{name}` − `rf`" for name in crsp_indices]
+series_labels = ["`mkt`", *crsp_labels, r"$\log(1 + \mathrm{MKT})$"]
+excess_returns = market.select("mkt", pl.col(*crsp_indices) - pl.col("rf"), "log_excess")
+returns = pl.all()
 market_summary = (
-    market
+    excess_returns
     .select(
-        pl.lit(list(series_labels.values())).alias("Series"),
-        pl.concat_list(returns.mean() * 100).alias("Monthly mean (%)"),
-        pl.concat_list(returns.std() * 100).alias("Monthly SD (%)"),
-        pl.concat_list(returns.mean() * 12**0.5 / returns.std())
-        .alias("Annualized Sharpe"),
+        pl.lit(series_labels).alias("Series"),
+        pl.concat_list(100 * returns.mean()).alias("Mean"),
+        pl.concat_list(100 * returns.std()).alias("SD"),
+        pl.concat_list(100 * returns.min()).alias("Min"),
+        pl.concat_list(100 * returns.quantile(0.05, interpolation="linear")).alias("5%"),
+        pl.concat_list(100 * returns.median()).alias("Median"),
+        pl.concat_list(100 * returns.quantile(0.95, interpolation="linear")).alias("95%"),
+        pl.concat_list(100 * returns.max()).alias("Max"),
+        pl.concat_list(12**0.5 * returns.mean() / returns.std()).alias("Sharpe"),
+        pl.concat_list(pl.corr(returns, "mkt")).alias("Corr"),
     )
     .explode(pl.all())
-    .with_columns(pl.col(pl.Float64).round(3))
 )
-market_summary.with_columns(pl.col(pl.Float64).cast(pl.String)).eap.show_table()
+(
+    market_summary
+    .with_columns(
+        pl.col("Mean", "SD", "Sharpe").map_elements("{:.3f}".format, return_dtype=pl.String),
+        pl.col("Corr").map_elements("{:.4f}".format, return_dtype=pl.String),
+    )
+    .eap.show_table()
+)
 ```
+
+Summary Statistics for Monthly Market Excess Returns (1926–2012)
+[Each row summarizes 1,038 monthly observations from July 1926 through December 2012.
+The four CRSP rows use index returns from `crsp.msi` less the risk-free rate (`rf`).
+The last row uses the log of one plus the Fama–French market factor (`mkt`).
+Returns are in percent.
+*Sharpe* is the annualized Sharpe ratio, calculated as $\sqrt{12}$ times *Mean* divided by *SD*.
+*Corr* is the correlation of the series with `mkt`.]{.table-caption-note}
+
+:::
 
 **[Cumulative market excess returns]{#cumulative-market-excess-returns}**
 
@@ -547,10 +707,14 @@ plot_cumulative_returns(market_path, y_label="Cumulative market excess return")
 
 **[Drawdowns]{#drawdowns}**
 
-The compounded line makes early losses look small compared with later ones.
-To measure a drawdown, divide the value at the trough by the value at the preceding peak, then subtract one.
-Use the peak and trough months described in BEM; the recovery month is the first later month back at or above the old peak.
-Month names here refer to end-of-month values, so an episode that begins in September uses the August close as its reference.
+@bali2016 [pp. 119–120] use Figure 7.5 to illustrate how small the 1929 crash looks on the compounded-return line despite a peak-to-trough loss of nearly 85%.
+@tbl-bem7-drawdowns gives the losses and recovery dates for the four episodes they discuss.
+
+After reaching its low in June 1932, the compounded market excess return took until April 1945 to regain its August 1929 peak.
+The decline that began in December 1968 was smaller, but the series spent more than 14 years below its previous high.
+It fell 56% between November 1968 and September 1974 and regained its November 1968 peak in April 1983.
+
+::: {#tbl-bem7-drawdowns}
 
 ```{python}
 #| code-fold: true
@@ -558,7 +722,7 @@ Month names here refer to end-of-month values, so an episode that begins in Sept
 episodes = [
     ("1929 crash", date(1929, 8, 1), date(1932, 6, 1)),
     ("1968–1974 decline", date(1968, 11, 1), date(1974, 9, 1)),
-    ("Dot-com bust and financial crisis", date(2000, 3, 1), date(2009, 2, 1)),
+    ("Dot-com bust and GFC", date(2000, 3, 1), date(2009, 2, 1)),
     ("1987 crash", date(1987, 8, 1), date(1987, 11, 1)),
 ]
 
@@ -572,30 +736,63 @@ def measure_drawdown(episode, peak, trough):
     )["month"].first()
     return {
         "Episode": episode,
-        "Peak": peak.strftime("%Y-%m"),
-        "Trough": trough.strftime("%Y-%m"),
-        "Drawdown (%)": round(100 * (trough_value / peak_value - 1), 1),
-        "Recovery": recovery.strftime("%Y-%m") if recovery else "Not by 2012-12",
+        "Peak": peak.strftime("%b %Y"),
+        "Trough": trough.strftime("%b %Y"),
+        "Drawdown (%)": f"{100 * (trough_value / peak_value - 1):.1f}",
+        "Recovery": recovery.strftime("%b %Y") if recovery else "Not by Dec 2012",
     }
 
-pl.DataFrame([measure_drawdown(*episode) for episode in episodes])
+pl.DataFrame([measure_drawdown(*episode) for episode in episodes]).eap.show_table()
 ```
 
-The daily Fama–French file shows the individual crash-day returns in October 1929 and October 1987.^[
+Drawdowns in the Compounded Market Excess Return
+[The drawdown is the percentage change from the peak to the trough, measured at month-end.
+For example, the September 1929 decline is measured from the end of August.
+Recovery is the first subsequent month-end at which the series regains or exceeds its previous peak.
+The 2000–2009 drawdown spans both the dot-com bust and the global financial crisis (GFC).]{.table-caption-note}
+
+:::
+
+The dot-com bust and the GFC appear in a single row because the recovery between them was incomplete [@bali2016, p. 119].
+By May 2007 the compounded market excess return had come within 6% of its March 2000 peak.
+It fell again during the GFC, reaching a trough in February 2009 some 54% below that peak.
+The series had yet to regain its March 2000 level when the sample ended in December 2012.
+
+The 1987 decline was much more abrupt.
+The series lost 31% between August and November 1987 and regained its August peak in May 1991 [@bali2016, p. 120].
+On Black Monday, October 19, the market excess return was −17.44% in a single day.
+@tbl-bem7-crash-days gives the daily market excess returns for Black Monday and for the two trading days BEM highlight in October 1929.^[
     Compounding the October 28 and 29, 1929 returns gives a loss of 21.9%.
     BEM §7.3 reports a loss of more than 23% for those two days.
 ]
 
+::: {#tbl-bem7-crash-days}
+
 ```{python}
 #| code-fold: true
+
 daily_market = get_ff_factors("daily", vintage=vintage)
 (
     daily_market
-    .filter(pl.col("date").is_in([date(1929, 10, 28), date(1929, 10, 29), date(1987, 10, 19)]))
-    .select("date", market_excess_pct=(100 * pl.col("mktrf")).round(2))
+    .filter(pl.col("date").is_in(
+        [date(1929, 10, 28),
+         date(1929, 10, 29),
+         date(1987, 10, 19)
+        ])
+    )
     .sort("date")
+    .select(
+        pl.col("date").dt.strftime("%B %d, %Y").alias("Date"),
+        (100 * pl.col("mktrf")).alias("Market excess return (%)"),
+    )
+    .eap.show_table()
 )
 ```
+
+Daily Market Excess Returns During the 1929 and 1987 Crashes
+[Each entry is the Fama–French market return less the risk-free return for that trading day, expressed as a percentage.]{.table-caption-note}
+
+:::
 
 ## The CAPM Risk Model {#sec-bem7-capm}
 

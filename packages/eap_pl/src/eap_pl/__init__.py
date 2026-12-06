@@ -17,6 +17,7 @@ from ._beta import (
     rolling_daily_beta,
 )
 from ._characteristics import build_bm, build_book_to_market, build_sizes
+from ._cpi import get_cpi
 from ._data import (
     build_annual_panel,
     load_pastor_stambaugh_2013,
@@ -70,6 +71,7 @@ __all__ = [
     "daily_slope",
     "fama_macbeth_table",
     "format_fit",
+    "get_cpi",
     "get_ff_factors",
     "hac",
     "load_annual_betas",

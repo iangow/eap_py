@@ -6,6 +6,8 @@ import polars as pl
 
 from era_pl import load_parquet
 
+from ._cpi import get_cpi
+
 
 def build_sizes(cpi_path: str | Path = "data/cpi-aucns.csv") -> pl.LazyFrame:
     """Build monthly and June-based market capitalization for the BEM sample.
@@ -67,9 +69,7 @@ def build_sizes(cpi_path: str | Path = "data/cpi-aucns.csv") -> pl.LazyFrame:
         .drop("june")
     )
 
-    cpi = pl.read_csv(cpi_path, try_parse_dates=True).rename(
-        {"observation_date": "month", "CPIAUCNS": "cpi"}
-    )
+    cpi = get_cpi(cpi_path)
     cpi_2012 = cpi.filter(pl.col("month") == pl.date(2012, 12, 1))["cpi"].item()
 
     all_sizes = (

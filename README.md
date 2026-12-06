@@ -24,7 +24,9 @@ vintages used in the book are listed in [Preliminaries](data.qmd).
 uv run scripts/download_wrds_tables.py
 ```
 
-Download the CPI series for the replication chapters.
+`eap_pl.get_cpi()` downloads the monthly, non-seasonally adjusted US CPI-U
+from FRED on first use and reuses `data/cpi-aucns.csv` on later runs.
+You can also download the same CSV directly.
 
 ```sh
 mkdir -p data

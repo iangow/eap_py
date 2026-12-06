@@ -17,7 +17,7 @@ import polars as pl
 
 from eap_pl import (
     bivariate_months, bivariate_panel, build_bm, build_sizes,
-    correlation_matrix, fama_macbeth_table, mean_cross_sections, monthly_panel,
+    correlation_matrix, fama_macbeth_table, get_cpi, mean_cross_sections, monthly_panel,
     period_correlations, persistence, plot_factor, univariate_panel,
 )
 ```
@@ -116,9 +116,7 @@ For the dollar amounts in the table, express both in December 2012 dollars using
 The common deflator leaves the book-to-market ratio unchanged.
 
 ```{python}
-cpi = pl.read_csv("data/cpi-aucns.csv", try_parse_dates=True).rename(
-    {"observation_date": "month", "CPIAUCNS": "cpi"}
-)
+cpi = get_cpi()
 cpi_2012 = cpi.filter(pl.col("month") == pl.date(2012, 12, 1))["cpi"].item()
 value_panel = (
     panel
