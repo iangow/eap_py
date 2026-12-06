@@ -25,23 +25,27 @@ from eap_pl import get_ff_factors, load_parquet, plot_cumulative_returns
 
 ### Accessing CRSP data {#accessing-crsp-data .unnumbered}
 
-In 2016, Wharton Research Data Services (WRDS) distributed CRSP data as SAS files.
-The authors logged in to WRDS over SSH to read those files, so the file and variable names in their book follow the SAS data sets [@bali2016, p. 104].
-They also describe obtaining the data through the WRDS web query forms or directly from CRSP.
-By March 2017, researchers could also query the WRDS PostgreSQL database.^[For example, [this code from March 2017](https://github.com/iangow/wrds_pg/commit/1dfb6da812a6a6128464b91d1dba6a91078f2f5e) queries the WRDS PostgreSQL server.]
+When @bali2016 was written in 2016, Wharton Research Data Services (WRDS) primarily distributed CRSP data as SAS files.
+@bali2016 [p. 104] describe logging in to WRDS over SSH to obstain those SAS files, and the file and variable names in their book mirror those of the SAS data sets.
 
-I prefer to work from the underlying tables because a reader can see how I constructed the sample.
-To reproduce a web query, a reader needs to know which securities, dates, and variables I selected on the form.
+While @bali2016 also describe obtaining the data through the WRDS web query forms, reproducibility is enhanced if researchers work from the underlying tables.
+To reproduce a web query, a reader needs to know which securities, dates, and variables were selected on the form.
 Some forms also draw on several tables without making clear how the records were matched.^[See the discussion of [canonical WRDS data](https://iangow.github.io/far_book/parquet-wrds.html#canonical-wrds-data) in @GowDing2024.]
+In contrast, a reference to say `crsp.dsf` makes it clear what data set was being used by the researcher, although more information would be needed to determine the precise "vintage" used.
+There are also limitations on the size of data sets that can be returned by the WRDS web query.
+In short, I believe that serious researchers should not use the WRDS web query.
 
-For example, `crsp.dsf` refers to the same legacy CRSP daily stock file in SAS and PostgreSQL.
+Since 2017, WRDS has also offered data through its WRDS PostgreSQL database.^[For example, [this code from March 2017](https://github.com/iangow/wrds_pg/commit/1dfb6da812a6a6128464b91d1dba6a91078f2f5e) queries the WRDS PostgreSQL server.]
+In contrast to the web query, using the database provides a high degree of reproducibility, even across the SAS and PostgreSQL sources.
+For example, `crsp.dsf` can be used to refer to the same legacy CRSP daily stock file in both SAS and PostgreSQL.
 In SAS, `dsf` is a data set in the `crsp` library.
 In PostgreSQL, it is a table in the `crsp` schema.
-My Parquet repository preserves these names (@sec-create-data-repository), so `load_parquet("dsf", schema="crsp")` scans the file `crsp/dsf.parquet` under `DATA_DIR`.
+My `db2pq` package is designed to support a Parquet data repository that preserves these names (@sec-create-data-repository), so `load_parquet("dsf", schema="crsp")` can be understood to refer to the same data as `crsp.dsf` does in SAS or PostgreSQL.^[While `db2pq` creates Parquet files from data in the WRDS PostgreSQL database, there is also my older `wrds2pg` package, which can generate Parquet data sets from WRDS's SAS data files.]
 
-The price variable, `prc`, illustrates one difference between the SAS and PostgreSQL versions of `crsp.dsf`.
+While the SAS and PostgreSQL versions of `crsp.dsf` represent the same underlying data, they are not identical in every respect.
+One difference between the SAS and PostgreSQL versions of `crsp.dsf` is how they store certain variables.
 SAS stores numeric variables as floating-point numbers, normally in double precision, and a format controls how many decimal places are displayed.
-In PostgreSQL, `prc` has type `NUMERIC(11, 5)`, which stores up to eleven decimal digits, five of them after the decimal point.
+In PostgreSQL, `prc` in `crsp.dsf` has type `NUMERIC(11, 5)`, which stores up to eleven decimal digits, five of them after the decimal point.
 For example, this type stores a price of `10.10` exactly, whereas double precision stores the nearest value it can represent in binary.^[See the [PostgreSQL documentation on numeric types](https://www.postgresql.org/docs/current/datatype-numeric.html).]
 
 The Parquet file produced by `db2pq` preserves the precision and scale of `prc` using the Parquet logical type `DECIMAL(11, 5)`.
@@ -62,7 +66,9 @@ dsf.collect_schema()["prc"]
 
 Double precision is also the usual numeric type in R, and `pandas.read_sql_query()` converts decimal values to floating point by default.
 I would expect this choice to make little practical difference in the analyses here.
-For example, rounding the double-precision prices in `crsp.dsf` back to five decimal places recovers every nonmissing price in my extract.
+For example, the double-precision value of `10.10` is approximately `10.09999999999999964`.
+Rounding that value to the five decimal places in the CRSP file gives `10.10000`, the original price.
+For every nonmissing price in my `crsp.dsf` extract, the rounded double-precision value matches the original decimal value.
 
 ### The CRSP US-Based Common Stock Sample {#build-the-monthly-common-stock-sample}
 
