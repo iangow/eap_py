@@ -531,6 +531,8 @@ window.Quarto = {
   </ul></li>
   <li><a href="#sec-bem-returns" id="toc-sec-bem-returns" class="nav-link" data-scroll-target="#sec-bem-returns"><span class="header-section-number">7.2</span> Stock Returns and Excess Returns</a>
   <ul class="collapse">
+  <li><a href="#delisting-returns" id="toc-delisting-returns" class="nav-link" data-scroll-target="#delisting-returns">Delisting returns</a></li>
+  <li><a href="#summary-statistics-for-returns-19262012" id="toc-summary-statistics-for-returns-19262012" class="nav-link" data-scroll-target="#summary-statistics-for-returns-19262012">Summary Statistics for Returns (1926–2012)</a></li>
   <li><a href="#july-1963december-2012-table-7.3" id="toc-july-1963december-2012-table-7.3" class="nav-link" data-scroll-target="#july-1963december-2012-table-7.3"><span class="header-section-number">7.2.1</span> CRSP Sample (1963–2012)</a></li>
   </ul></li>
   <li><a href="#sec-bem7-market" id="toc-sec-bem7-market" class="nav-link" data-scroll-target="#sec-bem7-market"><span class="header-section-number">7.3</span> The Market Factor</a></li>
@@ -561,27 +563,68 @@ window.Quarto = {
 </header>
 
 
-<div class="callout callout-style-default callout-warning callout-titled">
+<div class="review-partial callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span>Early draft
+<span class="screen-reader-only">Warning</span>Partially reviewed
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>This chapter is an early draft and I have not yet carefully reviewed it. Also the APIs used in the examples may change as I continue working on the book.</p>
+<p>I have reviewed parts of this chapter. The APIs used in the examples may change as I continue working on the book.</p>
 </div>
 </div>
+<style>
+[id^="tbl-bem7-"] .cell-output-display {
+  max-width: 100%;
+  overflow-x: auto;
+}
+[id^="tbl-bem7-"] figcaption {
+  color: var(--bs-body-color);
+}
+#quarto-document-content [id^="tbl-bem7-"] .gt_table :is(th, td) {
+  border-block-width: 0;
+}
+#quarto-document-content [id^="tbl-bem7-"] :is(table.gt_table, .gt_col_headings, .gt_table_body) {
+  border-block-width: 1px;
+}
+#quarto-document-content [id^="tbl-bem7-"] .gt_col_heading {
+  font-weight: normal;
+}
+#quarto-document-content [id^="tbl-bem7-returns-"] .gt_col_heading {
+  font-style: italic;
+}
+[id^="tbl-bem7-"] .table-caption-note code {
+  color: inherit;
+  background-color: transparent;
+  padding: 0;
+}
+#tbl-bem7-sic figure {
+  max-width: 36rem;
+  margin-inline: auto;
+}
+#tbl-bem7-crash-days figure {
+  max-width: 28rem;
+  margin-inline: auto;
+}
+#quarto-document-content #tbl-bem7-drawdowns td:first-child {
+  white-space: normal;
+}
+#quarto-document-content #tbl-bem7-sic :is(th, td):nth-child(2) {
+  text-align: left;
+  white-space: normal;
+}
+</style>
 <p>This chapter reconstructs the figures and tables in Chapter 7 of <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span>. I use a later snapshot of legacy CRSP (SIZ), the same data format used by the authors. See <a href="data.html#tbl-data-vintages" class="quarto-xref">Table&nbsp;<span>1.1</span></a> for source update dates.</p>
-<div id="2024f73a" class="cell" data-execution_count="1">
+<div id="60bb5213" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> date</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> plotnine_polars <span class="im">import</span> aes, guide_legend</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> eap_pl <span class="im">import</span> get_ff_factors, load_parquet, plot_cumulative_returns</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> eap_pl <span class="im">import</span> get_cpi, get_ff_factors, load_parquet, plot_cumulative_returns</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <section id="the-us-stock-market" class="level2" data-number="7.1">
 <h2 data-number="7.1" class="anchored" data-anchor-id="the-us-stock-market"><span class="header-section-number">7.1</span> The US Stock Market</h2>
@@ -591,20 +634,22 @@ window.Quarto = {
 <p>The authors also describe the option of obtaining CRSP data through the WRDS web query forms. WRDS lets users save a query, but a reader still needs to know which securities, dates, and variables the researcher selected. Some forms also draw on several tables without making clear how the records were matched.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a> Large browser downloads may have to be split into several queries.<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a> For published research, I recommend starting from the underlying tables and including the code that selects and transforms the data, as I do throughout this book.</p>
 <p>In 2017, WRDS made its PostgreSQL database available to researchers.<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a> The name <code>crsp.dsf</code> identifies the legacy CRSP daily stock file. In SAS, <code>dsf</code> is a data set in the <code>crsp</code> library. In PostgreSQL, it is a table in the <code>crsp</code> schema. I use <code>db2pq</code> to create a local Parquet repository that preserves these names (<a href="data.html#sec-create-data-repository" class="quarto-xref"><span>Section 1.1.1.5</span></a>).<a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a> The call <code>load_parquet("dsf", schema="crsp")</code> reads the local copy of <code>crsp.dsf</code>. For a given data vintage, all three versions of <code>crsp.dsf</code> provide the same starting point for any analysis.</p>
 <p>While the SAS and PostgreSQL versions of <code>crsp.dsf</code> represent the same underlying data, they are not identical in every respect. One difference is how prices are stored. SAS stores numeric variables as floating-point numbers, normally in double precision, and a format controls how many decimal places are displayed. In the PostgreSQL version of <code>crsp.dsf</code>, <code>prc</code> has type <code>NUMERIC(11, 5)</code>, which stores up to eleven decimal digits, five of them after the decimal point. For example, this type stores a price of <code>10.10</code> exactly, whereas double precision stores the nearest value it can represent in binary.<a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a></p>
-<p>The Parquet file produced by <code>db2pq</code> preserves the precision and scale of <code>prc</code> using the Parquet logical type <code>DECIMAL(11, 5)</code>. Arrow reads this column as <code>decimal128(11, 5)</code>. To keep its decimal type in Polars, set <code>convert_decimals=False</code>.</p>
-<div id="6c0b4a1e" class="cell" data-execution_count="2">
+<p>The Parquet file produced by <code>db2pq</code> preserves the precision and scale of <code>prc</code> using the Parquet logical type <code>DECIMAL(11, 5)</code>. Arrow reads this column as <code>decimal128(11, 5)</code>. In <a href="liquidity.html" class="quarto-xref"><span>Chapter 13</span></a> I use <code>prc</code>, the daily return (<code>ret</code>), and trading volume (<code>vol</code>) to calculate Amihud illiquidity. Setting <code>convert_decimals=False</code> preserves the decimal types of all three columns in Polars.</p>
+<div id="ed253fbf" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>dsf <span class="op">=</span> load_parquet(<span class="st">"dsf"</span>, schema<span class="op">=</span><span class="st">"crsp"</span>, convert_decimals<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>dsf.collect_schema()[<span class="st">"prc"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>dsf.select(<span class="st">"prc"</span>, <span class="st">"ret"</span>, <span class="st">"vol"</span>).collect_schema()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display" data-execution_count="2">
-<pre><code>Decimal(precision=11, scale=5)</code></pre>
+<pre><code>Schema([('prc', Decimal(precision=11, scale=5)),
+        ('ret', Decimal(precision=10, scale=6)),
+        ('vol', Decimal(precision=10, scale=0))])</code></pre>
 </div>
 </div>
 <p>By default, <code>load_parquet()</code> converts decimal columns to <code>Float64</code>, the double-precision type in Polars.</p>
-<div id="5b0a6fba" class="cell" data-execution_count="3">
+<div id="5a4009a6" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>dsf <span class="op">=</span> load_parquet(<span class="st">"dsf"</span>, schema<span class="op">=</span><span class="st">"crsp"</span>)</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>dsf.collect_schema()[<span class="st">"prc"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>dsf.select(<span class="st">"prc"</span>, <span class="st">"ret"</span>, <span class="st">"vol"</span>).collect_schema()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display" data-execution_count="3">
-<pre><code>Float64</code></pre>
+<pre><code>Schema([('prc', Float64), ('ret', Float64), ('vol', Float64)])</code></pre>
 </div>
 </div>
 <p>Double precision is also the usual numeric type in R, and <a href="https://pandas.pydata.org/docs/reference/api/pandas.read_sql_query.html"><code>pandas.read_sql_query()</code></a> attempts to convert decimal values to floating point by default. I would expect this choice to make little practical difference in the analyses here. For example, the double-precision value of <code>10.10</code> is approximately <code>10.09999999999999964</code>. Rounding that value to the five decimal places in the CRSP file gives <code>10.10000</code>, the original price. For every nonmissing price in my <code>crsp.dsf</code> extract, the rounded double-precision value matches the original decimal value.</p>
@@ -612,7 +657,7 @@ window.Quarto = {
 <section id="build-the-monthly-common-stock-sample" class="level3" data-number="7.1.1">
 <h3 data-number="7.1.1" class="anchored" data-anchor-id="build-the-monthly-common-stock-sample"><span class="header-section-number">7.1.1</span> The CRSP US-Based Common Stock Sample</h3>
 <p>For market capitalization, use the absolute alternate price times shares outstanding. Dividing by 1,000 gives millions of dollars because CRSP reports shares in thousands.</p>
-<div id="cb654ec2" class="cell" data-execution_count="4">
+<div id="1a258bac" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>first <span class="op">=</span> pl.date(<span class="dv">1925</span>, <span class="dv">12</span>, <span class="dv">1</span>)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>last <span class="op">=</span> pl.date(<span class="dv">2012</span>, <span class="dv">12</span>, <span class="dv">1</span>)</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -628,7 +673,7 @@ window.Quarto = {
 <span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>At each calendar month-end, keep securities with a historical share code of 10 or 11. The names records define the universe, so the left join retains eligible stocks across exchanges and when price is missing.</p>
-<div id="b5f077b8" class="cell" data-execution_count="5">
+<div id="4d8a7657" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>names <span class="op">=</span> (</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    load_parquet(<span class="st">"msenames"</span>, <span class="st">"crsp"</span>)</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    .<span class="bu">filter</span>(</span>
@@ -650,7 +695,7 @@ window.Quarto = {
 <span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>universe <span class="op">=</span> names.join(msf, on<span class="op">=</span>[<span class="st">"permno"</span>, <span class="st">"month"</span>], how<span class="op">=</span><span class="st">"left"</span>, validate<span class="op">=</span><span class="st">"1:1"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>I use the June 2014 Fama–French archive, with the same month-start dates as the stock data for the later return comparisons.</p>
-<div id="d89cc24e" class="cell" data-execution_count="6">
+<div id="079b88b3" class="cell" data-execution_count="6">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>vintage <span class="op">=</span> <span class="st">"201406"</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>factors <span class="op">=</span> (</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    get_ff_factors(<span class="st">"monthly"</span>, vintage<span class="op">=</span>vintage).lazy()</span>
@@ -658,15 +703,10 @@ window.Quarto = {
 <span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    .<span class="bu">filter</span>(pl.col(<span class="st">"month"</span>).is_between(first, last))</span>
 <span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>For the market-value figures, I load the monthly CPI and take December 2012 as the base month.</p>
-<div id="695ee098" class="cell" data-execution_count="7">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>cpi <span class="op">=</span> (</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    pl.read_csv(<span class="st">"data/cpi-aucns.csv"</span>, try_parse_dates<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    .rename({<span class="st">"observation_date"</span>: <span class="st">"month"</span>, <span class="st">"CPIAUCNS"</span>: <span class="st">"cpi"</span>})</span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> cpi.<span class="bu">filter</span>(pl.col(<span class="st">"month"</span>).is_between(first, last))[<span class="st">"month"</span>].n_unique() <span class="op">!=</span> <span class="dv">1045</span>:</span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="st">"Refresh the CPI file for December 1925–December 2012; see README."</span>)</span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>cpi_2012 <span class="op">=</span> cpi.<span class="bu">filter</span>(pl.col(<span class="st">"month"</span>) <span class="op">==</span> last)[<span class="st">"cpi"</span>].item()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>To express market values in December 2012 dollars, I use the Bureau of Labor Statistics’ monthly all-items Consumer Price Index for All Urban Consumers (CPI-U), without seasonal adjustment. The series is available from FRED as <a href="https://fred.stlouisfed.org/series/CPIAUCNS"><code>CPIAUCNS</code></a>. <a href="eap_pl/reference/get_cpi.html"><code>get_cpi()</code></a> downloads the December 1925–December 2012 observations on first use and reads the local copy in <code>data/cpi-aucns.csv</code> on subsequent calls.</p>
+<div id="291e33e5" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>cpi <span class="op">=</span> get_cpi()</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>cpi_2012 <span class="op">=</span> cpi.<span class="bu">filter</span>(pl.col(<span class="st">"month"</span>) <span class="op">==</span> last)[<span class="st">"cpi"</span>].item()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="sec-bem7-composition" class="level3" data-number="7.1.2">
@@ -675,7 +715,7 @@ window.Quarto = {
 <section id="exchanges" class="level4 unnumbered unlisted">
 <h4 class="unnumbered unlisted anchored" data-anchor-id="exchanges">Stock Exchange Composition of CRSP Sample</h4>
 <p>The book groups exchange codes 1 and 31 as NYSE, 2 and 32 as AMEX, and 3 and 33 as Nasdaq. All remaining codes go into <em>Other</em>.</p>
-<div id="40794774" class="cell" data-execution_count="8">
+<div id="443a2d95" class="cell" data-execution_count="9">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>exchange <span class="op">=</span> (</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    pl.when(pl.col(<span class="st">"exchcd"</span>).is_in([<span class="dv">1</span>, <span class="dv">31</span>])).then(pl.lit(<span class="st">"NYSE"</span>))</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    .when(pl.col(<span class="st">"exchcd"</span>).is_in([<span class="dv">2</span>, <span class="dv">32</span>])).then(pl.lit(<span class="st">"AMEX"</span>))</span>
@@ -697,7 +737,7 @@ window.Quarto = {
 <span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> composition[<span class="st">"month"</span>].n_unique() <span class="op">==</span> <span class="dv">1045</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>For each month and exchange, count stocks and sum their real market capitalization. The grid includes months in which an exchange has no stocks, so those groups get a zero.</p>
-<div id="30951b0a" class="cell" data-execution_count="9">
+<div id="bc4f41aa" class="cell" data-execution_count="10">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> summarize_composition(sample, group, labels):</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    summary <span class="op">=</span> sample.group_by(<span class="st">"month"</span>, group).agg(</span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>        stocks<span class="op">=</span>pl.<span class="bu">len</span>(),</span>
@@ -725,7 +765,7 @@ window.Quarto = {
 <span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>by_exchange <span class="op">=</span> pl.concat([total, by_exchange])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>I use the same plotting function for the count and market-value series, with the total shown in black.</p>
-<div id="cell-fig-bem7-exchange-count" class="cell" data-execution_count="10">
+<div id="cell-fig-bem7-exchange-count" class="cell" data-execution_count="11">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> plot_composition(data, group, labels, measure, y_label):</span>
@@ -751,7 +791,7 @@ window.Quarto = {
 <span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>plot_composition(by_exchange, <span class="st">"exchange"</span>, [<span class="st">"Total"</span>, <span class="op">*</span>exchange_labels],</span>
 <span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"stocks"</span>, <span class="st">"Number of stocks"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<div class="cell-output cell-output-display" data-execution_count="10">
+<div class="cell-output cell-output-display" data-execution_count="11">
 <div id="fig-bem7-exchange-count" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Stock counts jump when AMEX and Nasdaq stocks enter the sample. Total count peaks in the late 1990s.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-bem7-exchange-count-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -764,13 +804,13 @@ Figure&nbsp;7.1: Number of stocks by exchange, recreating the series in BEM Figu
 </div>
 </div>
 </div>
-<div id="cell-fig-bem7-exchange-value" class="cell" data-execution_count="11">
+<div id="cell-fig-bem7-exchange-value" class="cell" data-execution_count="12">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>plot_composition(by_exchange, <span class="st">"exchange"</span>, [<span class="st">"Total"</span>, <span class="op">*</span>exchange_labels],</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"value"</span>, <span class="st">"Market value ($ billions, December 2012)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<div class="cell-output cell-output-display" data-execution_count="11">
+<div class="cell-output cell-output-display" data-execution_count="12">
 <div id="fig-bem7-exchange-value" class="quarto-float quarto-figure quarto-figure-center anchored" alt="The NYSE accounts for most of the sample market value. Nasdaq grows considerably in the late 1990s.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-bem7-exchange-value-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -788,8 +828,7 @@ Figure&nbsp;7.2: Market value by exchange, recreating the series in BEM Figure 7
 </section>
 <section id="industries" class="level4 unnumbered unlisted">
 <h4 class="unnumbered unlisted anchored" data-anchor-id="industries">Industry Composition of CRSP Sample</h4>
-<p>I use the security’s current SIC code rather than a code carried back from a later date. <a href="https://www.osha.gov/data/sic-manual">OSHA’s SIC manual</a> describes the divisions. The table uses the intervals in BEM Table 7.1, with shortened labels. Keep zero and null codes separate from nonmissing codes that do not fall in a listed interval.</p>
-<div class="cell" data-execution_count="12">
+<p>I use the security’s current SIC code rather than a code carried back from a later date. <a href="https://www.osha.gov/data/sic-manual">OSHA’s SIC manual</a> describes the divisions. I use the SIC divisions in <a href="#tbl-bem7-sic" class="quarto-xref">Table&nbsp;<span>7.1</span></a> and abbreviate the industry names in the figures. Keep zero and null codes separate from nonmissing codes that do not fall in a listed interval.</p>
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>sic_divisions <span class="op">=</span> pl.DataFrame({</span>
@@ -799,97 +838,152 @@ Figure&nbsp;7.2: Market value by exchange, recreating the series in BEM Figure 7
 <span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"Transport and utilities"</span>, <span class="st">"Wholesale"</span>, <span class="st">"Retail"</span>,</span>
 <span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"Finance"</span>, <span class="st">"Services"</span>, <span class="st">"Public administration"</span>],</span>
 <span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>})</span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> pl.Config(tbl_rows<span class="op">=</span><span class="dv">12</span>):</span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    display(sic_divisions)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>industry_names <span class="op">=</span> {</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Agriculture"</span>: <span class="st">"Agriculture, forestry, and fishing"</span>,</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Transport and utilities"</span>: <span class="st">"Transportation, communications, electric, gas, and sanitary services"</span>,</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Wholesale"</span>: <span class="st">"Wholesale trade"</span>,</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Retail"</span>: <span class="st">"Retail trade"</span>,</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Finance"</span>: <span class="st">"Finance, insurance, and real estate"</span>,</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>(</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>    sic_divisions.select(</span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>        pl.<span class="bu">format</span>(<span class="st">"</span><span class="sc">{}</span><span class="st">–</span><span class="sc">{}</span><span class="st">"</span>, <span class="st">"first_sic"</span>, <span class="st">"last_sic"</span>).alias(<span class="st">"SIC Codes"</span>),</span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>        pl.col(<span class="st">"industry"</span>).replace(industry_names).alias(<span class="st">"Industries"</span>),</span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a>    .eap.show_table()</span>
+<span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<div id="tbl-bem7-sic" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="12">
+<div id="tbl-bem7-sic" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-bem7-sic-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;7.1: SIC code ranges used in the industry breakdown (BEM Table 7.1).
+Table&nbsp;7.1: SIC Industry Code Divisions <span class="table-caption-note">Each range includes both endpoints and gives the SIC codes assigned to that industry.</span>
 </figcaption>
 <div aria-describedby="tbl-bem7-sic-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div id="533a54ad" class="cell" data-execution_count="13">
 <div class="cell-output cell-output-display">
-<div><style>
-.dataframe > thead > tr,
-.dataframe > tbody > tr {
-  text-align: right;
-  white-space: pre-wrap;
-}
+<div id="qeuxbhkifx" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+#qeuxbhkifx table {
+          font-family: inherit;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#qeuxbhkifx thead, tbody, tfoot, tr, td, th { border-style: none; }
+ tr { background-color: transparent; }
+#qeuxbhkifx p { margin: 0; padding: 0; }
+ #qeuxbhkifx .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #qeuxbhkifx .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #qeuxbhkifx .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #qeuxbhkifx .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #qeuxbhkifx .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #qeuxbhkifx .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #qeuxbhkifx .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #qeuxbhkifx .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #qeuxbhkifx .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #qeuxbhkifx .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #qeuxbhkifx .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #qeuxbhkifx .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #qeuxbhkifx .gt_spanner_row { border-bottom-style: hidden; }
+ #qeuxbhkifx .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #qeuxbhkifx .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #qeuxbhkifx .gt_from_md> :first-child { margin-top: 0; }
+ #qeuxbhkifx .gt_from_md> :last-child { margin-bottom: 0; }
+ #qeuxbhkifx .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #qeuxbhkifx .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #qeuxbhkifx .gt_indent_1 { text-indent: 5px; }
+ #qeuxbhkifx .gt_indent_2 { text-indent: calc(5px * 2); }
+ #qeuxbhkifx .gt_indent_3 { text-indent: calc(5px * 3); }
+ #qeuxbhkifx .gt_indent_4 { text-indent: calc(5px * 4); }
+ #qeuxbhkifx .gt_indent_5 { text-indent: calc(5px * 5); }
+ #qeuxbhkifx .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #qeuxbhkifx .gt_row_group_first td { border-top-width: 2px; }
+ #qeuxbhkifx .gt_row_group_first th { border-top-width: 2px; }
+ #qeuxbhkifx .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #qeuxbhkifx .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #qeuxbhkifx .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #qeuxbhkifx .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #qeuxbhkifx .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #qeuxbhkifx .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #qeuxbhkifx .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #qeuxbhkifx .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #qeuxbhkifx .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #qeuxbhkifx .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #qeuxbhkifx .gt_left { text-align: left; }
+ #qeuxbhkifx .gt_center { text-align: center; }
+ #qeuxbhkifx .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #qeuxbhkifx .gt_font_normal { font-weight: normal; }
+ #qeuxbhkifx .gt_font_bold { font-weight: bold; }
+ #qeuxbhkifx .gt_font_italic { font-style: italic; }
+ #qeuxbhkifx .gt_super { font-size: 65%; }
+ #qeuxbhkifx .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #qeuxbhkifx .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #qeuxbhkifx .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #qeuxbhkifx .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #qeuxbhkifx .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #qeuxbhkifx .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ 
 </style>
-<small>shape: (10, 3)</small>
-<table class="dataframe cell caption-top table table-sm table-striped small" data-border="1">
+
+<table class="gt_table caption-top table table-sm table-striped small" data-quarto-bootstrap="false">
 <thead>
-<tr class="header">
-<th data-quarto-table-cell-role="th">first_sic</th>
-<th data-quarto-table-cell-role="th">last_sic</th>
-<th data-quarto-table-cell-role="th">industry</th>
-</tr>
-<tr class="even">
-<td>i64</td>
-<td>i64</td>
-<td>str</td>
+<tr class="gt_col_headings header">
+<th id="SIC-Codes" class="gt_col_heading gt_columns_bottom_border gt_left" data-quarto-table-cell-role="th" scope="col">SIC Codes</th>
+<th id="Industries" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Industries</th>
 </tr>
 </thead>
-<tbody>
+<tbody class="gt_table_body">
 <tr class="odd">
-<td>1</td>
-<td>999</td>
-<td>"Agriculture"</td>
+<td class="gt_row gt_left" headers="SIC-Codes">1–999</td>
+<td class="gt_row gt_right" headers="Industries">Agriculture, forestry, and fishing</td>
 </tr>
 <tr class="even">
-<td>1000</td>
-<td>1499</td>
-<td>"Mining"</td>
+<td class="gt_row gt_left" headers="SIC-Codes">1000–1499</td>
+<td class="gt_row gt_right" headers="Industries">Mining</td>
 </tr>
 <tr class="odd">
-<td>1500</td>
-<td>1799</td>
-<td>"Construction"</td>
+<td class="gt_row gt_left" headers="SIC-Codes">1500–1799</td>
+<td class="gt_row gt_right" headers="Industries">Construction</td>
 </tr>
 <tr class="even">
-<td>2000</td>
-<td>3999</td>
-<td>"Manufacturing"</td>
+<td class="gt_row gt_left" headers="SIC-Codes">2000–3999</td>
+<td class="gt_row gt_right" headers="Industries">Manufacturing</td>
 </tr>
 <tr class="odd">
-<td>4000</td>
-<td>4999</td>
-<td>"Transport and utilities"</td>
+<td class="gt_row gt_left" headers="SIC-Codes">4000–4999</td>
+<td class="gt_row gt_right" headers="Industries">Transportation, communications, electric, gas, and sanitary services</td>
 </tr>
 <tr class="even">
-<td>5000</td>
-<td>5199</td>
-<td>"Wholesale"</td>
+<td class="gt_row gt_left" headers="SIC-Codes">5000–5199</td>
+<td class="gt_row gt_right" headers="Industries">Wholesale trade</td>
 </tr>
 <tr class="odd">
-<td>5200</td>
-<td>5999</td>
-<td>"Retail"</td>
+<td class="gt_row gt_left" headers="SIC-Codes">5200–5999</td>
+<td class="gt_row gt_right" headers="Industries">Retail trade</td>
 </tr>
 <tr class="even">
-<td>6000</td>
-<td>6799</td>
-<td>"Finance"</td>
+<td class="gt_row gt_left" headers="SIC-Codes">6000–6799</td>
+<td class="gt_row gt_right" headers="Industries">Finance, insurance, and real estate</td>
 </tr>
 <tr class="odd">
-<td>7000</td>
-<td>8999</td>
-<td>"Services"</td>
+<td class="gt_row gt_left" headers="SIC-Codes">7000–8999</td>
+<td class="gt_row gt_right" headers="Industries">Services</td>
 </tr>
 <tr class="even">
-<td>9000</td>
-<td>9999</td>
-<td>"Public administration"</td>
+<td class="gt_row gt_left" headers="SIC-Codes">9000–9999</td>
+<td class="gt_row gt_right" headers="Industries">Public administration</td>
 </tr>
 </tbody>
 </table>
+
+
+</div>
 </div>
 </div>
 </div>
 </figure>
 </div>
-</div>
-<div id="81153bee" class="cell" data-execution_count="13">
+<div id="60d3c259" class="cell" data-execution_count="14">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>industry <span class="op">=</span> pl.coalesce([</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    pl.when(pl.col(<span class="st">"siccd"</span>).is_between(lo, hi)).then(pl.lit(name))</span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> lo, hi, name <span class="kw">in</span> sic_divisions.iter_rows()</span>
@@ -903,13 +997,13 @@ Table&nbsp;7.1: SIC code ranges used in the industry breakdown (BEM Table 7.1).
 <span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>    industry_labels.append(<span class="st">"Unclassified"</span>)</span>
 <span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>by_industry <span class="op">=</span> summarize_composition(classified, <span class="st">"industry"</span>, industry_labels)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="cell-fig-bem7-industry-count" class="cell" data-execution_count="14">
+<div id="cell-fig-bem7-industry-count" class="cell" data-execution_count="15">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>plot_composition(by_industry, <span class="st">"industry"</span>, industry_labels,</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"stocks"</span>, <span class="st">"Number of stocks"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<div class="cell-output cell-output-display" data-execution_count="14">
+<div class="cell-output cell-output-display" data-execution_count="15">
 <div id="fig-bem7-industry-count" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Manufacturing is the largest industry by stock count, with sharp changes in several industries when Nasdaq enters.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-bem7-industry-count-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -922,13 +1016,13 @@ Figure&nbsp;7.3: Number of stocks by SIC division, recreating the series in BEM 
 </div>
 </div>
 </div>
-<div id="cell-fig-bem7-industry-value" class="cell" data-execution_count="15">
+<div id="cell-fig-bem7-industry-value" class="cell" data-execution_count="16">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>plot_composition(by_industry, <span class="st">"industry"</span>, industry_labels,</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>                 <span class="st">"value"</span>, <span class="st">"Market value ($ billions, December 2012)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<div class="cell-output cell-output-display" data-execution_count="15">
+<div class="cell-output cell-output-display" data-execution_count="16">
 <div id="fig-bem7-industry-value" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Manufacturing has the largest market value. Communications, grouped with transport and utilities, and services grow during the dot-com boom.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-bem7-industry-value-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -946,9 +1040,13 @@ Figure&nbsp;7.4: Market value by SIC division, recreating the series in BEM Figu
 </section>
 <section id="sec-bem-returns" class="level2" data-number="7.2">
 <h2 data-number="7.2" class="anchored" data-anchor-id="sec-bem-returns"><span class="header-section-number">7.2</span> Stock Returns and Excess Returns</h2>
-<p>Start with eligible common stocks at the end of month <span class="math inline">\(t\)</span> and look up the return for the same security in month <span class="math inline">\(t+1\)</span>. Do not require it to remain in the common-stock universe in the holding month: that would screen out delistings.</p>
-<p>Chapter 7 uses the legacy CRSP delisting return in place of the regular monthly return if the stock delists. If no delisting return is recorded, it imputes a loss of 30% for the codes listed below and a loss of 100% for other delistings. This is the book’s convention for legacy data, not a reason to adjust the reported returns from CRSP CIZ a second time.</p>
-<div id="37a14446" class="cell" data-execution_count="16">
+<p>For each common stock in their sample at the end of month <span class="math inline">\(t\)</span>, BEM measure its return over month <span class="math inline">\(t+1\)</span>. For most stock-months, that return is simply <code>ret</code> in <code>crsp.msf</code> <span class="citation" data-cites="bali2016">(<a href="references.html#ref-bali2016" role="doc-biblioref">Bali et al. 2016, 111</a>)</span>. Subtracting the risk-free return for the same month gives the stock’s excess return.</p>
+<section id="delisting-returns" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="delisting-returns">Delisting returns</h3>
+<p>A stock that delists during month <span class="math inline">\(t+1\)</span> still belongs to the sample formed at the end of month <span class="math inline">\(t\)</span>. BEM ask what an investor who “held the stock through the delisting” would have received <span class="citation" data-cites="bali2016">(<a href="references.html#ref-bali2016" role="doc-biblioref">Bali et al. 2016, 111</a>)</span>. The investor may have had no warning that the stock would stop trading, and the last exchange price can differ from what the investor ultimately receives. BEM describe <code>dlret</code> in <code>crsp.msedelist</code> as the return to that investor.</p>
+<p>BEM write that “if the stock is delisted during that month, we take the delisting return” <span class="citation" data-cites="bali2016">(<a href="references.html#ref-bali2016" role="doc-biblioref">Bali et al. 2016, 112</a>)</span>. I follow this rule in the legacy CRSP data wherever the replications in this book call for delisting-adjusted returns. In a delisting month I take <code>dlret</code> as the entire monthly return, even when <code>ret</code> is also available.</p>
+<p>BEM draw on <span class="citation" data-cites="shumway1997">Shumway (<a href="references.html#ref-shumway1997" role="doc-biblioref">1997, 336, 340</a>)</span> for their treatment of missing delisting returns. Shumway used over-the-counter quotes and information on stocks that became worthless to supplement CRSP’s records for NYSE and AMEX stocks delisted for poor performance. The average delisting return in his expanded sample was about −30%. Omitting those losses overstates the returns earned by investors who held the stocks through delisting, so he suggested using −30% when a performance-related delisting return was missing.<a href="#fn7" class="footnote-ref" id="fnref7" role="doc-noteref"><sup>7</sup></a> I follow BEM’s rule when <code>dlret</code> is missing, assigning −30% if the delisting code (<code>dlstcd</code>) is 500, 520, 551–574, 580, or 584, and −100% otherwise.</p>
+<div id="f0a69b64" class="cell" data-execution_count="17">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>first_return <span class="op">=</span> pl.date(<span class="dv">1926</span>, <span class="dv">7</span>, <span class="dv">1</span>)</span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>first_return_late <span class="op">=</span> pl.date(<span class="dv">1963</span>, <span class="dv">7</span>, <span class="dv">1</span>)</span>
 <span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>hold_month <span class="op">=</span> pl.col(<span class="st">"month"</span>).dt.offset_by(<span class="st">"1mo"</span>)</span>
@@ -965,8 +1063,8 @@ Figure&nbsp;7.4: Market value by SIC division, recreating the series in BEM Figu
 <span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>imputed_delist <span class="op">=</span> pl.when(poor_performance).then(<span class="op">-</span><span class="fl">0.30</span>).otherwise(<span class="op">-</span><span class="fl">1.00</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>I join the regular and delisting returns to the formation universe by holding month. Subtracting that month’s risk-free return gives the two excess-return series.</p>
-<div id="2304a677" class="cell" data-execution_count="17">
+<p>I join the regular and delisting returns to the formation universe by holding month. Subtracting the holding month’s risk-free return (<code>rf</code>) from <code>ret_adj</code> gives <code>excess_adj</code>, the <span class="math inline">\(r_{t+1}\)</span> in the first row of BEM Table 7.2. Applying the same calculation to <code>ret_raw</code> gives <code>excess_raw</code>, the <span class="math inline">\(\mathit{ret}_{t+1}\)</span> in the third row <span class="citation" data-cites="bali2016">(<a href="references.html#ref-bali2016" role="doc-biblioref">Bali et al. 2016, 113–14</a>)</span>.</p>
+<div id="16bc32ce" class="cell" data-execution_count="18">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>return_panel <span class="op">=</span> (</span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>    universe</span>
 <span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>    .with_columns(formation_month<span class="op">=</span><span class="st">"month"</span>)</span>
@@ -990,8 +1088,16 @@ Figure&nbsp;7.4: Market value by SIC division, recreating the series in BEM Figu
 <span id="cb19-21"><a href="#cb19-21" aria-hidden="true" tabindex="-1"></a>    )</span>
 <span id="cb19-22"><a href="#cb19-22" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p><span class="citation" data-cites="beaverMcNicholsPrice2007">Beaver et al. (<a href="references.html#ref-beaverMcNicholsPrice2007" role="doc-biblioref">2007, 345–46</a>)</span> distinguish two cases in the legacy CRSP files. When a stock delists before the last trading day of the month, <code>dlret</code> in <code>crsp.msedelist</code> generally includes both the return from the previous month-end through the last trade and the subsequent gain or loss on delisting. If CRSP cannot determine the delisting payoff, <code>dlret</code> may contain only the return through the last trade. To estimate the missing component, the authors use the average observed daily delisting return for stocks with the same three-digit <code>dlstcd</code> and compound it with the return through the last trade.<a href="#fn8" class="footnote-ref" id="fnref8" role="doc-noteref"><sup>8</sup></a> When a stock delists on the last trading day of the month, <code>ret</code> and <code>dlret</code> cover successive intervals, so the authors compound them as <code>(1 + ret) * (1 + dlret) - 1</code> when both are available.</p>
+<p>For midmonth delistings, <span class="citation" data-cites="houXueZhang2020">Hou et al. (<a href="references.html#ref-houXueZhang2020" role="doc-biblioref">2020</a>, Appendix B)</span> compound the return through the last trade with the return on the delisting itself, which they obtain from <code>dlret</code> in <code>crsp.dsedelist</code>. For a delisting on the last trading day, they keep <code>ret</code> from <code>crsp.msf</code> in that month and assign the delisting return to the beginning of the next month.</p>
+<p>For example, Bancorp Rhode Island (<code>permno</code> 85857) last traded on December 30, 2011. Its December <code>ret</code> was −8.23% and its <code>dlret</code> was +11.93%. BEM’s rule gives +11.93% for December, while compounding the two returns gives +2.72%. In the newer CIZ data, CRSP reports +2.72% as the December <code>mthret</code> in <code>crsp.msf_v2</code>, even though the daily file, <code>crsp.dsf_v2</code>, records the delisting return on January 3, 2012.<a href="#fn9" class="footnote-ref" id="fnref9" role="doc-noteref"><sup>9</sup></a></p>
+</section>
+<section id="summary-statistics-for-returns-19262012" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="summary-statistics-for-returns-19262012">Summary Statistics for Returns (1926–2012)</h3>
 <p>I first calculate the statistics across stocks for each return month, then average those monthly statistics. In particular, the means give each month equal weight, irrespective of the number of stocks in that month. I use sample standard deviations, bias-adjusted skewness and excess kurtosis, and linearly interpolated quantiles.</p>
-<div id="d45139a6" class="cell" data-execution_count="18">
+<div id="a4255400" class="cell" data-execution_count="19">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> summarize_returns(start):</span>
 <span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>    x <span class="op">=</span> pl.col(<span class="st">"return_pct"</span>)</span>
 <span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (</span>
@@ -1019,385 +1125,496 @@ Figure&nbsp;7.4: Market value by SIC division, recreating the series in BEM Figu
 <span id="cb20-25"><a href="#cb20-25" aria-hidden="true" tabindex="-1"></a>        .agg(pl.exclude(<span class="st">"month"</span>, <span class="st">"series"</span>).mean())</span>
 <span id="cb20-26"><a href="#cb20-26" aria-hidden="true" tabindex="-1"></a>        .collect()</span>
 <span id="cb20-27"><a href="#cb20-27" aria-hidden="true" tabindex="-1"></a>    )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 </div>
-<p>I arrange the four return series as columns and calculate the summary for each of the two sample periods.</p>
-<div id="bcc43888" class="cell" data-execution_count="19">
+<p>I calculate <a href="#tbl-bem7-returns-1926" class="quarto-xref">Table&nbsp;<span>7.2</span></a> using all return months from July 1926 and <a href="#tbl-bem7-returns-1963" class="quarto-xref">Table&nbsp;<span>7.3</span></a> using return months from July 1963. Both samples end in December 2012.</p>
+<div id="562dbb40" class="cell" data-execution_count="20">
+<details class="code-fold">
+<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>table_7_2 <span class="op">=</span> summarize_returns(first_return)</span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>table_7_3 <span class="op">=</span> summarize_returns(first_return_late)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 </div>
-<p><strong><span id="july-1926december-2012-table-7.2">July 1926–December 2012 (Table 7.2)</span></strong></p>
-<div id="20f3d6aa" class="cell" data-execution_count="20">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> display_returns(table):</span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>    labels <span class="op">=</span> {</span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">"excess_adj"</span>: <span class="st">"Adjusted excess"</span>,</span>
-<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">"ret_adj"</span>: <span class="st">"Adjusted total"</span>,</span>
-<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">"excess_raw"</span>: <span class="st">"Unadjusted excess"</span>,</span>
-<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">"ret_raw"</span>: <span class="st">"Unadjusted total"</span>,</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>    symbols <span class="op">=</span> {</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">"excess_adj"</span>: <span class="vs">r"</span><span class="dv">$</span><span class="vs">r_{t</span><span class="op">+</span><span class="vs">1}</span><span class="dv">$</span><span class="vs">"</span>,</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">"ret_adj"</span>: <span class="vs">r"</span><span class="dv">$</span><span class="vs">R_{t</span><span class="op">+</span><span class="vs">1}</span><span class="dv">$</span><span class="vs">"</span>,</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">"excess_raw"</span>: <span class="vs">r"</span><span class="dv">$\m</span><span class="vs">athit{ret}_{t</span><span class="op">+</span><span class="vs">1}</span><span class="dv">$</span><span class="vs">"</span>,</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">"ret_raw"</span>: <span class="vs">r"</span><span class="dv">$\m</span><span class="vs">athit{RET}_{t</span><span class="op">+</span><span class="vs">1}</span><span class="dv">$</span><span class="vs">"</span>,</span>
 <span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (</span>
-<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>        table</span>
-<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>        .with_columns(series<span class="op">=</span>pl.col(<span class="st">"series"</span>).replace_strict(labels))</span>
-<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>        .unpivot(index<span class="op">=</span><span class="st">"series"</span>, variable_name<span class="op">=</span><span class="st">"statistic"</span>, value_name<span class="op">=</span><span class="st">"value"</span>)</span>
-<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>        .pivot(on<span class="op">=</span><span class="st">"series"</span>, index<span class="op">=</span><span class="st">"statistic"</span>, values<span class="op">=</span><span class="st">"value"</span>)</span>
-<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>        .select(<span class="st">"statistic"</span>, <span class="op">*</span>labels.values())</span>
-<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>        .with_columns(pl.exclude(<span class="st">"statistic"</span>).<span class="bu">round</span>(<span class="dv">2</span>))</span>
-<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> pl.Config(tbl_rows<span class="op">=</span><span class="dv">12</span>):</span>
-<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a>    display(display_returns(table_7_2))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>    statistics <span class="op">=</span> {</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"mean"</span>: <span class="st">"Mean"</span>, <span class="st">"sd"</span>: <span class="st">"SD"</span>, <span class="st">"skew"</span>: <span class="st">"Skew"</span>, <span class="st">"excess_kurtosis"</span>: <span class="st">"Kurt"</span>,</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>        <span class="st">"min"</span>: <span class="st">"Min"</span>, <span class="st">"p05"</span>: <span class="st">"5%"</span>, <span class="st">"p25"</span>: <span class="st">"25%"</span>, <span class="st">"median"</span>: <span class="st">"Median"</span>,</span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>        <span class="st">"p75"</span>: <span class="st">"75%"</span>, <span class="st">"p95"</span>: <span class="st">"95%"</span>, <span class="st">"max"</span>: <span class="st">"Max"</span>, <span class="st">"n"</span>: <span class="st">"$n$"</span>,</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>    (</span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a>        pl.DataFrame({<span class="st">"series"</span>: <span class="bu">list</span>(symbols)})</span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>        .join(table, on<span class="op">=</span><span class="st">"series"</span>, how<span class="op">=</span><span class="st">"left"</span>, maintain_order<span class="op">=</span><span class="st">"left"</span>)</span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a>        .with_columns(pl.col(<span class="st">"series"</span>).replace_strict(symbols),</span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a>                      pl.col(<span class="st">"n"</span>).<span class="bu">round</span>().cast(pl.Int64))</span>
+<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a>        .select(<span class="st">"series"</span>, <span class="op">*</span>statistics)</span>
+<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a>        .rename({<span class="st">"series"</span>: <span class="st">"Return"</span>, <span class="op">**</span>statistics})</span>
+<span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a>        .eap.show_table()</span>
+<span id="cb22-21"><a href="#cb22-21" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb22-22"><a href="#cb22-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-23"><a href="#cb22-23" aria-hidden="true" tabindex="-1"></a>display_returns(table_7_2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
+<div id="tbl-bem7-returns-1926" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-bem7-returns-1926-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;7.2: <span id="july-1926december-2012-table-7.2">Summary Statistics for Returns (1926–2012)</span> <span class="table-caption-note">The sample consists of CRSP common stocks at each month-end from June 1926 through November 2012, with returns measured the following month (July 1926 through December 2012). Each column averages a statistic calculated across stocks in each return month. SD is the standard deviation, Skew is skewness, Kurt is excess kurtosis, and <span class="math inline">\(n\)</span> is the average number of stocks with an observed return. Returns are in percent. <span class="math inline">\(R_{t+1}\)</span> is the delisting-adjusted total return and <span class="math inline">\(r_{t+1}\)</span> is that return less the risk-free return. <span class="math inline">\(\mathit{RET}_{t+1}\)</span> and <span class="math inline">\(\mathit{ret}_{t+1}\)</span> are the corresponding total and excess returns using <code>ret</code> from <code>crsp.msf</code>.</span>
+</figcaption>
+<div aria-describedby="tbl-bem7-returns-1926-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div id="4206bb96" class="cell" data-execution_count="21">
 <div class="cell-output cell-output-display">
-<div><style>
-.dataframe > thead > tr,
-.dataframe > tbody > tr {
-  text-align: right;
-  white-space: pre-wrap;
-}
-</style>
-<small>shape: (12, 5)</small>
-<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
-<thead>
-<tr class="header">
-<th data-quarto-table-cell-role="th">statistic</th>
-<th data-quarto-table-cell-role="th">Adjusted excess</th>
-<th data-quarto-table-cell-role="th">Adjusted total</th>
-<th data-quarto-table-cell-role="th">Unadjusted excess</th>
-<th data-quarto-table-cell-role="th">Unadjusted total</th>
-</tr>
-<tr class="even">
-<td>str</td>
-<td>f64</td>
-<td>f64</td>
-<td>f64</td>
-<td>f64</td>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>"n"</td>
-<td>3110.72</td>
-<td>3110.72</td>
-<td>3094.05</td>
-<td>3094.05</td>
-</tr>
-<tr class="even">
-<td>"mean"</td>
-<td>0.96</td>
-<td>1.25</td>
-<td>0.99</td>
-<td>1.28</td>
-</tr>
-<tr class="odd">
-<td>"sd"</td>
-<td>13.44</td>
-<td>13.44</td>
-<td>13.27</td>
-<td>13.27</td>
-</tr>
-<tr class="even">
-<td>"skew"</td>
-<td>2.33</td>
-<td>2.33</td>
-<td>2.38</td>
-<td>2.38</td>
-</tr>
-<tr class="odd">
-<td>"excess_kurtosis"</td>
-<td>43.85</td>
-<td>43.85</td>
-<td>39.42</td>
-<td>39.42</td>
-</tr>
-<tr class="even">
-<td>"min"</td>
-<td>-65.13</td>
-<td>-64.84</td>
-<td>-54.42</td>
-<td>-54.13</td>
-</tr>
-<tr class="odd">
-<td>"p05"</td>
-<td>-16.44</td>
-<td>-16.15</td>
-<td>-16.33</td>
-<td>-16.04</td>
-</tr>
-<tr class="even">
-<td>"p25"</td>
-<td>-5.76</td>
-<td>-5.47</td>
-<td>-5.75</td>
-<td>-5.46</td>
-</tr>
-<tr class="odd">
-<td>"median"</td>
-<td>-0.08</td>
-<td>0.21</td>
-<td>-0.08</td>
-<td>0.21</td>
-</tr>
-<tr class="even">
-<td>"p75"</td>
-<td>6.17</td>
-<td>6.46</td>
-<td>6.18</td>
-<td>6.47</td>
-</tr>
-<tr class="odd">
-<td>"p95"</td>
-<td>21.13</td>
-<td>21.42</td>
-<td>21.13</td>
-<td>21.42</td>
-</tr>
-<tr class="even">
-<td>"max"</td>
-<td>191.1</td>
-<td>191.39</td>
-<td>186.78</td>
-<td>187.07</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-</div>
-<section id="july-1963december-2012-table-7.3" class="level3" data-number="7.2.1">
-<h3 data-number="7.2.1" class="anchored" data-anchor-id="july-1963december-2012-table-7.3"><span class="header-section-number">7.2.1</span> CRSP Sample (1963–2012)</h3>
-<div id="ebed41fb" class="cell" data-execution_count="21">
-<details class="code-fold">
-<summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> pl.Config(tbl_rows<span class="op">=</span><span class="dv">12</span>):</span>
-<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>    display(display_returns(table_7_3))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-<div class="cell-output cell-output-display">
-<div><style>
-.dataframe > thead > tr,
-.dataframe > tbody > tr {
-  text-align: right;
-  white-space: pre-wrap;
-}
-</style>
-<small>shape: (12, 5)</small>
-<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
-<thead>
-<tr class="header">
-<th data-quarto-table-cell-role="th">statistic</th>
-<th data-quarto-table-cell-role="th">Adjusted excess</th>
-<th data-quarto-table-cell-role="th">Adjusted total</th>
-<th data-quarto-table-cell-role="th">Unadjusted excess</th>
-<th data-quarto-table-cell-role="th">Unadjusted total</th>
-</tr>
-<tr class="even">
-<td>str</td>
-<td>f64</td>
-<td>f64</td>
-<td>f64</td>
-<td>f64</td>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>"n"</td>
-<td>4780.04</td>
-<td>4780.04</td>
-<td>4751.69</td>
-<td>4751.69</td>
-</tr>
-<tr class="even">
-<td>"mean"</td>
-<td>0.74</td>
-<td>1.17</td>
-<td>0.8</td>
-<td>1.22</td>
-</tr>
-<tr class="odd">
-<td>"sd"</td>
-<td>15.71</td>
-<td>15.71</td>
-<td>15.5</td>
-<td>15.5</td>
-</tr>
-<tr class="even">
-<td>"skew"</td>
-<td>3.09</td>
-<td>3.09</td>
-<td>3.12</td>
-<td>3.12</td>
-</tr>
-<tr class="odd">
-<td>"excess_kurtosis"</td>
-<td>66.33</td>
-<td>66.33</td>
-<td>59.81</td>
-<td>59.81</td>
-</tr>
-<tr class="even">
-<td>"min"</td>
-<td>-82.41</td>
-<td>-81.99</td>
-<td>-67.87</td>
-<td>-67.45</td>
-</tr>
-<tr class="odd">
-<td>"p05"</td>
-<td>-19.52</td>
-<td>-19.1</td>
-<td>-19.36</td>
-<td>-18.93</td>
-</tr>
-<tr class="even">
-<td>"p25"</td>
-<td>-6.7</td>
-<td>-6.27</td>
-<td>-6.69</td>
-<td>-6.26</td>
-</tr>
-<tr class="odd">
-<td>"median"</td>
-<td>-0.36</td>
-<td>0.06</td>
-<td>-0.36</td>
-<td>0.06</td>
-</tr>
-<tr class="even">
-<td>"p75"</td>
-<td>6.49</td>
-<td>6.91</td>
-<td>6.5</td>
-<td>6.93</td>
-</tr>
-<tr class="odd">
-<td>"p95"</td>
-<td>23.77</td>
-<td>24.2</td>
-<td>23.79</td>
-<td>24.21</td>
-</tr>
-<tr class="even">
-<td>"max"</td>
-<td>273.12</td>
-<td>273.54</td>
-<td>266.66</td>
-<td>267.08</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-</div>
-<p>The delisting adjustment raises the average monthly maximum excess return in both samples.<a href="#fn7" class="footnote-ref" id="fnref7" role="doc-noteref"><sup>7</sup></a></p>
-</section>
-</section>
-<section id="sec-bem7-market" class="level2" data-number="7.3">
-<h2 data-number="7.3" class="anchored" data-anchor-id="sec-bem7-market"><span class="header-section-number">7.3</span> The Market Factor</h2>
-<p>The Fama–French market factor (<code>mkt</code>) is the excess return on a broad value-weighted portfolio of US common stocks. CRSP’s value-weighted market index (<code>vwretd</code>) has a broader set of eligible securities. I put both measures on an excess-return basis by subtracting the risk-free rate (<code>rf</code>) from <code>vwretd</code>. <code>mkt</code> already has the risk-free rate subtracted.</p>
-<div id="a950bd17" class="cell" data-execution_count="23">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>market <span class="op">=</span> (</span>
-<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>    factors</span>
-<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>    .rename({<span class="st">"mktrf"</span>: <span class="st">"mkt"</span>})</span>
-<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>    .<span class="bu">filter</span>(pl.col(<span class="st">"month"</span>).is_between(pl.date(<span class="dv">1926</span>, <span class="dv">7</span>, <span class="dv">1</span>), pl.date(<span class="dv">2012</span>, <span class="dv">12</span>, <span class="dv">1</span>)))</span>
-<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>    .join(</span>
-<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>        load_parquet(<span class="st">"msi"</span>, <span class="st">"crsp"</span>)</span>
-<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>        .select(month<span class="op">=</span>pl.col(<span class="st">"date"</span>).dt.month_start(), vwretd<span class="op">=</span>pl.col(<span class="st">"vwretd"</span>)),</span>
-<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>        on<span class="op">=</span><span class="st">"month"</span>, how<span class="op">=</span><span class="st">"left"</span>, validate<span class="op">=</span><span class="st">"1:1"</span>,</span>
-<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>    .with_columns(</span>
-<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>        vw_excess<span class="op">=</span>pl.col(<span class="st">"vwretd"</span>) <span class="op">-</span> pl.col(<span class="st">"rf"</span>),</span>
-<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>        log_excess<span class="op">=</span>pl.col(<span class="st">"mkt"</span>).log1p(),</span>
-<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a>    .sort(<span class="st">"month"</span>)</span>
-<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a>    .collect()</span>
-<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>The monthly correlation between <code>mkt</code> and the adjusted CRSP return (<code>vw_excess</code>) is 0.9995 in this data vintage. Following <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016, sec. 7.3</a>)</span>, I summarize the monthly returns from July 1926 through December 2012. The annualized Sharpe ratio uses <span class="math inline">\(\sqrt{12}\)</span> times the ratio of the monthly mean to the monthly standard deviation, as in the book.</p>
-<div id="686f6ac3" class="cell" data-execution_count="24">
-<details class="code-fold">
-<summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>series_labels <span class="op">=</span> {</span>
-<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"mkt"</span>: <span class="st">"`mkt`"</span>,</span>
-<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"vw_excess"</span>: <span class="st">"`vwretd` less `rf`"</span>,</span>
-<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"log_excess"</span>: <span class="st">"Log `mkt`"</span>,</span>
-<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>returns <span class="op">=</span> pl.col(<span class="op">*</span>series_labels)</span>
-<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>market_summary <span class="op">=</span> (</span>
-<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>    market</span>
-<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>    .select(</span>
-<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>        pl.lit(<span class="bu">list</span>(series_labels.values())).alias(<span class="st">"Series"</span>),</span>
-<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>        pl.concat_list(returns.mean() <span class="op">*</span> <span class="dv">100</span>).alias(<span class="st">"Monthly mean (%)"</span>),</span>
-<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a>        pl.concat_list(returns.std() <span class="op">*</span> <span class="dv">100</span>).alias(<span class="st">"Monthly SD (%)"</span>),</span>
-<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a>        pl.concat_list(returns.mean() <span class="op">*</span> <span class="dv">12</span><span class="op">**</span><span class="fl">0.5</span> <span class="op">/</span> returns.std())</span>
-<span id="cb25-14"><a href="#cb25-14" aria-hidden="true" tabindex="-1"></a>        .alias(<span class="st">"Annualized Sharpe"</span>),</span>
-<span id="cb25-15"><a href="#cb25-15" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb25-16"><a href="#cb25-16" aria-hidden="true" tabindex="-1"></a>    .explode(pl.<span class="bu">all</span>())</span>
-<span id="cb25-17"><a href="#cb25-17" aria-hidden="true" tabindex="-1"></a>    .with_columns(pl.col(pl.Float64).<span class="bu">round</span>(<span class="dv">3</span>))</span>
-<span id="cb25-18"><a href="#cb25-18" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb25-19"><a href="#cb25-19" aria-hidden="true" tabindex="-1"></a>market_summary.with_columns(pl.col(pl.Float64).cast(pl.String)).eap.show_table()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-<div class="cell-output cell-output-display">
-<div id="rhqlhfygth" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="gujppjkhbs" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#rhqlhfygth table {
+#gujppjkhbs table {
           font-family: inherit;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
 
-#rhqlhfygth thead, tbody, tfoot, tr, td, th { border-style: none; }
+#gujppjkhbs thead, tbody, tfoot, tr, td, th { border-style: none; }
  tr { background-color: transparent; }
-#rhqlhfygth p { margin: 0; padding: 0; }
- #rhqlhfygth .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
- #rhqlhfygth .gt_caption { padding-top: 4px; padding-bottom: 4px; }
- #rhqlhfygth .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
- #rhqlhfygth .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
- #rhqlhfygth .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #rhqlhfygth .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #rhqlhfygth .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #rhqlhfygth .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
- #rhqlhfygth .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
- #rhqlhfygth .gt_column_spanner_outer:first-child { padding-left: 0; }
- #rhqlhfygth .gt_column_spanner_outer:last-child { padding-right: 0; }
- #rhqlhfygth .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
- #rhqlhfygth .gt_spanner_row { border-bottom-style: hidden; }
- #rhqlhfygth .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
- #rhqlhfygth .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
- #rhqlhfygth .gt_from_md> :first-child { margin-top: 0; }
- #rhqlhfygth .gt_from_md> :last-child { margin-bottom: 0; }
- #rhqlhfygth .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
- #rhqlhfygth .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
- #rhqlhfygth .gt_indent_1 { text-indent: 5px; }
- #rhqlhfygth .gt_indent_2 { text-indent: calc(5px * 2); }
- #rhqlhfygth .gt_indent_3 { text-indent: calc(5px * 3); }
- #rhqlhfygth .gt_indent_4 { text-indent: calc(5px * 4); }
- #rhqlhfygth .gt_indent_5 { text-indent: calc(5px * 5); }
- #rhqlhfygth .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
- #rhqlhfygth .gt_row_group_first td { border-top-width: 2px; }
- #rhqlhfygth .gt_row_group_first th { border-top-width: 2px; }
- #rhqlhfygth .gt_striped { color: #333333; background-color: #F4F4F4; }
- #rhqlhfygth .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #rhqlhfygth .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #rhqlhfygth .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
- #rhqlhfygth .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #rhqlhfygth .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #rhqlhfygth .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
- #rhqlhfygth .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
- #rhqlhfygth .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #rhqlhfygth .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #rhqlhfygth .gt_left { text-align: left; }
- #rhqlhfygth .gt_center { text-align: center; }
- #rhqlhfygth .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
- #rhqlhfygth .gt_font_normal { font-weight: normal; }
- #rhqlhfygth .gt_font_bold { font-weight: bold; }
- #rhqlhfygth .gt_font_italic { font-style: italic; }
- #rhqlhfygth .gt_super { font-size: 65%; }
- #rhqlhfygth .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #rhqlhfygth .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
- #rhqlhfygth .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #rhqlhfygth .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #rhqlhfygth .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
- #rhqlhfygth .gt_asterisk { font-size: 100%; vertical-align: 0; }
+#gujppjkhbs p { margin: 0; padding: 0; }
+ #gujppjkhbs .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #gujppjkhbs .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #gujppjkhbs .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #gujppjkhbs .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #gujppjkhbs .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #gujppjkhbs .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #gujppjkhbs .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #gujppjkhbs .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #gujppjkhbs .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #gujppjkhbs .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #gujppjkhbs .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #gujppjkhbs .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #gujppjkhbs .gt_spanner_row { border-bottom-style: hidden; }
+ #gujppjkhbs .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #gujppjkhbs .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #gujppjkhbs .gt_from_md> :first-child { margin-top: 0; }
+ #gujppjkhbs .gt_from_md> :last-child { margin-bottom: 0; }
+ #gujppjkhbs .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #gujppjkhbs .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #gujppjkhbs .gt_indent_1 { text-indent: 5px; }
+ #gujppjkhbs .gt_indent_2 { text-indent: calc(5px * 2); }
+ #gujppjkhbs .gt_indent_3 { text-indent: calc(5px * 3); }
+ #gujppjkhbs .gt_indent_4 { text-indent: calc(5px * 4); }
+ #gujppjkhbs .gt_indent_5 { text-indent: calc(5px * 5); }
+ #gujppjkhbs .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #gujppjkhbs .gt_row_group_first td { border-top-width: 2px; }
+ #gujppjkhbs .gt_row_group_first th { border-top-width: 2px; }
+ #gujppjkhbs .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #gujppjkhbs .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #gujppjkhbs .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #gujppjkhbs .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #gujppjkhbs .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #gujppjkhbs .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #gujppjkhbs .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #gujppjkhbs .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #gujppjkhbs .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #gujppjkhbs .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #gujppjkhbs .gt_left { text-align: left; }
+ #gujppjkhbs .gt_center { text-align: center; }
+ #gujppjkhbs .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #gujppjkhbs .gt_font_normal { font-weight: normal; }
+ #gujppjkhbs .gt_font_bold { font-weight: bold; }
+ #gujppjkhbs .gt_font_italic { font-style: italic; }
+ #gujppjkhbs .gt_super { font-size: 65%; }
+ #gujppjkhbs .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #gujppjkhbs .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #gujppjkhbs .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #gujppjkhbs .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #gujppjkhbs .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #gujppjkhbs .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ 
+</style>
+
+<table class="gt_table caption-top table table-sm table-striped small" data-quarto-bootstrap="false">
+<thead>
+<tr class="gt_col_headings header">
+<th id="Return" class="gt_col_heading gt_columns_bottom_border gt_left" data-quarto-table-cell-role="th" scope="col">Return</th>
+<th id="Mean" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Mean</th>
+<th id="SD" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">SD</th>
+<th id="Skew" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Skew</th>
+<th id="Kurt" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Kurt</th>
+<th id="Min" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Min</th>
+<th id="5" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">5%</th>
+<th id="25" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">25%</th>
+<th id="Median" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Median</th>
+<th id="75" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">75%</th>
+<th id="95" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">95%</th>
+<th id="Max" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Max</th>
+<th id="n" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col"><span class="math inline">\(n\)</span></th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+<tr class="odd">
+<td class="gt_row gt_left" headers="Return"><span class="math inline">\(r_{t+1}\)</span></td>
+<td class="gt_row gt_right" headers="Mean">0.96</td>
+<td class="gt_row gt_right" headers="SD">13.44</td>
+<td class="gt_row gt_right" headers="Skew">2.33</td>
+<td class="gt_row gt_right" headers="Kurt">43.85</td>
+<td class="gt_row gt_right" headers="Min">-65.13</td>
+<td class="gt_row gt_right" headers="5">-16.44</td>
+<td class="gt_row gt_right" headers="25">-5.76</td>
+<td class="gt_row gt_right" headers="Median">-0.08</td>
+<td class="gt_row gt_right" headers="75">6.17</td>
+<td class="gt_row gt_right" headers="95">21.13</td>
+<td class="gt_row gt_right" headers="Max">191.10</td>
+<td class="gt_row gt_right" headers="n">3111</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="Return"><span class="math inline">\(R_{t+1}\)</span></td>
+<td class="gt_row gt_right" headers="Mean">1.25</td>
+<td class="gt_row gt_right" headers="SD">13.44</td>
+<td class="gt_row gt_right" headers="Skew">2.33</td>
+<td class="gt_row gt_right" headers="Kurt">43.85</td>
+<td class="gt_row gt_right" headers="Min">-64.84</td>
+<td class="gt_row gt_right" headers="5">-16.15</td>
+<td class="gt_row gt_right" headers="25">-5.47</td>
+<td class="gt_row gt_right" headers="Median">0.21</td>
+<td class="gt_row gt_right" headers="75">6.46</td>
+<td class="gt_row gt_right" headers="95">21.42</td>
+<td class="gt_row gt_right" headers="Max">191.39</td>
+<td class="gt_row gt_right" headers="n">3111</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="Return"><span class="math inline">\(\mathit{ret}_{t+1}\)</span></td>
+<td class="gt_row gt_right" headers="Mean">0.99</td>
+<td class="gt_row gt_right" headers="SD">13.27</td>
+<td class="gt_row gt_right" headers="Skew">2.38</td>
+<td class="gt_row gt_right" headers="Kurt">39.42</td>
+<td class="gt_row gt_right" headers="Min">-54.42</td>
+<td class="gt_row gt_right" headers="5">-16.33</td>
+<td class="gt_row gt_right" headers="25">-5.75</td>
+<td class="gt_row gt_right" headers="Median">-0.08</td>
+<td class="gt_row gt_right" headers="75">6.18</td>
+<td class="gt_row gt_right" headers="95">21.13</td>
+<td class="gt_row gt_right" headers="Max">186.78</td>
+<td class="gt_row gt_right" headers="n">3094</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="Return"><span class="math inline">\(\mathit{RET}_{t+1}\)</span></td>
+<td class="gt_row gt_right" headers="Mean">1.28</td>
+<td class="gt_row gt_right" headers="SD">13.27</td>
+<td class="gt_row gt_right" headers="Skew">2.38</td>
+<td class="gt_row gt_right" headers="Kurt">39.42</td>
+<td class="gt_row gt_right" headers="Min">-54.13</td>
+<td class="gt_row gt_right" headers="5">-16.04</td>
+<td class="gt_row gt_right" headers="25">-5.46</td>
+<td class="gt_row gt_right" headers="Median">0.21</td>
+<td class="gt_row gt_right" headers="75">6.47</td>
+<td class="gt_row gt_right" headers="95">21.42</td>
+<td class="gt_row gt_right" headers="Max">187.07</td>
+<td class="gt_row gt_right" headers="n">3094</td>
+</tr>
+</tbody>
+</table>
+
+
+</div>
+</div>
+</div>
+</div>
+</figure>
+</div>
+</section>
+<section id="july-1963december-2012-table-7.3" class="level3" data-number="7.2.1">
+<h3 data-number="7.2.1" class="anchored" data-anchor-id="july-1963december-2012-table-7.3"><span class="header-section-number">7.2.1</span> CRSP Sample (1963–2012)</h3>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>display_returns(table_7_3)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div id="tbl-bem7-returns-1963" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-bem7-returns-1963-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;7.3: Summary Statistics for Returns (1963–2012) <span class="table-caption-note">The sample consists of CRSP common stocks at each month-end from June 1963 through November 2012, with returns measured the following month (July 1963 through December 2012). Each column averages a statistic calculated across stocks in each return month. SD is the standard deviation, Skew is skewness, Kurt is excess kurtosis, and <span class="math inline">\(n\)</span> is the average number of stocks with an observed return. Returns are in percent. <span class="math inline">\(R_{t+1}\)</span> is the delisting-adjusted total return and <span class="math inline">\(r_{t+1}\)</span> is that return less the risk-free return. <span class="math inline">\(\mathit{RET}_{t+1}\)</span> and <span class="math inline">\(\mathit{ret}_{t+1}\)</span> are the corresponding total and excess returns using <code>ret</code> from <code>crsp.msf</code>.</span>
+</figcaption>
+<div aria-describedby="tbl-bem7-returns-1963-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div id="727d9e3b" class="cell" data-execution_count="22">
+<div class="cell-output cell-output-display">
+<div id="lwdvfzgfyx" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+#lwdvfzgfyx table {
+          font-family: inherit;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#lwdvfzgfyx thead, tbody, tfoot, tr, td, th { border-style: none; }
+ tr { background-color: transparent; }
+#lwdvfzgfyx p { margin: 0; padding: 0; }
+ #lwdvfzgfyx .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #lwdvfzgfyx .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #lwdvfzgfyx .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #lwdvfzgfyx .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #lwdvfzgfyx .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #lwdvfzgfyx .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #lwdvfzgfyx .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #lwdvfzgfyx .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #lwdvfzgfyx .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #lwdvfzgfyx .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #lwdvfzgfyx .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #lwdvfzgfyx .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #lwdvfzgfyx .gt_spanner_row { border-bottom-style: hidden; }
+ #lwdvfzgfyx .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #lwdvfzgfyx .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #lwdvfzgfyx .gt_from_md> :first-child { margin-top: 0; }
+ #lwdvfzgfyx .gt_from_md> :last-child { margin-bottom: 0; }
+ #lwdvfzgfyx .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #lwdvfzgfyx .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #lwdvfzgfyx .gt_indent_1 { text-indent: 5px; }
+ #lwdvfzgfyx .gt_indent_2 { text-indent: calc(5px * 2); }
+ #lwdvfzgfyx .gt_indent_3 { text-indent: calc(5px * 3); }
+ #lwdvfzgfyx .gt_indent_4 { text-indent: calc(5px * 4); }
+ #lwdvfzgfyx .gt_indent_5 { text-indent: calc(5px * 5); }
+ #lwdvfzgfyx .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #lwdvfzgfyx .gt_row_group_first td { border-top-width: 2px; }
+ #lwdvfzgfyx .gt_row_group_first th { border-top-width: 2px; }
+ #lwdvfzgfyx .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #lwdvfzgfyx .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #lwdvfzgfyx .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #lwdvfzgfyx .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #lwdvfzgfyx .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #lwdvfzgfyx .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #lwdvfzgfyx .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #lwdvfzgfyx .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #lwdvfzgfyx .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #lwdvfzgfyx .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #lwdvfzgfyx .gt_left { text-align: left; }
+ #lwdvfzgfyx .gt_center { text-align: center; }
+ #lwdvfzgfyx .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #lwdvfzgfyx .gt_font_normal { font-weight: normal; }
+ #lwdvfzgfyx .gt_font_bold { font-weight: bold; }
+ #lwdvfzgfyx .gt_font_italic { font-style: italic; }
+ #lwdvfzgfyx .gt_super { font-size: 65%; }
+ #lwdvfzgfyx .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #lwdvfzgfyx .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #lwdvfzgfyx .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #lwdvfzgfyx .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #lwdvfzgfyx .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #lwdvfzgfyx .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ 
+</style>
+
+<table class="gt_table caption-top table table-sm table-striped small" data-quarto-bootstrap="false">
+<thead>
+<tr class="gt_col_headings header">
+<th id="Return" class="gt_col_heading gt_columns_bottom_border gt_left" data-quarto-table-cell-role="th" scope="col">Return</th>
+<th id="Mean" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Mean</th>
+<th id="SD" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">SD</th>
+<th id="Skew" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Skew</th>
+<th id="Kurt" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Kurt</th>
+<th id="Min" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Min</th>
+<th id="5" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">5%</th>
+<th id="25" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">25%</th>
+<th id="Median" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Median</th>
+<th id="75" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">75%</th>
+<th id="95" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">95%</th>
+<th id="Max" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Max</th>
+<th id="n" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col"><span class="math inline">\(n\)</span></th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+<tr class="odd">
+<td class="gt_row gt_left" headers="Return"><span class="math inline">\(r_{t+1}\)</span></td>
+<td class="gt_row gt_right" headers="Mean">0.74</td>
+<td class="gt_row gt_right" headers="SD">15.71</td>
+<td class="gt_row gt_right" headers="Skew">3.09</td>
+<td class="gt_row gt_right" headers="Kurt">66.33</td>
+<td class="gt_row gt_right" headers="Min">-82.41</td>
+<td class="gt_row gt_right" headers="5">-19.52</td>
+<td class="gt_row gt_right" headers="25">-6.70</td>
+<td class="gt_row gt_right" headers="Median">-0.36</td>
+<td class="gt_row gt_right" headers="75">6.49</td>
+<td class="gt_row gt_right" headers="95">23.77</td>
+<td class="gt_row gt_right" headers="Max">273.12</td>
+<td class="gt_row gt_right" headers="n">4780</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="Return"><span class="math inline">\(R_{t+1}\)</span></td>
+<td class="gt_row gt_right" headers="Mean">1.17</td>
+<td class="gt_row gt_right" headers="SD">15.71</td>
+<td class="gt_row gt_right" headers="Skew">3.09</td>
+<td class="gt_row gt_right" headers="Kurt">66.33</td>
+<td class="gt_row gt_right" headers="Min">-81.99</td>
+<td class="gt_row gt_right" headers="5">-19.10</td>
+<td class="gt_row gt_right" headers="25">-6.27</td>
+<td class="gt_row gt_right" headers="Median">0.06</td>
+<td class="gt_row gt_right" headers="75">6.91</td>
+<td class="gt_row gt_right" headers="95">24.20</td>
+<td class="gt_row gt_right" headers="Max">273.54</td>
+<td class="gt_row gt_right" headers="n">4780</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="Return"><span class="math inline">\(\mathit{ret}_{t+1}\)</span></td>
+<td class="gt_row gt_right" headers="Mean">0.80</td>
+<td class="gt_row gt_right" headers="SD">15.50</td>
+<td class="gt_row gt_right" headers="Skew">3.12</td>
+<td class="gt_row gt_right" headers="Kurt">59.81</td>
+<td class="gt_row gt_right" headers="Min">-67.87</td>
+<td class="gt_row gt_right" headers="5">-19.36</td>
+<td class="gt_row gt_right" headers="25">-6.69</td>
+<td class="gt_row gt_right" headers="Median">-0.36</td>
+<td class="gt_row gt_right" headers="75">6.50</td>
+<td class="gt_row gt_right" headers="95">23.79</td>
+<td class="gt_row gt_right" headers="Max">266.66</td>
+<td class="gt_row gt_right" headers="n">4752</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="Return"><span class="math inline">\(\mathit{RET}_{t+1}\)</span></td>
+<td class="gt_row gt_right" headers="Mean">1.22</td>
+<td class="gt_row gt_right" headers="SD">15.50</td>
+<td class="gt_row gt_right" headers="Skew">3.12</td>
+<td class="gt_row gt_right" headers="Kurt">59.81</td>
+<td class="gt_row gt_right" headers="Min">-67.45</td>
+<td class="gt_row gt_right" headers="5">-18.93</td>
+<td class="gt_row gt_right" headers="25">-6.26</td>
+<td class="gt_row gt_right" headers="Median">0.06</td>
+<td class="gt_row gt_right" headers="75">6.93</td>
+<td class="gt_row gt_right" headers="95">24.21</td>
+<td class="gt_row gt_right" headers="Max">267.08</td>
+<td class="gt_row gt_right" headers="n">4752</td>
+</tr>
+</tbody>
+</table>
+
+
+</div>
+</div>
+</div>
+</div>
+</figure>
+</div>
+<p>The delisting adjustment raises the average monthly maximum excess return in both samples.<a href="#fn10" class="footnote-ref" id="fnref10" role="doc-noteref"><sup>10</sup></a></p>
+</section>
+</section>
+<section id="sec-bem7-market" class="level2" data-number="7.3">
+<h2 data-number="7.3" class="anchored" data-anchor-id="sec-bem7-market"><span class="header-section-number">7.3</span> The Market Factor</h2>
+<p><span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016, 117</a>)</span> use <span class="math inline">\(\mathrm{MKT}\)</span> for the Fama–French market factor, the return on a value-weighted portfolio of US common stocks less the one-month Treasury bill return (<code>rf</code>). I use <code>mkt</code> for this excess return, which the code reads as <code>mktrf</code> from the French factor file. The portfolio includes common shares of US-incorporated firms on the NYSE, AMEX and Nasdaq (CRSP share codes 10 and 11).<a href="#fn11" class="footnote-ref" id="fnref11" role="doc-noteref"><sup>11</sup></a></p>
+<p>The closest CRSP counterpart is <code>vwretd</code> from <code>crsp.msi</code>, less <code>rf</code>.<a href="#fn12" class="footnote-ref" id="fnref12" role="doc-noteref"><sup>12</sup></a> Both portfolios weight securities by market capitalization, but the CRSP value-weighted index also includes shares of foreign-incorporated firms and closed-end funds. It excludes American depositary receipts.</p>
+<p>In <code>crsp.msi</code>, the prefixes <code>vwret</code> and <code>ewret</code> indicate how CRSP weights the securities. The equal-weighted index gives each eligible security the same weight, so small stocks have more influence than they do in the value-weighted index. The returns in <code>vwretd</code> and <code>ewretd</code> include distributions, while those in <code>vwretx</code> and <code>ewretx</code> exclude dividends.<a href="#fn13" class="footnote-ref" id="fnref13" role="doc-noteref"><sup>13</sup></a> I subtract <code>rf</code> from each of these four index returns to compare it with <code>mkt</code>.</p>
+<div id="c48d94fc" class="cell" data-execution_count="24">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>crsp_indices <span class="op">=</span> [<span class="st">"vwretd"</span>, <span class="st">"ewretd"</span>, <span class="st">"vwretx"</span>, <span class="st">"ewretx"</span>]</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>market <span class="op">=</span> (</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>    factors</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>    .rename({<span class="st">"mktrf"</span>: <span class="st">"mkt"</span>})</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>    .<span class="bu">filter</span>(pl.col(<span class="st">"month"</span>).is_between(pl.date(<span class="dv">1926</span>, <span class="dv">7</span>, <span class="dv">1</span>), pl.date(<span class="dv">2012</span>, <span class="dv">12</span>, <span class="dv">1</span>)))</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    .join(</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>        load_parquet(<span class="st">"msi"</span>, <span class="st">"crsp"</span>)</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>        .select(pl.col(<span class="st">"date"</span>).dt.month_start().alias(<span class="st">"month"</span>), <span class="op">*</span>crsp_indices),</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>        on<span class="op">=</span><span class="st">"month"</span>, how<span class="op">=</span><span class="st">"left"</span>, validate<span class="op">=</span><span class="st">"1:1"</span>,</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>    .with_columns(log_excess<span class="op">=</span>pl.col(<span class="st">"mkt"</span>).log1p())</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>    .sort(<span class="st">"month"</span>)</span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>    .collect()</span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><a href="#tbl-bem7-market-summary" class="quarto-xref">Table&nbsp;<span>7.4</span></a> shows why <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016, 117</a>)</span> regard the two value-weighted portfolios as close substitutes. The monthly correlation of <code>mkt</code> with <code>vwretd</code> less <code>rf</code> is 0.9995. With equal weights, the correlation falls to 0.9057 and the monthly standard deviation rises from 5.46% to 7.36%.</p>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>crsp_labels <span class="op">=</span> [<span class="ss">f"`</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">` − `rf`"</span> <span class="cf">for</span> name <span class="kw">in</span> crsp_indices]</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>series_labels <span class="op">=</span> [<span class="st">"`mkt`"</span>, <span class="op">*</span>crsp_labels, <span class="vs">r"</span><span class="dv">$</span><span class="er">\</span><span class="vs">log</span><span class="kw">(</span><span class="vs">1 </span><span class="op">+</span><span class="vs"> </span><span class="dv">\m</span><span class="vs">athrm{MKT}</span><span class="kw">)</span><span class="dv">$</span><span class="vs">"</span>]</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>excess_returns <span class="op">=</span> market.select(<span class="st">"mkt"</span>, pl.col(<span class="op">*</span>crsp_indices) <span class="op">-</span> pl.col(<span class="st">"rf"</span>), <span class="st">"log_excess"</span>)</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>returns <span class="op">=</span> pl.<span class="bu">all</span>()</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>market_summary <span class="op">=</span> (</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>    excess_returns</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>    .select(</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>        pl.lit(series_labels).alias(<span class="st">"Series"</span>),</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>        pl.concat_list(<span class="dv">100</span> <span class="op">*</span> returns.mean()).alias(<span class="st">"Mean"</span>),</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>        pl.concat_list(<span class="dv">100</span> <span class="op">*</span> returns.std()).alias(<span class="st">"SD"</span>),</span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>        pl.concat_list(<span class="dv">100</span> <span class="op">*</span> returns.<span class="bu">min</span>()).alias(<span class="st">"Min"</span>),</span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a>        pl.concat_list(<span class="dv">100</span> <span class="op">*</span> returns.quantile(<span class="fl">0.05</span>, interpolation<span class="op">=</span><span class="st">"linear"</span>)).alias(<span class="st">"5%"</span>),</span>
+<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a>        pl.concat_list(<span class="dv">100</span> <span class="op">*</span> returns.median()).alias(<span class="st">"Median"</span>),</span>
+<span id="cb25-14"><a href="#cb25-14" aria-hidden="true" tabindex="-1"></a>        pl.concat_list(<span class="dv">100</span> <span class="op">*</span> returns.quantile(<span class="fl">0.95</span>, interpolation<span class="op">=</span><span class="st">"linear"</span>)).alias(<span class="st">"95%"</span>),</span>
+<span id="cb25-15"><a href="#cb25-15" aria-hidden="true" tabindex="-1"></a>        pl.concat_list(<span class="dv">100</span> <span class="op">*</span> returns.<span class="bu">max</span>()).alias(<span class="st">"Max"</span>),</span>
+<span id="cb25-16"><a href="#cb25-16" aria-hidden="true" tabindex="-1"></a>        pl.concat_list(<span class="dv">12</span><span class="op">**</span><span class="fl">0.5</span> <span class="op">*</span> returns.mean() <span class="op">/</span> returns.std()).alias(<span class="st">"Sharpe"</span>),</span>
+<span id="cb25-17"><a href="#cb25-17" aria-hidden="true" tabindex="-1"></a>        pl.concat_list(pl.corr(returns, <span class="st">"mkt"</span>)).alias(<span class="st">"Corr"</span>),</span>
+<span id="cb25-18"><a href="#cb25-18" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb25-19"><a href="#cb25-19" aria-hidden="true" tabindex="-1"></a>    .explode(pl.<span class="bu">all</span>())</span>
+<span id="cb25-20"><a href="#cb25-20" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb25-21"><a href="#cb25-21" aria-hidden="true" tabindex="-1"></a>(</span>
+<span id="cb25-22"><a href="#cb25-22" aria-hidden="true" tabindex="-1"></a>    market_summary</span>
+<span id="cb25-23"><a href="#cb25-23" aria-hidden="true" tabindex="-1"></a>    .with_columns(</span>
+<span id="cb25-24"><a href="#cb25-24" aria-hidden="true" tabindex="-1"></a>        pl.col(<span class="st">"Mean"</span>, <span class="st">"SD"</span>, <span class="st">"Sharpe"</span>).map_elements(<span class="st">"</span><span class="sc">{:.3f}</span><span class="st">"</span>.<span class="bu">format</span>, return_dtype<span class="op">=</span>pl.String),</span>
+<span id="cb25-25"><a href="#cb25-25" aria-hidden="true" tabindex="-1"></a>        pl.col(<span class="st">"Corr"</span>).map_elements(<span class="st">"</span><span class="sc">{:.4f}</span><span class="st">"</span>.<span class="bu">format</span>, return_dtype<span class="op">=</span>pl.String),</span>
+<span id="cb25-26"><a href="#cb25-26" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb25-27"><a href="#cb25-27" aria-hidden="true" tabindex="-1"></a>    .eap.show_table()</span>
+<span id="cb25-28"><a href="#cb25-28" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div id="tbl-bem7-market-summary" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-bem7-market-summary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;7.4: Summary Statistics for Monthly Market Excess Returns (1926–2012) <span class="table-caption-note">Each row summarizes 1,038 monthly observations from July 1926 through December 2012. The four CRSP rows use index returns from <code>crsp.msi</code> less the risk-free rate (<code>rf</code>). The last row uses the log of one plus the Fama–French market factor (<code>mkt</code>). Returns are in percent. <em>Sharpe</em> is the annualized Sharpe ratio, calculated as <span class="math inline">\(\sqrt{12}\)</span> times <em>Mean</em> divided by <em>SD</em>. <em>Corr</em> is the correlation of the series with <code>mkt</code>.</span>
+</figcaption>
+<div aria-describedby="tbl-bem7-market-summary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div id="f0f0b0b0" class="cell" data-execution_count="25">
+<div class="cell-output cell-output-display">
+<div id="zrreyxvsdm" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+#zrreyxvsdm table {
+          font-family: inherit;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#zrreyxvsdm thead, tbody, tfoot, tr, td, th { border-style: none; }
+ tr { background-color: transparent; }
+#zrreyxvsdm p { margin: 0; padding: 0; }
+ #zrreyxvsdm .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #zrreyxvsdm .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #zrreyxvsdm .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #zrreyxvsdm .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #zrreyxvsdm .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #zrreyxvsdm .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #zrreyxvsdm .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #zrreyxvsdm .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #zrreyxvsdm .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #zrreyxvsdm .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #zrreyxvsdm .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #zrreyxvsdm .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #zrreyxvsdm .gt_spanner_row { border-bottom-style: hidden; }
+ #zrreyxvsdm .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #zrreyxvsdm .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #zrreyxvsdm .gt_from_md> :first-child { margin-top: 0; }
+ #zrreyxvsdm .gt_from_md> :last-child { margin-bottom: 0; }
+ #zrreyxvsdm .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #zrreyxvsdm .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #zrreyxvsdm .gt_indent_1 { text-indent: 5px; }
+ #zrreyxvsdm .gt_indent_2 { text-indent: calc(5px * 2); }
+ #zrreyxvsdm .gt_indent_3 { text-indent: calc(5px * 3); }
+ #zrreyxvsdm .gt_indent_4 { text-indent: calc(5px * 4); }
+ #zrreyxvsdm .gt_indent_5 { text-indent: calc(5px * 5); }
+ #zrreyxvsdm .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #zrreyxvsdm .gt_row_group_first td { border-top-width: 2px; }
+ #zrreyxvsdm .gt_row_group_first th { border-top-width: 2px; }
+ #zrreyxvsdm .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #zrreyxvsdm .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #zrreyxvsdm .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #zrreyxvsdm .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #zrreyxvsdm .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #zrreyxvsdm .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #zrreyxvsdm .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #zrreyxvsdm .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #zrreyxvsdm .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #zrreyxvsdm .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #zrreyxvsdm .gt_left { text-align: left; }
+ #zrreyxvsdm .gt_center { text-align: center; }
+ #zrreyxvsdm .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #zrreyxvsdm .gt_font_normal { font-weight: normal; }
+ #zrreyxvsdm .gt_font_bold { font-weight: bold; }
+ #zrreyxvsdm .gt_font_italic { font-style: italic; }
+ #zrreyxvsdm .gt_super { font-size: 65%; }
+ #zrreyxvsdm .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #zrreyxvsdm .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #zrreyxvsdm .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #zrreyxvsdm .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #zrreyxvsdm .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #zrreyxvsdm .gt_asterisk { font-size: 100%; vertical-align: 0; }
  
 </style>
 
@@ -1405,29 +1622,89 @@ Figure&nbsp;7.4: Market value by SIC division, recreating the series in BEM Figu
 <thead>
 <tr class="gt_col_headings header">
 <th id="Series" class="gt_col_heading gt_columns_bottom_border gt_left" data-quarto-table-cell-role="th" scope="col">Series</th>
-<th id="Monthly-mean" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Monthly mean (%)</th>
-<th id="Monthly-SD" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Monthly SD (%)</th>
-<th id="Annualized-Sharpe" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Annualized Sharpe</th>
+<th id="Mean" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Mean</th>
+<th id="SD" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">SD</th>
+<th id="Min" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Min</th>
+<th id="5" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">5%</th>
+<th id="Median" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Median</th>
+<th id="95" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">95%</th>
+<th id="Max" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Max</th>
+<th id="Sharpe" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Sharpe</th>
+<th id="Corr" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Corr</th>
 </tr>
 </thead>
 <tbody class="gt_table_body">
 <tr class="odd">
 <td class="gt_row gt_left" headers="Series"><code>mkt</code></td>
-<td class="gt_row gt_right" headers="Monthly-mean">0.628</td>
-<td class="gt_row gt_right" headers="Monthly-SD">5.434</td>
-<td class="gt_row gt_right" headers="Annualized-Sharpe">0.4</td>
+<td class="gt_row gt_right" headers="Mean">0.628</td>
+<td class="gt_row gt_right" headers="SD">5.434</td>
+<td class="gt_row gt_right" headers="Min">-29.08</td>
+<td class="gt_row gt_right" headers="5">-8.06</td>
+<td class="gt_row gt_right" headers="Median">1.01</td>
+<td class="gt_row gt_right" headers="95">7.51</td>
+<td class="gt_row gt_right" headers="Max">38.04</td>
+<td class="gt_row gt_right" headers="Sharpe">0.400</td>
+<td class="gt_row gt_right" headers="Corr">1.0000</td>
 </tr>
 <tr class="even">
-<td class="gt_row gt_left" headers="Series"><code>vwretd</code> less <code>rf</code></td>
-<td class="gt_row gt_right" headers="Monthly-mean">0.626</td>
-<td class="gt_row gt_right" headers="Monthly-SD">5.46</td>
-<td class="gt_row gt_right" headers="Annualized-Sharpe">0.397</td>
+<td class="gt_row gt_left" headers="Series"><code>vwretd</code> − <code>rf</code></td>
+<td class="gt_row gt_right" headers="Mean">0.626</td>
+<td class="gt_row gt_right" headers="SD">5.460</td>
+<td class="gt_row gt_right" headers="Min">-29.20</td>
+<td class="gt_row gt_right" headers="5">-7.96</td>
+<td class="gt_row gt_right" headers="Median">0.96</td>
+<td class="gt_row gt_right" headers="95">7.36</td>
+<td class="gt_row gt_right" headers="Max">39.31</td>
+<td class="gt_row gt_right" headers="Sharpe">0.397</td>
+<td class="gt_row gt_right" headers="Corr">0.9995</td>
 </tr>
 <tr class="odd">
-<td class="gt_row gt_left" headers="Series">Log <code>mkt</code></td>
-<td class="gt_row gt_right" headers="Monthly-mean">0.479</td>
-<td class="gt_row gt_right" headers="Monthly-SD">5.444</td>
-<td class="gt_row gt_right" headers="Annualized-Sharpe">0.305</td>
+<td class="gt_row gt_left" headers="Series"><code>ewretd</code> − <code>rf</code></td>
+<td class="gt_row gt_right" headers="Mean">0.970</td>
+<td class="gt_row gt_right" headers="SD">7.365</td>
+<td class="gt_row gt_right" headers="Min">-31.31</td>
+<td class="gt_row gt_right" headers="5">-9.60</td>
+<td class="gt_row gt_right" headers="Median">1.15</td>
+<td class="gt_row gt_right" headers="95">10.30</td>
+<td class="gt_row gt_right" headers="Max">66.78</td>
+<td class="gt_row gt_right" headers="Sharpe">0.456</td>
+<td class="gt_row gt_right" headers="Corr">0.9057</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="Series"><code>vwretx</code> − <code>rf</code></td>
+<td class="gt_row gt_right" headers="Mean">0.309</td>
+<td class="gt_row gt_right" headers="SD">5.461</td>
+<td class="gt_row gt_right" headers="Min">-29.72</td>
+<td class="gt_row gt_right" headers="5">-8.30</td>
+<td class="gt_row gt_right" headers="Median">0.69</td>
+<td class="gt_row gt_right" headers="95">7.22</td>
+<td class="gt_row gt_right" headers="Max">39.11</td>
+<td class="gt_row gt_right" headers="Sharpe">0.196</td>
+<td class="gt_row gt_right" headers="Corr">0.9987</td>
+</tr>
+<tr class="odd">
+<td class="gt_row gt_left" headers="Series"><code>ewretx</code> − <code>rf</code></td>
+<td class="gt_row gt_right" headers="Mean">0.712</td>
+<td class="gt_row gt_right" headers="SD">7.372</td>
+<td class="gt_row gt_right" headers="Min">-31.73</td>
+<td class="gt_row gt_right" headers="5">-9.88</td>
+<td class="gt_row gt_right" headers="Median">0.94</td>
+<td class="gt_row gt_right" headers="95">10.02</td>
+<td class="gt_row gt_right" headers="Max">66.60</td>
+<td class="gt_row gt_right" headers="Sharpe">0.334</td>
+<td class="gt_row gt_right" headers="Corr">0.9046</td>
+</tr>
+<tr class="even">
+<td class="gt_row gt_left" headers="Series"><span class="math inline">\(\log(1 + \mathrm{MKT})\)</span></td>
+<td class="gt_row gt_right" headers="Mean">0.479</td>
+<td class="gt_row gt_right" headers="SD">5.444</td>
+<td class="gt_row gt_right" headers="Min">-34.36</td>
+<td class="gt_row gt_right" headers="5">-8.40</td>
+<td class="gt_row gt_right" headers="Median">1.00</td>
+<td class="gt_row gt_right" headers="95">7.25</td>
+<td class="gt_row gt_right" headers="Max">32.24</td>
+<td class="gt_row gt_right" headers="Sharpe">0.305</td>
+<td class="gt_row gt_right" headers="Corr">0.9969</td>
 </tr>
 </tbody>
 </table>
@@ -1436,22 +1713,25 @@ Figure&nbsp;7.4: Market value by SIC division, recreating the series in BEM Figu
 </div>
 </div>
 </div>
+</div>
+</figure>
+</div>
 <p><strong><span id="cumulative-market-excess-returns">Cumulative market excess returns</span></strong></p>
 <p>For comparison with BEM Figure 7.5, I compound the monthly market factor, <span class="math inline">\(\prod_{s\leq t}(1+\mathrm{MKT}_s)-1\)</span>, and sum its log transformation, <span class="math inline">\(\sum_{s\leq t}\log(1+\mathrm{MKT}_s)\)</span>. Both are transformations of the same underlying series. The panels share a month-end date axis and use separate percentage scales.</p>
 <p>Compounding the market factor is <strong>not</strong> the same as subtracting the compounded risk-free return from the compounded market return. Here I follow the book’s definition.</p>
-<div id="d66a1d45" class="cell" data-execution_count="25">
+<div id="e8654b8e" class="cell" data-execution_count="26">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>market_path <span class="op">=</span> market.with_columns(</span>
 <span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>    date<span class="op">=</span>pl.col(<span class="st">"month"</span>).dt.month_end(),</span>
 <span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>    compounded<span class="op">=</span>(<span class="dv">1</span> <span class="op">+</span> pl.col(<span class="st">"mkt"</span>)).cum_prod() <span class="op">-</span> <span class="dv">1</span>,</span>
 <span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>    cumulative_log<span class="op">=</span>pl.col(<span class="st">"log_excess"</span>).cum_sum(),</span>
 <span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="cell-fig-bem7-market-path" class="cell" data-execution_count="26">
+<div id="cell-fig-bem7-market-path" class="cell" data-execution_count="27">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>plot_cumulative_returns(market_path, y_label<span class="op">=</span><span class="st">"Cumulative market excess return"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<div class="cell-output cell-output-display" data-execution_count="26">
+<div class="cell-output cell-output-display" data-execution_count="27">
 <div id="fig-bem7-market-path" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two panels show compounded and cumulative log market excess returns. The 1929–1932 drawdown is clearer in the cumulative log panel.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-bem7-market-path-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -1465,14 +1745,14 @@ Figure&nbsp;7.5: Cumulative market excess returns, July 1926–December 2012 (co
 </div>
 </div>
 <p><strong><span id="drawdowns">Drawdowns</span></strong></p>
-<p>The compounded line makes early losses look small compared with later ones. To measure a drawdown, divide the value at the trough by the value at the preceding peak, then subtract one. Use the peak and trough months described in BEM; the recovery month is the first later month back at or above the old peak. Month names here refer to end-of-month values, so an episode that begins in September uses the August close as its reference.</p>
-<div id="cd779d97" class="cell" data-execution_count="27">
+<p><span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016, 119–20</a>)</span> use Figure 7.5 to illustrate how small the 1929 crash looks on the compounded-return line despite a peak-to-trough loss of nearly 85%. <a href="#tbl-bem7-drawdowns" class="quarto-xref">Table&nbsp;<span>7.5</span></a> gives the losses and recovery dates for the four episodes they discuss.</p>
+<p>After reaching its low in June 1932, the compounded market excess return took until April 1945 to regain its August 1929 peak. The decline that began in December 1968 was smaller, but the series spent more than 14 years below its previous high. It fell 56% between November 1968 and September 1974 and regained its November 1968 peak in April 1983.</p>
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>episodes <span class="op">=</span> [</span>
 <span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"1929 crash"</span>, date(<span class="dv">1929</span>, <span class="dv">8</span>, <span class="dv">1</span>), date(<span class="dv">1932</span>, <span class="dv">6</span>, <span class="dv">1</span>)),</span>
 <span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"1968–1974 decline"</span>, date(<span class="dv">1968</span>, <span class="dv">11</span>, <span class="dv">1</span>), date(<span class="dv">1974</span>, <span class="dv">9</span>, <span class="dv">1</span>)),</span>
-<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Dot-com bust and financial crisis"</span>, date(<span class="dv">2000</span>, <span class="dv">3</span>, <span class="dv">1</span>), date(<span class="dv">2009</span>, <span class="dv">2</span>, <span class="dv">1</span>)),</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Dot-com bust and GFC"</span>, date(<span class="dv">2000</span>, <span class="dv">3</span>, <span class="dv">1</span>), date(<span class="dv">2009</span>, <span class="dv">2</span>, <span class="dv">1</span>)),</span>
 <span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"1987 crash"</span>, date(<span class="dv">1987</span>, <span class="dv">8</span>, <span class="dv">1</span>), date(<span class="dv">1987</span>, <span class="dv">11</span>, <span class="dv">1</span>)),</span>
 <span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>]</span>
 <span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a></span>
@@ -1486,123 +1766,257 @@ Figure&nbsp;7.5: Cumulative market excess returns, July 1926–December 2012 (co
 <span id="cb28-15"><a href="#cb28-15" aria-hidden="true" tabindex="-1"></a>    )[<span class="st">"month"</span>].first()</span>
 <span id="cb28-16"><a href="#cb28-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
 <span id="cb28-17"><a href="#cb28-17" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Episode"</span>: episode,</span>
-<span id="cb28-18"><a href="#cb28-18" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Peak"</span>: peak.strftime(<span class="st">"%Y-%m"</span>),</span>
-<span id="cb28-19"><a href="#cb28-19" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Trough"</span>: trough.strftime(<span class="st">"%Y-%m"</span>),</span>
-<span id="cb28-20"><a href="#cb28-20" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Drawdown (%)"</span>: <span class="bu">round</span>(<span class="dv">100</span> <span class="op">*</span> (trough_value <span class="op">/</span> peak_value <span class="op">-</span> <span class="dv">1</span>), <span class="dv">1</span>),</span>
-<span id="cb28-21"><a href="#cb28-21" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Recovery"</span>: recovery.strftime(<span class="st">"%Y-%m"</span>) <span class="cf">if</span> recovery <span class="cf">else</span> <span class="st">"Not by 2012-12"</span>,</span>
+<span id="cb28-18"><a href="#cb28-18" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Peak"</span>: peak.strftime(<span class="st">"%b %Y"</span>),</span>
+<span id="cb28-19"><a href="#cb28-19" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Trough"</span>: trough.strftime(<span class="st">"%b %Y"</span>),</span>
+<span id="cb28-20"><a href="#cb28-20" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Drawdown (%)"</span>: <span class="ss">f"</span><span class="sc">{</span><span class="dv">100</span> <span class="op">*</span> (trough_value <span class="op">/</span> peak_value <span class="op">-</span> <span class="dv">1</span>)<span class="sc">:.1f}</span><span class="ss">"</span>,</span>
+<span id="cb28-21"><a href="#cb28-21" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Recovery"</span>: recovery.strftime(<span class="st">"%b %Y"</span>) <span class="cf">if</span> recovery <span class="cf">else</span> <span class="st">"Not by Dec 2012"</span>,</span>
 <span id="cb28-22"><a href="#cb28-22" aria-hidden="true" tabindex="-1"></a>    }</span>
 <span id="cb28-23"><a href="#cb28-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb28-24"><a href="#cb28-24" aria-hidden="true" tabindex="-1"></a>pl.DataFrame([measure_drawdown(<span class="op">*</span>episode) <span class="cf">for</span> episode <span class="kw">in</span> episodes])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb28-24"><a href="#cb28-24" aria-hidden="true" tabindex="-1"></a>pl.DataFrame([measure_drawdown(<span class="op">*</span>episode) <span class="cf">for</span> episode <span class="kw">in</span> episodes]).eap.show_table()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<div class="cell-output cell-output-display" data-execution_count="27">
-<div><style>
-.dataframe > thead > tr,
-.dataframe > tbody > tr {
-  text-align: right;
-  white-space: pre-wrap;
-}
+<div id="tbl-bem7-drawdowns" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-bem7-drawdowns-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;7.5: Drawdowns in the Compounded Market Excess Return <span class="table-caption-note">The drawdown is the percentage change from the peak to the trough, measured at month-end. For example, the September 1929 decline is measured from the end of August. Recovery is the first subsequent month-end at which the series regains or exceeds its previous peak. The 2000–2009 drawdown spans both the dot-com bust and the global financial crisis (GFC).</span>
+</figcaption>
+<div aria-describedby="tbl-bem7-drawdowns-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div id="142280f2" class="cell" data-execution_count="28">
+<div class="cell-output cell-output-display">
+<div id="wuvimecezi" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+#wuvimecezi table {
+          font-family: inherit;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#wuvimecezi thead, tbody, tfoot, tr, td, th { border-style: none; }
+ tr { background-color: transparent; }
+#wuvimecezi p { margin: 0; padding: 0; }
+ #wuvimecezi .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #wuvimecezi .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #wuvimecezi .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #wuvimecezi .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #wuvimecezi .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #wuvimecezi .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #wuvimecezi .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #wuvimecezi .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #wuvimecezi .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #wuvimecezi .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #wuvimecezi .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #wuvimecezi .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #wuvimecezi .gt_spanner_row { border-bottom-style: hidden; }
+ #wuvimecezi .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #wuvimecezi .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #wuvimecezi .gt_from_md> :first-child { margin-top: 0; }
+ #wuvimecezi .gt_from_md> :last-child { margin-bottom: 0; }
+ #wuvimecezi .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #wuvimecezi .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #wuvimecezi .gt_indent_1 { text-indent: 5px; }
+ #wuvimecezi .gt_indent_2 { text-indent: calc(5px * 2); }
+ #wuvimecezi .gt_indent_3 { text-indent: calc(5px * 3); }
+ #wuvimecezi .gt_indent_4 { text-indent: calc(5px * 4); }
+ #wuvimecezi .gt_indent_5 { text-indent: calc(5px * 5); }
+ #wuvimecezi .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #wuvimecezi .gt_row_group_first td { border-top-width: 2px; }
+ #wuvimecezi .gt_row_group_first th { border-top-width: 2px; }
+ #wuvimecezi .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #wuvimecezi .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #wuvimecezi .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #wuvimecezi .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #wuvimecezi .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #wuvimecezi .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #wuvimecezi .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #wuvimecezi .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #wuvimecezi .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #wuvimecezi .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #wuvimecezi .gt_left { text-align: left; }
+ #wuvimecezi .gt_center { text-align: center; }
+ #wuvimecezi .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #wuvimecezi .gt_font_normal { font-weight: normal; }
+ #wuvimecezi .gt_font_bold { font-weight: bold; }
+ #wuvimecezi .gt_font_italic { font-style: italic; }
+ #wuvimecezi .gt_super { font-size: 65%; }
+ #wuvimecezi .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #wuvimecezi .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #wuvimecezi .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #wuvimecezi .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #wuvimecezi .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #wuvimecezi .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ 
 </style>
-<small>shape: (4, 5)</small>
-<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
+
+<table class="gt_table caption-top table table-sm table-striped small" data-quarto-bootstrap="false">
 <thead>
-<tr class="header">
-<th data-quarto-table-cell-role="th">Episode</th>
-<th data-quarto-table-cell-role="th">Peak</th>
-<th data-quarto-table-cell-role="th">Trough</th>
-<th data-quarto-table-cell-role="th">Drawdown (%)</th>
-<th data-quarto-table-cell-role="th">Recovery</th>
-</tr>
-<tr class="even">
-<td>str</td>
-<td>str</td>
-<td>str</td>
-<td>f64</td>
-<td>str</td>
+<tr class="gt_col_headings header">
+<th id="Episode" class="gt_col_heading gt_columns_bottom_border gt_left" data-quarto-table-cell-role="th" scope="col">Episode</th>
+<th id="Peak" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Peak</th>
+<th id="Trough" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Trough</th>
+<th id="Drawdown" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Drawdown (%)</th>
+<th id="Recovery" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Recovery</th>
 </tr>
 </thead>
-<tbody>
+<tbody class="gt_table_body">
 <tr class="odd">
-<td>"1929 crash"</td>
-<td>"1929-08"</td>
-<td>"1932-06"</td>
-<td>-84.7</td>
-<td>"1945-04"</td>
+<td class="gt_row gt_left" headers="Episode">1929 crash</td>
+<td class="gt_row gt_right" headers="Peak">Aug 1929</td>
+<td class="gt_row gt_right" headers="Trough">Jun 1932</td>
+<td class="gt_row gt_right" headers="Drawdown">-84.7</td>
+<td class="gt_row gt_right" headers="Recovery">Apr 1945</td>
 </tr>
 <tr class="even">
-<td>"1968–1974 decline"</td>
-<td>"1968-11"</td>
-<td>"1974-09"</td>
-<td>-55.7</td>
-<td>"1983-04"</td>
+<td class="gt_row gt_left" headers="Episode">1968–1974 decline</td>
+<td class="gt_row gt_right" headers="Peak">Nov 1968</td>
+<td class="gt_row gt_right" headers="Trough">Sep 1974</td>
+<td class="gt_row gt_right" headers="Drawdown">-55.7</td>
+<td class="gt_row gt_right" headers="Recovery">Apr 1983</td>
 </tr>
 <tr class="odd">
-<td>"Dot-com bust and financial cri…</td>
-<td>"2000-03"</td>
-<td>"2009-02"</td>
-<td>-54.4</td>
-<td>"Not by 2012-12"</td>
+<td class="gt_row gt_left" headers="Episode">Dot-com bust and GFC</td>
+<td class="gt_row gt_right" headers="Peak">Mar 2000</td>
+<td class="gt_row gt_right" headers="Trough">Feb 2009</td>
+<td class="gt_row gt_right" headers="Drawdown">-54.4</td>
+<td class="gt_row gt_right" headers="Recovery">Not by Dec 2012</td>
 </tr>
 <tr class="even">
-<td>"1987 crash"</td>
-<td>"1987-08"</td>
-<td>"1987-11"</td>
-<td>-31.0</td>
-<td>"1991-05"</td>
+<td class="gt_row gt_left" headers="Episode">1987 crash</td>
+<td class="gt_row gt_right" headers="Peak">Aug 1987</td>
+<td class="gt_row gt_right" headers="Trough">Nov 1987</td>
+<td class="gt_row gt_right" headers="Drawdown">-31.0</td>
+<td class="gt_row gt_right" headers="Recovery">May 1991</td>
 </tr>
 </tbody>
 </table>
+
+
 </div>
 </div>
 </div>
-<p>The daily Fama–French file shows the individual crash-day returns in October 1929 and October 1987.<a href="#fn8" class="footnote-ref" id="fnref8" role="doc-noteref"><sup>8</sup></a></p>
-<div id="5852bfb1" class="cell" data-execution_count="28">
+</div>
+</figure>
+</div>
+<p>The dot-com bust and the GFC appear in a single row because the recovery between them was incomplete <span class="citation" data-cites="bali2016">(<a href="references.html#ref-bali2016" role="doc-biblioref">Bali et al. 2016, 119</a>)</span>. By May 2007 the compounded market excess return had come within 6% of its March 2000 peak. It fell again during the GFC, reaching a trough in February 2009 some 54% below that peak. The series had yet to regain its March 2000 level when the sample ended in December 2012.</p>
+<p>The 1987 decline was much more abrupt. The series lost 31% between August and November 1987 and regained its August peak in May 1991 <span class="citation" data-cites="bali2016">(<a href="references.html#ref-bali2016" role="doc-biblioref">Bali et al. 2016, 120</a>)</span>. On Black Monday, October 19, the market excess return was −17.44% in a single day. <a href="#tbl-bem7-crash-days" class="quarto-xref">Table&nbsp;<span>7.6</span></a> gives the daily market excess returns for Black Monday and for the two trading days BEM highlight in October 1929.<a href="#fn14" class="footnote-ref" id="fnref14" role="doc-noteref"><sup>14</sup></a></p>
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>daily_market <span class="op">=</span> get_ff_factors(<span class="st">"daily"</span>, vintage<span class="op">=</span>vintage)</span>
 <span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>(</span>
 <span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>    daily_market</span>
-<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>    .<span class="bu">filter</span>(pl.col(<span class="st">"date"</span>).is_in([date(<span class="dv">1929</span>, <span class="dv">10</span>, <span class="dv">28</span>), date(<span class="dv">1929</span>, <span class="dv">10</span>, <span class="dv">29</span>), date(<span class="dv">1987</span>, <span class="dv">10</span>, <span class="dv">19</span>)]))</span>
-<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>    .select(<span class="st">"date"</span>, market_excess_pct<span class="op">=</span>(<span class="dv">100</span> <span class="op">*</span> pl.col(<span class="st">"mktrf"</span>)).<span class="bu">round</span>(<span class="dv">2</span>))</span>
-<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>    .sort(<span class="st">"date"</span>)</span>
-<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>    .<span class="bu">filter</span>(pl.col(<span class="st">"date"</span>).is_in(</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>        [date(<span class="dv">1929</span>, <span class="dv">10</span>, <span class="dv">28</span>),</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>         date(<span class="dv">1929</span>, <span class="dv">10</span>, <span class="dv">29</span>),</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>         date(<span class="dv">1987</span>, <span class="dv">10</span>, <span class="dv">19</span>)</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>        ])</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>    .sort(<span class="st">"date"</span>)</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>    .select(</span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a>        pl.col(<span class="st">"date"</span>).dt.strftime(<span class="st">"%B </span><span class="sc">%d</span><span class="st">, %Y"</span>).alias(<span class="st">"Date"</span>),</span>
+<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a>        (<span class="dv">100</span> <span class="op">*</span> pl.col(<span class="st">"mktrf"</span>)).alias(<span class="st">"Market excess return (%)"</span>),</span>
+<span id="cb29-14"><a href="#cb29-14" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb29-15"><a href="#cb29-15" aria-hidden="true" tabindex="-1"></a>    .eap.show_table()</span>
+<span id="cb29-16"><a href="#cb29-16" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<div class="cell-output cell-output-display" data-execution_count="28">
-<div><style>
-.dataframe > thead > tr,
-.dataframe > tbody > tr {
-  text-align: right;
-  white-space: pre-wrap;
-}
+<div id="tbl-bem7-crash-days" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-bem7-crash-days-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;7.6: Daily Market Excess Returns During the 1929 and 1987 Crashes <span class="table-caption-note">Each entry is the Fama–French market return less the risk-free return for that trading day, expressed as a percentage.</span>
+</figcaption>
+<div aria-describedby="tbl-bem7-crash-days-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div id="1b8cee8b" class="cell" data-execution_count="29">
+<div class="cell-output cell-output-display">
+<div id="gmtfrybzlk" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+#gmtfrybzlk table {
+          font-family: inherit;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#gmtfrybzlk thead, tbody, tfoot, tr, td, th { border-style: none; }
+ tr { background-color: transparent; }
+#gmtfrybzlk p { margin: 0; padding: 0; }
+ #gmtfrybzlk .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #gmtfrybzlk .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #gmtfrybzlk .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #gmtfrybzlk .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #gmtfrybzlk .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #gmtfrybzlk .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #gmtfrybzlk .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #gmtfrybzlk .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #gmtfrybzlk .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #gmtfrybzlk .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #gmtfrybzlk .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #gmtfrybzlk .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #gmtfrybzlk .gt_spanner_row { border-bottom-style: hidden; }
+ #gmtfrybzlk .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #gmtfrybzlk .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #gmtfrybzlk .gt_from_md> :first-child { margin-top: 0; }
+ #gmtfrybzlk .gt_from_md> :last-child { margin-bottom: 0; }
+ #gmtfrybzlk .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #gmtfrybzlk .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #gmtfrybzlk .gt_indent_1 { text-indent: 5px; }
+ #gmtfrybzlk .gt_indent_2 { text-indent: calc(5px * 2); }
+ #gmtfrybzlk .gt_indent_3 { text-indent: calc(5px * 3); }
+ #gmtfrybzlk .gt_indent_4 { text-indent: calc(5px * 4); }
+ #gmtfrybzlk .gt_indent_5 { text-indent: calc(5px * 5); }
+ #gmtfrybzlk .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #gmtfrybzlk .gt_row_group_first td { border-top-width: 2px; }
+ #gmtfrybzlk .gt_row_group_first th { border-top-width: 2px; }
+ #gmtfrybzlk .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #gmtfrybzlk .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #gmtfrybzlk .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #gmtfrybzlk .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #gmtfrybzlk .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #gmtfrybzlk .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #gmtfrybzlk .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #gmtfrybzlk .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #gmtfrybzlk .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #gmtfrybzlk .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #gmtfrybzlk .gt_left { text-align: left; }
+ #gmtfrybzlk .gt_center { text-align: center; }
+ #gmtfrybzlk .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #gmtfrybzlk .gt_font_normal { font-weight: normal; }
+ #gmtfrybzlk .gt_font_bold { font-weight: bold; }
+ #gmtfrybzlk .gt_font_italic { font-style: italic; }
+ #gmtfrybzlk .gt_super { font-size: 65%; }
+ #gmtfrybzlk .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #gmtfrybzlk .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #gmtfrybzlk .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #gmtfrybzlk .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #gmtfrybzlk .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #gmtfrybzlk .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ 
 </style>
-<small>shape: (3, 2)</small>
-<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
+
+<table class="gt_table caption-top table table-sm table-striped small" data-quarto-bootstrap="false">
 <thead>
-<tr class="header">
-<th data-quarto-table-cell-role="th">date</th>
-<th data-quarto-table-cell-role="th">market_excess_pct</th>
-</tr>
-<tr class="even">
-<td>date</td>
-<td>f64</td>
+<tr class="gt_col_headings header">
+<th id="Date" class="gt_col_heading gt_columns_bottom_border gt_left" data-quarto-table-cell-role="th" scope="col">Date</th>
+<th id="Market-excess-return" class="gt_col_heading gt_columns_bottom_border gt_right" data-quarto-table-cell-role="th" scope="col">Market excess return (%)</th>
 </tr>
 </thead>
-<tbody>
+<tbody class="gt_table_body">
 <tr class="odd">
-<td>1929-10-28</td>
-<td>-11.25</td>
+<td class="gt_row gt_left" headers="Date">October 28, 1929</td>
+<td class="gt_row gt_right" headers="Market-excess-return">-11.25</td>
 </tr>
 <tr class="even">
-<td>1929-10-29</td>
-<td>-11.97</td>
+<td class="gt_row gt_left" headers="Date">October 29, 1929</td>
+<td class="gt_row gt_right" headers="Market-excess-return">-11.97</td>
 </tr>
 <tr class="odd">
-<td>1987-10-19</td>
-<td>-17.44</td>
+<td class="gt_row gt_left" headers="Date">October 19, 1987</td>
+<td class="gt_row gt_right" headers="Market-excess-return">-17.44</td>
 </tr>
 </tbody>
 </table>
+
+
 </div>
 </div>
+</div>
+</div>
+</figure>
 </div>
 </section>
 <section id="sec-bem7-capm" class="level2" data-number="7.4">
@@ -1618,8 +2032,20 @@ r_{p,t} = \alpha_p + \beta_p\mathrm{MKT}_t + \varepsilon_{p,t}.
 <div id="ref-bali2016" class="csl-entry" role="listitem">
 Bali, Turan G., Robert F. Engle, and Scott Murray. 2016. <em>Empirical Asset Pricing: The Cross Section of Stock Returns</em>. John Wiley &amp; Sons. <a href="https://www.wiley.com/en-us/empirical-asset-pricing-the-cross-section-of-stock-returns-p-9781118095041">https://www.wiley.com/en-us/empirical-asset-pricing-the-cross-section-of-stock-returns-p-9781118095041</a>.
 </div>
+<div id="ref-beaverMcNicholsPrice2007" class="csl-entry" role="listitem">
+Beaver, William, Maureen McNichols, and Richard Price. 2007. <span>“Delisting Returns and Their Effect on Accounting-Based Market Anomalies.”</span> <em>Journal of Accounting and Economics</em> 43 (2-3): 341–68. <a href="https://doi.org/10.1016/j.jacceco.2006.12.002">https://doi.org/10.1016/j.jacceco.2006.12.002</a>.
+</div>
 <div id="ref-GowDing2024" class="csl-entry" role="listitem">
 Gow, Ian D., and Tongqing Ding. 2024. <em>Empirical Research in Accounting: Tools and Methods</em>. Chapman; Hall/CRC. <a href="https://doi.org/10.1201/9781003456230">https://doi.org/10.1201/9781003456230</a>.
+</div>
+<div id="ref-houXueZhang2020" class="csl-entry" role="listitem">
+Hou, Kewei, Chen Xue, and Lu Zhang. 2020. <span>“Replicating Anomalies.”</span> <em>The Review of Financial Studies</em> 33 (5): 2019–133. <a href="https://doi.org/10.1093/rfs/hhy131">https://doi.org/10.1093/rfs/hhy131</a>.
+</div>
+<div id="ref-shumway1997" class="csl-entry" role="listitem">
+Shumway, Tyler. 1997. <span>“The Delisting Bias in <span>CRSP</span> Data.”</span> <em>The Journal of Finance</em> 52 (1): 327–40. <a href="https://doi.org/10.1111/j.1540-6261.1997.tb03818.x">https://doi.org/10.1111/j.1540-6261.1997.tb03818.x</a>.
+</div>
+<div id="ref-shumwayWarther1999" class="csl-entry" role="listitem">
+Shumway, Tyler, and Vincent A. Warther. 1999. <span>“The Delisting Bias in <span>CRSP</span>’s <span>Nasdaq</span> Data and Its Implications for the Size Effect.”</span> <em>The Journal of Finance</em> 54 (6): 2361–79. <a href="https://doi.org/10.1111/0022-1082.00192">https://doi.org/10.1111/0022-1082.00192</a>.
 </div>
 </div>
 </section>
@@ -1632,8 +2058,14 @@ Gow, Ian D., and Tongqing Ding. 2024. <em>Empirical Research in Accounting: Tool
 <li id="fn4"><p>My older <code>wrds2pg</code> package can generate Parquet files from the WRDS SAS data sets.<a href="#fnref4" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn5"><p>See the <a href="https://www.postgresql.org/docs/current/datatype-numeric.html">PostgreSQL documentation on numeric types</a>.<a href="#fnref5" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn6"><p> BEM §7.1.2 reports two stocks in the Other category at the end of 2012. The cause of the difference is unclear.<a href="#fnref6" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn7"><p> The adjusted maxima average 191.10% and 273.12% here, compared with 208.10% and 302.74% in BEM Tables 7.2 and 7.3. The unadjusted maxima are within 0.02 percentage points of BEM in both samples, suggesting the difference is concentrated in the delisting observations.<a href="#fnref7" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn8"><p> Compounding the October 28 and 29, 1929 returns gives a loss of 21.9%. BEM §7.3 reports a loss of more than 23% for those two days.<a href="#fnref8" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn7"><p>For Nasdaq stocks, <span class="citation" data-cites="shumwayWarther1999">Shumway and Warther (<a href="references.html#ref-shumwayWarther1999" role="doc-biblioref">1999</a>)</span> subsequently estimated a replacement return of −55% for performance-related delistings.<a href="#fnref7" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn8"><p>My <a href="https://iangow.github.io/notes/published/delisting.html#merge-monthly-returns-with-delisting-data">worked example</a> follows Richard Price’s SAS code.<a href="#fnref8" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn9"><p>In <code>crsp.msf_v2</code>, <code>mthdelflg</code> is <code>A</code> for Bancorp Rhode Island because CRSP included the delisting distribution in <code>mthret</code>. When the delisting return is missing, CRSP sets <code>mthdelflg</code> to <code>M</code> and excludes that component from the monthly return. See the <a href="https://assets.contentstack.io/v3/assets/bltabf2a7413d5a8f05/bltb7f7b7bd614e55a3/6a71c517e35d02a71403136d/CRSP_US_Stock_Databases_Guide_for_Flat_File_Format_2_0.pdf#page=63">CRSP guide to delisting flags</a>.<a href="#fnref9" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn10"><p> The adjusted maxima average 191.10% and 273.12% here, compared with 208.10% and 302.74% in BEM Tables 7.2 and 7.3. The unadjusted maxima are within 0.02 percentage points of BEM in both samples, suggesting the difference is concentrated in the delisting observations.<a href="#fnref10" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn11"><p>See <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/f-f_factors.html">Ken French’s description of the market factor</a>.<a href="#fnref11" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn12"><p>Before a December 2012 revision, the French Data Library used CRSP’s value-weighted index as its US market portfolio. The June 2014 factor file used here applies the revised definition to the full history. See the <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html">French Data Library’s description of the revision</a>.<a href="#fnref12" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn13"><p>See the <a href="https://wrds-www.wharton.upenn.edu/documents/397/CRSP_1925_historical_indexes_guide.pdf#page=34">CRSP index file specifications</a>.<a href="#fnref13" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn14"><p> Compounding the October 28 and 29, 1929 returns gives a loss of 21.9%. BEM §7.3 reports a loss of more than 23% for those two days.<a href="#fnref14" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </section>
 
