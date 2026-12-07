@@ -487,6 +487,11 @@ The aggregation uses stocks with a price of $5 to $1,000 at the prior month-end.
 ```{python}
 end = pl.date(2012, 12, 1)
 liquidity = load_pastor_stambaugh_2013().filter(pl.col("date") <= end)
+```
+
+```{python}
+#| include: false
+
 assert liquidity["date"].equals(pl.date_range(pl.date(1962, 8, 1), end, "1mo", eager=True))
 assert liquidity.select(pl.all_horizontal(pl.col("level", "innovation").is_finite()).fill_null(False).all()).item()
 ```
@@ -563,8 +568,13 @@ traded = (
         cumulative_log=pl.col("psl").log1p().cum_sum(),
     )
 )
-assert traded.select((pl.col("psl").is_finite() & (pl.col("psl") > -1)).fill_null(False).all()).item()
 plot_cumulative_returns(traded, y_label="Cumulative liquidity factor return")
+```
+
+```{python}
+#| include: false
+
+assert traded.select((pl.col("psl").is_finite() & (pl.col("psl") > -1)).fill_null(False).all()).item()
 ```
 
 The series ends December 2012 at `{python} f'{traded["compounded"][-1]:.2%}'` compounded and `{python} f'{traded["cumulative_log"][-1]:.2%}'` in cumulative log returns.

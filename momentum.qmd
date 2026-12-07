@@ -486,9 +486,14 @@ momentum_factor = (
         cumulative_log=pl.col("mom").log1p().cum_sum(),
     )
 )
+plot_cumulative_returns(momentum_factor, y_label="Cumulative momentum factor return")
+```
+
+```{python}
+#| include: false
+
 assert momentum_factor.height == 1032
 assert momentum_factor.select(pl.col("mom").is_finite().all()).item()
-plot_cumulative_returns(momentum_factor, y_label="Cumulative momentum factor return")
 ```
 
 The compounded series shows a sharp drawdown in 2009.

@@ -949,8 +949,6 @@ def portfolio_table(outcome, include_beta):
         average_beta, average_return, alpha = [], [], []
         for decile in [*deciles, "10–1"]:
             series = data.filter(pl.col("decile") == decile)
-            assert series.height == series["holding"].n_unique() == 594
-            assert series.select(pl.col(outcome, "market").is_finite().all()).row(0) == (True, True)
             avg, avg_t, intercept, intercept_t = portfolio_fit(series, outcome)
             average_beta.append(series["beta"].mean())
             average_return.append(f"{avg:.2f}<br>({avg_t:.2f})")
@@ -962,6 +960,16 @@ def portfolio_table(outcome, include_beta):
             ["", "CAPM α", *alpha],
         ])
     return pl.DataFrame(rows, schema=["Sort variable", "Statistic", *deciles, "10–1"], orient="row")
+```
+
+```{python}
+#| include: false
+
+for measure in daily_first:
+    for decile in [*deciles, "10–1"]:
+        series = portfolio_series.filter(measure=measure, decile=decile)
+        assert series.height == series["holding"].n_unique() == 594
+        assert all(series.select(pl.col("equal", "value", "market").is_finite().all()).row(0))
 ```
 
 ::: {#tbl-bem8-equal}
@@ -1038,6 +1046,12 @@ with ptime():
     }
 ```
 
+```{python}
+#| include: false
+
+assert all(len(fit.model_info["period_coefs"]) == 594 for fit in fm.values())
+```
+
 ::: {#tbl-bem8-fm}
 
 ```{python}
@@ -1045,7 +1059,6 @@ with ptime():
 
 def fm_column(fit):
     months = fit.model_info["period_coefs"]
-    assert len(months) == 594
     adjusted_r2 = 1 - (1 - months["r2"]) * (months["nobs"] - 1) / (months["nobs"] - 2)
     return [
         f"{fit.params['beta']:.2f}<br>({fit.tvalues['beta']:.2f})",

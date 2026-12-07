@@ -452,11 +452,16 @@ reversal_factor = (
         cumulative_log=pl.col("str").log1p().cum_sum(),
     )
 )
+plot_cumulative_returns(reversal_factor, y_label="Cumulative reversal factor return")
+```
+
+```{python}
+#| include: false
+
 assert reversal_factor["date"].equals(
     pl.date_range(pl.date(1926, 7, 1), pl.date(2012, 12, 1), "1mo", eager=True)
 )
 assert reversal_factor.select(pl.col("str").is_finite().fill_null(False).all()).item()
-plot_cumulative_returns(reversal_factor, y_label="Cumulative reversal factor return")
 ```
 
 The archived series compounds to `{python} f'{reversal_factor["compounded"][-1]:,.0%}'` and reaches a cumulative log return of `{python} f'{reversal_factor["cumulative_log"][-1]:.2%}'`.
