@@ -35,8 +35,13 @@ main .gt_table :is(th, td, thead, tbody, tfoot, .gt_col_headings, .gt_column_spa
   border-color: var(--table-rule-color) !important;
 }
 
-main .gt_table .gt_row {
-  white-space: nowrap;
+figure.quarto-float-tbl .cell-output-display {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+figcaption.quarto-float-tbl {
+  color: var(--bs-body-color);
 }
 
 figure.quarto-float-tbl > .quarto-float-caption:has(> .table-caption-note) {
@@ -44,17 +49,46 @@ figure.quarto-float-tbl > .quarto-float-caption:has(> .table-caption-note) {
   font-weight: bold;
 }
 
-.quarto-float-tbl > .table-caption-note {
+.table-caption-note {
   display: block;
   font-weight: normal;
 }
 
-:is(#tbl-bem3-annual, #tbl-bem3-average) thead th {
+.table-caption-note code {
+  color: inherit;
+  background-color: transparent;
+  padding: 0;
+}
+
+/* Great Tables generates ID-scoped rules for each table. */
+#quarto-document-content .gt_table :is(.gt_row, .gt_col_heading) {
+  border-block-width: 0;
+}
+
+#quarto-document-content table.gt_table,
+#quarto-document-content .gt_table :is(.gt_col_headings, .gt_table_body) {
+  border-block-width: 1px;
+}
+
+#quarto-document-content .gt_table .gt_col_heading {
+  font-weight: normal;
+}
+
+main .gt_table .gt_row.gt_right {
+  white-space: nowrap;
+}
+
+#quarto-document-content .text-table :is(th, td) {
+  text-align: left;
+  white-space: normal;
+}
+
+.rotate-table-headings thead th {
   position: relative;
   height: 7rem;
 }
 
-:is(#tbl-bem3-annual, #tbl-bem3-average) thead th .math {
+.rotate-table-headings thead th .math {
   position: absolute;
   bottom: 0.45rem;
   left: 50%;
