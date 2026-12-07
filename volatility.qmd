@@ -87,13 +87,27 @@ windows = daily_windows | monthly_windows
 I identify the formation stock-months and load enough earlier returns for the longest daily and monthly windows.
 
 ```{python}
-anchors = load_beta_universe(first, last).sort(keys).collect()
-daily = load_parquet("dsf", "crsp").filter(
-    pl.col("date").is_between(first.dt.offset_by("-11mo"), last.dt.month_end())
+anchors = (
+    load_beta_universe(first, last)
+    .sort(keys)
+    .collect()
 )
+
+daily = (
+    load_parquet("dsf", "crsp")
+    .filter(
+        pl.col("date")
+        .is_between(first.dt.offset_by("-11mo"),
+                    last.dt.month_end())
+    )
+)
+
 monthly = (
     load_parquet("msf", "crsp")
-    .filter(pl.col("date").is_between(first.dt.offset_by("-59mo"), last_holding.dt.month_end()))
+    .filter(
+        pl.col("date")
+        .is_between(first.dt.offset_by("-59mo"),
+                    last_holding.dt.month_end()))
     .select("permno", "ret", date=pl.col("date").dt.month_start())
     .with_columns(pl.when(pl.col("ret").is_finite()).then("ret").alias("ret"))
 )
@@ -103,11 +117,21 @@ I match momentum to the other factors by date at each frequency.
 
 ```{python}
 vintage = "201406"
-daily_factors = get_ff_factors("daily", vintage=vintage).join(
-    get_ff_factors("momentum_daily", vintage=vintage), on="date", how="left", validate="1:1"
+
+daily_factors = (
+    get_ff_factors("daily", vintage=vintage)
+    .join(
+        get_ff_factors("momentum_daily", vintage=vintage),
+        on="date", how="left", validate="1:1"
+    )
 )
-monthly_factors = get_ff_factors("monthly", vintage=vintage).join(
-    get_ff_factors("momentum", vintage=vintage), on="date", how="left", validate="1:1"
+
+monthly_factors = (
+    get_ff_factors("monthly", vintage=vintage)
+    .join(
+        get_ff_factors("momentum", vintage=vintage),
+        on="date", how="left", validate="1:1"
+    )
 )
 ```
 
@@ -115,16 +139,21 @@ I annualize daily volatility using 252 trading days.
 
 ```{python}
 with ptime():
-    daily_vol = rolling_volatility(anchors, daily, daily_factors, daily_windows, 252)
+    daily_vol = rolling_volatility(anchors, daily, daily_factors,
+                                   daily_windows, 252)
 ```
 
 I annualize monthly volatility using 12 months and join both sets of estimates by stock and formation month.
 
 ```{python}
 with ptime():
-    monthly_vol = rolling_volatility(anchors, monthly, monthly_factors, monthly_windows, 12)
+    monthly_vol = rolling_volatility(anchors, monthly, monthly_factors,
+                                     monthly_windows, 12)
 
-volatility = daily_vol.join(monthly_vol, on=keys, validate="1:1")
+volatility = (
+    daily_vol
+    .join(monthly_vol, on=keys, validate="1:1")
+)
 ```
 
 I use the 12-month daily market beta, one-month Amihud illiquidity from @sec-liquidity-replication, and the five-year monthly co-skewness and idiosyncratic skewness measures from @sec-skewness-replication. I use log market capitalization (`log_cap`), the cumulative return over the preceding 11 months (`mom`), and the formation-month return (`rev`) as controls.
@@ -151,17 +180,27 @@ with ptime():
         .select(*keys, "illiq")
     )
 
-    skewness = rolling_skewness(anchors, monthly, monthly_factors, {"5y": monthly_windows["5y"]})
+    skewness = rolling_skewness(anchors, monthly, monthly_factors,
+                                {"5y": monthly_windows["5y"]})
     sizes = build_sizes()
     betas = load_monthly_betas(first, last, vintage=vintage)
-    adjusted = monthly_stock_returns(first.dt.offset_by("1mo"), last_holding).rename({"ret": "adjusted"})
+
+    adjusted = (
+        monthly_stock_returns(first.dt.offset_by("1mo"), last_holding)
+        .rename({"ret": "adjusted"})
+    )
+
     holding_returns = (
         monthly
         .select("permno", month="date", unadjusted="ret")
-        .filter(pl.col("month").is_between(first.dt.offset_by("1mo"), last_holding))
+        .filter(
+            pl.col("month")
+            .is_between(first.dt.offset_by("1mo"), last_holding))
         .join(adjusted, on=keys, how="full", coalesce=True, validate="1:1")
-        .join(monthly_factors.lazy().select("rf", month="date", market=100 * pl.col("mktrf")),
-              on="month", validate="m:1")
+        .join(
+            monthly_factors.lazy()
+            .select("rf", month="date", market=100 * pl.col("mktrf")),
+            on="month", validate="m:1")
         .select("permno", pl.col("month").dt.offset_by("-1mo"), "market",
                 excess=100 * (pl.col("adjusted") - pl.col("rf")),
                 raw_excess=100 * (pl.col("unadjusted") - pl.col("rf")))
@@ -172,8 +211,12 @@ with ptime():
         .lazy()
         .join(skewness.select(*keys, "coskew_5y", "idioskew_5y").lazy(), on=keys, validate="1:1")
         .join(betas.lazy(), on=keys, how="left", validate="1:1")
-        .join(sizes.select(*keys, "cap", "log_cap"), on=keys, how="left", validate="1:1")
-        .join(build_bm(sizes).select(*keys, "bm"), on=keys, how="left", validate="1:1")
+        .join(
+            sizes.select(*keys, "cap", "log_cap"),
+            on=keys, how="left", validate="1:1")
+        .join(
+            build_bm(sizes).select(*keys, "bm"),
+            on=keys, how="left", validate="1:1")
         .join(
             build_momentum(first, last).select(*keys, "mom").lazy(),
             on=keys, how="left", validate="1:1",

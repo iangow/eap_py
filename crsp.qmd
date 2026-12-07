@@ -114,7 +114,12 @@ names = (
     .filter(pl.col("month").dt.month_end().is_between("namedt", "nameendt"))
     .select("permno", "month", "exchcd", "siccd")
 )
-universe = names.join(msf, on=["permno", "month"], how="left", validate="1:1")
+
+universe = (
+    names
+    .join(msf, on=["permno", "month"],
+          how="left", validate="1:1")
+)
 ```
 
 I use the June 2014 Fama–French archive, with the same month-start dates as the stock data for the later return comparisons.
