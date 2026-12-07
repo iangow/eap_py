@@ -4,7 +4,7 @@ jupyter: python3
 
 # Portfolio Analysis {#sec-bem-portfolio-analysis}
 
-{{< include _draft-warning.qmd >}}
+{{< include _partially-reviewed-warning.qmd >}}
 
 ```{python}
 import polars as pl
@@ -95,13 +95,21 @@ beta_stocks = annual_panel.filter(pl.col("Beta").is_finite())
 beta_breaks = breakpoints(beta_stocks, "Beta", seven_way, ["year"])
 ```
 
+::: {#tbl-bem5-breakpoints}
+
 ```{python}
-#| label: tbl-bem5-breakpoints
-#| tbl-cap: Annual breakpoints for beta portfolios (BEM Table 5.1)
 #| code-fold: true
 
-beta_breaks.sort("year").rename({"year": "Year"}).eap.show_table()
+break_labels = {
+    f"{p:.0%}": f"$B_{{{k},t}}$" for k, p in enumerate(seven_way, 1)
+}
+beta_breaks.sort("year").rename({"year": "$t$", **break_labels}).eap.show_table()
 ```
+
+Univariate Breakpoints for $\beta$-Sorted Portfolios
+[For each December from 1988 through 2012, $B_{1,t}$ through $B_{6,t}$ are the 10th, 20th, 40th, 60th, 80th, and 90th percentiles of beta across eligible stocks in year $t$.]{.table-caption-note}
+
+:::
 
 The next section uses these breakpoints to form portfolios and explains how to assign stocks that land exactly on a breakpoint.
 
@@ -227,9 +235,15 @@ beta_members = assign_portfolio(
 )
 ```
 
+A stock whose beta equals a breakpoint counts in both adjacent portfolios in @tbl-bem5-counts.^[
+    In 1996, both samples contain 6,586 stocks with a beta, and all six breakpoints agree to two decimal places.
+    Four stocks in my sample fall exactly on a breakpoint, so the seven portfolio counts sum to 6,590.
+    In BEM Table 5.2, the counts sum to 6,586 that year and to the number of stocks with a beta in BEM Table 2.1 in every year.
+]
+
+::: {#tbl-bem5-counts}
+
 ```{python}
-#| label: tbl-bem5-counts
-#| tbl-cap: Annual stock counts for beta portfolios (BEM Table 5.2)
 #| code-fold: true
 
 (
@@ -238,30 +252,43 @@ beta_members = assign_portfolio(
     .len()
     .pivot(on="portfolio", index="year", values="len", sort_columns=True)
     .sort("year")
-    .rename({"year": "Year"})
+    .rename({"year": "$t$", **{str(k): f"$n_{{{k},t}}$" for k in range(1, 8)}})
     .eap.show_table()
 )
 ```
 
+Number of Stocks per Portfolio
+[$n_{k,t}$ counts stocks in portfolio $k$ at the end of formation year $t$.
+Portfolios run from the lowest beta (1) to the highest (7).
+A stock exactly on a breakpoint enters both adjacent portfolios.]{.table-caption-note}
+
+:::
+
 ### Average Portfolio Values {#holding-period-returns}
 
-For an available outcome $Y$ and weight $W$, the portfolio outcome is
+The sort variable $X$ determines which stocks enter each portfolio.
+Once the portfolios are formed, we can use the same groups to study several outcomes.
+For example, BEM use their beta-sorted portfolios to examine next year's excess return in Tables 5.3 and 5.4 and formation-year beta, market capitalization, and book-to-market in Table 5.7.
+
+Let $Y_{i,t}$ denote the outcome for stock $i$ associated with formation year $t$.
+Given stock weights $W_{i,t}$, the average outcome for portfolio $k$ is
 
 $$
-Y_{k,t}=\frac{\sum_{i\in P_{k,t}} W_{i,t}Y_{i,t}}
+\bar{Y}_{k,t}=\frac{\sum_{i\in P_{k,t}} W_{i,t}Y_{i,t}}
               {\sum_{i\in P_{k,t}} W_{i,t}}.
 $$ {#eq-bem5-weighted}
 
-Here $Y_{i,t}$ is the stock's excess return in year $t+1$.
-For equal weights use $W_{i,t}=1$.
-For value weights use December market capitalization and calculate the numerator and denominator on the same set of stocks with available returns and weights.
-For each year, form the high-minus-low spread
+For an equal-weighted average, set $W_{i,t}=1$ and average over the stocks in $P_{k,t}$ with an observed $Y_{i,t}$.
+For a value-weighted average, use market capitalization at formation as the weight and include a stock in both sums only if its outcome and weight are available.
+
+For each formation year, the difference in average outcomes between the highest and lowest groups formed on $X$ is
 
 $$
-Y_{\mathrm{Diff},t}=Y_{n_P,t}-Y_{1,t}.
+\bar{Y}_{\mathrm{Diff},t}=\bar{Y}_{n_P,t}-\bar{Y}_{1,t}.
 $$ {#eq-bem5-spread}
 
-I compute equal- and value-weighted returns within each portfolio and year.
+For the return example, I sort stocks on beta at the end of December in year $t$ and take $Y_{i,t}=r_{i,t+1}$, the stock's excess return over the following calendar year.
+I use December market capitalization for the value weights.
 
 ```{python}
 last_holding_year = 2012
@@ -285,7 +312,8 @@ The first seven rows in year and portfolio order show all seven portfolios forme
 beta_returns.sort("year", "portfolio").show(7, float_precision=2)
 ```
 
-In @fig-bem5-beta-weights, points below the dashed line have higher equal-weighted returns.
+Each point in @fig-bem5-beta-weights pairs an equal-weighted return from @tbl-bem5-equal with the value-weighted return for the same portfolio and holding year in @tbl-bem5-value.
+Points below the dashed line have higher equal-weighted returns.
 
 ```{python}
 #| label: fig-bem5-beta-weights
@@ -318,9 +346,9 @@ Each return table shows the seven portfolio returns and the 7–1 spread, with c
     The mean absolute gap in the 7–1 spread falls from 0.19 to 0.10 percentage points.
 ]
 
+::: {#tbl-bem5-equal}
+
 ```{python}
-#| label: tbl-bem5-equal
-#| tbl-cap: Equal-weighted beta portfolio excess returns in percent (BEM Table 5.3)
 #| code-fold: true
 portfolio_columns = [str(group) for group in range(1, 8)]
 univariate_columns = [*portfolio_columns, "7–1"]
@@ -349,8 +377,8 @@ def show_holding_year(returns):
     """
     (
         returns
-        .select(pl.col("year").alias("Formation year"),
-                pl.col("year").add(1).alias("Holding year"),
+        .select(pl.col("year").alias("$t$"),
+                pl.col("year").add(1).alias("$t+1$"),
                 pl.exclude("year"))
         .eap.show_table()
     )
@@ -358,27 +386,41 @@ def show_holding_year(returns):
 show_holding_year(univariate_series(beta_returns, "EW"))
 ```
 
+Univariate Portfolio Equal-Weighted Excess Returns
+[Stocks are sorted on beta at the end of year $t$.
+Columns 1 through 7 report equal-weighted excess returns in percent over holding year $t+1$, from lowest to highest beta.
+The 7–1 column subtracts portfolio 1’s return from portfolio 7’s.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem5-value}
+
 ```{python}
-#| label: tbl-bem5-value
-#| tbl-cap: Value-weighted beta portfolio excess returns in percent (BEM Table 5.4)
 #| code-fold: true
 
 show_holding_year(univariate_series(beta_returns, "VW"))
 ```
+
+Univariate Portfolio Value-Weighted Excess Returns
+[Stocks are sorted on beta at the end of year $t$ and weighted by their December market capitalizations.
+Columns 1 through 7 report excess returns in percent over holding year $t+1$, from lowest to highest beta.
+The 7–1 column gives the high-minus-low return.]{.table-caption-note}
+
+:::
 
 The 2012 formation cohort appears in the membership tables.
 The last holding year in the return tables is 2012.
 
 ### Summarizing the Results {#time-series-averages-and-inference}
 
-Average the portfolio outcomes and the spreads across the $T$ available holding years.
+To summarize the relation between $X$ and $Y$, BEM average each portfolio's mean outcome and the high-minus-low spread over the $T$ formation years for which the outcome is available.
 
 $$
-\bar{Y}_k=\frac{1}{T}\sum_{t=1}^T Y_{k,t}.
+\bar{Y}_k=\frac{1}{T}\sum_{t=1}^T \bar{Y}_{k,t}.
 $$ {#eq-bem5-average}
 
 $$
-\bar{Y}_{\mathrm{Diff}}=\frac{1}{T}\sum_{t=1}^T Y_{\mathrm{Diff},t}.
+\bar{Y}_{\mathrm{Diff}}=\frac{1}{T}\sum_{t=1}^T \bar{Y}_{\mathrm{Diff},t}.
 $$ {#eq-bem5-average-spread}
 
 An intercept-only regression gives the same time-series mean.
@@ -457,12 +499,12 @@ def fit_univariate_portfolios(returns, outcome, model="Excess return"):
 beta_means = fit_univariate_portfolios(beta_returns, outcome="EW")
 ```
 
+::: {#tbl-bem5-inference}
+
 ```{python}
-#| label: tbl-bem5-inference
-#| tbl-cap: Equal-weighted beta portfolio means and inference (BEM Table 5.5)
 #| code-fold: true
 
-rows = {"Statistic": ["Average", "Standard error", "t-statistic", "p-value"]}
+rows = {"": ["Average", "Standard error", "*t*-statistic", "*p*-value"]}
 for column, fit in beta_means.items():
     rows[column] = [
         fit.params["Intercept"], fit.std_errors["Intercept"],
@@ -471,15 +513,28 @@ for column, fit in beta_means.items():
 pl.DataFrame(rows).eap.show_table()
 ```
 
+Univariate Portfolio Equal-Weighted Excess Returns Summary
+[The first row gives the mean annual excess return in percent for each beta portfolio and the 7–1 spread over 1989–2012.
+The remaining rows give the Newey–West standard error with six lags, the $t$-statistic for a zero mean, and the two-sided $p$-value.]{.table-caption-note}
+
+:::
+
 ### Interpreting the Results
 
-In @tbl-bem5-sorts, the high-minus-low spread is negative for beta and market capitalization and positive for book-to-market.
+Do the stocks in each beta portfolio earn more than the risk-free rate, on average?
+In @tbl-bem5-inference, all seven mean excess returns are positive, and all seven two-sided $p$-values are below 0.05.
+BEM then ask whether high-beta stocks subsequently earn more than low-beta stocks [-@bali2016, p. 44].
+The 7–1 column answers this question by subtracting portfolio 1's return from portfolio 7's return in each holding year.
+The high-beta portfolio underperforms by 6.05 percentage points per year on average, but the two-sided test gives $p=0.18$, so these data provide little evidence of a difference in expected returns between the two portfolios.
 
 ### Presenting the Results
 
+Given a mean return and its standard error, we can calculate the $t$-statistic for a test of zero mean return.
+BEM therefore summarize @tbl-bem5-inference more compactly in @tbl-bem5-beta-summary, retaining just the mean and its $t$-statistic for each column [-@bali2016, pp. 45–46].
+
+::: {#tbl-bem5-beta-summary}
+
 ```{python}
-#| label: tbl-bem5-beta-summary
-#| tbl-cap: Compact summary of beta portfolio excess returns (BEM Table 5.6)
 #| code-fold: true
 
 pl.DataFrame({
@@ -488,18 +543,57 @@ pl.DataFrame({
 }).eap.show_table()
 ```
 
-Formation-year characteristics can also serve as outcomes.
-BEM reports the portfolio means and tests the spread.
-For market capitalization the units are millions of dollars.
+$\beta$-Sorted Portfolio Excess Returns
+[Entries are mean annual equal-weighted excess returns in percent for beta portfolios 1 (low) through 7 (high) and the 7–1 spread.
+Parentheses give Newey–West $t$-statistics with six lags for a test of zero mean return.]{.table-caption-note}
+
+:::
+
+Reading across @tbl-bem5-beta-summary, average excess returns fall from 16.53% in the lowest-beta portfolio to 10.48% in the highest.
+The line in @fig-bem5-beta-returns slopes down at every step except one, where portfolio 3 earns a slightly higher average return than portfolio 2.
+All seven confidence intervals lie above zero, consistent with the tests for the individual portfolios.
+The last column of the table gives the separate test of the difference between the two end portfolios ($t=-1.37$).
 
 ```{python}
-#| label: tbl-bem5-characteristics
-#| tbl-cap: Average characteristics of beta portfolios (BEM Table 5.7)
+#| label: fig-bem5-beta-returns
+#| fig-cap: Mean next-year excess return and 95% confidence interval by beta portfolio, 1989–2012
+#| fig-alt: Seven mean returns generally decline from left to right, with a small increase from portfolio 2 to portfolio 3. All seven confidence intervals lie above zero.
 #| code-fold: true
 
-variable_labels = {
-    "Beta": "Beta", "MktCap": "Market cap", "BM": "Book-to-market",
-}
+return_intervals = []
+for portfolio in portfolio_columns:
+    fit = beta_means[portfolio]
+    return_intervals.append({
+        "portfolio": portfolio,
+        "mean": fit.params["Intercept"],
+        "lower": fit.conf_int_lower["Intercept"],
+        "upper": fit.conf_int_upper["Intercept"],
+    })
+(
+    pl.DataFrame(return_intervals)
+    .ggplot(aes(x="portfolio", y="mean"))
+    .geom_hline(yintercept=0, linetype="dashed", color="gray")
+    .geom_errorbar(aes(ymin="lower", ymax="upper"), width=0.15, color="#6290a0")
+    .geom_line(aes(group=1), color="#15627c")
+    .geom_point(color="#15627c", size=2.5)
+    .labs(x="Beta portfolio (low to high)", y="Mean annual excess return (%)")
+    .theme_minimal()
+    .add_theme(figure_size=(7.5, 3.5), panel_grid_major_x=element_blank())
+)
+```
+
+How do the stocks in these same seven portfolios differ at formation?
+In @tbl-bem5-characteristics, I keep the beta sort and use each stock's beta, market capitalization, and book-to-market as outcomes.
+The December 2012 characteristics are observed even though the 2013 returns fall outside the sample, so the comparison uses all 25 formation years.
+Here BEM report a $t$-statistic only for the 7–1 difference.
+For example, market capitalization is positive in every portfolio by construction, but we can ask whether high-beta stocks are larger on average than low-beta stocks [-@bali2016, pp. 45–46].
+
+::: {#tbl-bem5-characteristics}
+
+```{python}
+#| code-fold: true
+
+variable_labels = {"Beta": "*β*", "MktCap": "*MktCap*", "BM": "*BM*"}
 characteristics = ["Beta", "MktCap", "BM"]
 beta_characteristics = (
     beta_members
@@ -510,23 +604,76 @@ rows = []
 for variable in characteristics:
     series = univariate_series(beta_characteristics, variable)
     spread_fit = fit_portfolios(series, ["7–1"])["7–1"]
+    means = series.select(pl.exclude("year").mean()).row(0)
+    digits = 0 if variable == "MktCap" else 2
     rows.append([
         variable_labels[variable],
-        *series.select(pl.exclude("year").mean()).row(0),
+        *[f"{value:.{digits}f}" for value in means],
         spread_fit.tvalues["Intercept"],
     ])
 pl.DataFrame(
     rows,
-    schema=["Outcome", *univariate_columns, "7–1 t-statistic"],
+    schema=["Outcome Variable", *univariate_columns, "7–1 *t*-statistic"],
     orient="row",
 ).eap.show_table()
 ```
 
-@fig-bem5-size-by-beta compares stock sizes across the seven beta portfolios formed in December 2012.
-I use log market capitalization, as in @sec-summary-characteristics.
-Each box spans the 25th to the 75th percentile, and the line inside marks the median.
-The whiskers reach the farthest observations within 1.5 interquartile ranges of the box, and points mark observations farther out.
-The two lowest-beta portfolios have the lowest median sizes, but their size distributions overlap with those of the other portfolios.
+Univariate Portfolio Average Values of $\beta$, *MktCap*, and *BM*
+[Each entry averages 25 annual portfolio means of the formation-year characteristic across 1988–2012.
+*MktCap* is market capitalization in millions of dollars and *BM* is the book-to-market ratio.
+The last two columns give the mean 7–1 difference and its Newey–West $t$-statistic with six lags.]{.table-caption-note}
+
+:::
+
+The first row of @tbl-bem5-characteristics provides a check on the sort.
+Mean beta rises at every step, from $-0.22$ in portfolio 1 to $1.94$ in portfolio 7, as it must when stocks are sorted on the same beta used to calculate the means.
+The top panel of @fig-bem5-characteristics shows that progression.
+Each diamond is a mean from the table, the line inside the box is the median of the 25 annual portfolio means, and the box spans the middle half of those years.
+The whiskers reach the farthest annual means within 1.5 interquartile ranges of the box, and dots mark years beyond the whiskers.
+
+```{python}
+#| label: fig-bem5-characteristics
+#| fig-cap: Beta, market capitalization, and book-to-market by beta portfolio, 1988–2012. Boxes summarize the annual portfolio means. Diamonds mark the 25-year means.
+#| fig-alt: Three stacked panels show the seven beta portfolios. Mean beta rises throughout. Mean market capitalization rises through portfolio 4 and levels off. Mean book-to-market rises slightly from portfolio 1 to 2 and then generally declines.
+#| code-fold: true
+
+facet_labels = {
+    "Beta": "Beta",
+    "MktCap": "Market capitalization (millions of dollars)",
+    "BM": "Book-to-market",
+}
+(
+    beta_characteristics
+    .rename(facet_labels)
+    .unpivot(index=["year", "portfolio"], variable_name="characteristic", value_name="value")
+    .with_columns(
+        pl.col("portfolio").cast(pl.String),
+        pl.col("characteristic").cast(pl.Enum(facet_labels.values())),
+    )
+    .ggplot(aes(x="portfolio", y="value"))
+    .geom_boxplot(
+        fill="#c8e1e8", color="#15627c", outlier_size=1.4, outlier_alpha=0.55,
+    )
+    .stat_summary(fun_y=lambda x: x.mean(), geom="point", shape="D", color="#753516")
+    .facet_wrap("characteristic", ncol=1, scales="free_y")
+    .labs(x="Beta portfolio (low to high)", y="")
+    .theme_minimal()
+    .add_theme(figure_size=(7.5, 7.5), panel_grid_major_x=element_blank())
+)
+```
+
+BEM point out that most of the association between beta and market capitalization is visible at the low end of the beta sort [-@bali2016, pp. 46–47].
+In @tbl-bem5-characteristics, the mean market capitalization in portfolio 7 exceeds that in portfolio 1 by about \$2.37 billion ($t=3.96$).
+The middle panel of @fig-bem5-characteristics shows where that difference arises.
+The diamonds climb from \$154 million in portfolio 1 to about \$2.57 billion in portfolio 4, then sit at nearly the same height through portfolio 7.
+
+For book-to-market, the difference in the table runs the other way ($-0.45$, $t=-3.61$).
+In the bottom panel, the diamond for portfolio 2 sits just above the one for portfolio 1, after which average book-to-market generally declines as beta increases.
+As BEM observe, the directions agree with the stock-level correlations in @tbl-bem3-average, where beta is positively correlated with log market capitalization and negatively correlated with book-to-market.
+
+How much do stocks within a given portfolio differ in size?
+@fig-bem5-size-by-beta takes one formation date, December 2012, and shows the distribution of individual stocks' log market capitalizations within each beta portfolio.
+The two lowest-beta portfolios have the lowest medians, yet their size distributions overlap with those of the higher-beta portfolios.
 
 ```{python}
 #| label: fig-bem5-size-by-beta
@@ -550,9 +697,10 @@ The two lowest-beta portfolios have the lowest median sizes, but their size dist
 
 []{#sort-on-size-or-book-to-market}
 
-The same percentile cutoffs can be applied to other sort variables.
-Recompute the breakpoints with the available observations for each variable.
-Use the signed book-to-market ratio from @sec-summary-characteristics.
+In @tbl-bem5-characteristics the portfolios were fixed and the outcome varied across rows.
+In @tbl-bem5-sorts the outcome in every row is next year's equal-weighted excess return, but each row uses a different variable to form the portfolios.
+I use the same percentile cutoffs for each sort and recompute the breakpoints each December using stocks with an observed value of that sort variable.
+For book-to-market I use the signed ratio from @sec-summary-characteristics.
 
 ```{python}
 def univariate_sort(variable):
@@ -562,23 +710,43 @@ def univariate_sort(variable):
         stocks, variable, breaks, ["year"], assign_ties="both",
     )
 
+sort_labels = {"Beta": "Beta", "MktCap": "Market cap", "BM": "Book-to-market"}
+stock_returns = []
+for variable, label in sort_labels.items():
+    members = beta_members if variable == "Beta" else univariate_sort(variable)
+    stock_returns.append(
+        members.select(
+            "year", "portfolio", "excess",
+            sort_variable=pl.lit(label, dtype=pl.Enum(sort_labels.values())),
+        )
+    )
+stock_sort_returns = pl.concat(stock_returns).filter(
+    pl.col("year") < last_holding_year, pl.col("excess").is_finite(),
+)
+```
+
+I keep the individual stock returns for the boxplots and average them within each formation year and portfolio for @tbl-bem5-sorts.
+The beta row uses the estimates already reported in @tbl-bem5-beta-summary.
+
+```{python}
+annual_sort_returns = (
+    stock_sort_returns
+    .group_by("sort_variable", "year", "portfolio")
+    .agg(pl.col("excess").mean())
+)
 univariate_means = {"Beta": beta_means}
 for variable in ["MktCap", "BM"]:
-    members = univariate_sort(variable)
-    returns = (
-        members
-        .filter(pl.col("year") < last_holding_year)
-        .group_by("year", "portfolio")
-        .agg(pl.col("excess").mean())
+    returns = annual_sort_returns.filter(
+        pl.col("sort_variable") == sort_labels[variable]
     )
     univariate_means[variable] = fit_univariate_portfolios(
         returns, outcome="excess",
     )
 ```
 
+::: {#tbl-bem5-sorts}
+
 ```{python}
-#| label: tbl-bem5-sorts
-#| tbl-cap: Equal-weighted excess returns by sort variable (BEM Table 5.8)
 #| code-fold: true
 
 pl.DataFrame(
@@ -589,14 +757,20 @@ pl.DataFrame(
         ]
         for variable, fits in univariate_means.items()
     ],
-    schema=["Sort variable", *univariate_columns],
+    schema=["Sort Variable", *univariate_columns],
     orient="row",
 ).eap.show_table()
 ```
 
-The companion plot in @fig-bem5-univariate compares the return profiles.
-The size sort has its highest average return in the smallest-stock portfolio.
-Book-to-market has its highest return in the highest-ratio portfolio.
+Average Returns of Portfolios Sorted on $\beta$, *MktCap*, and *BM*
+[Each row uses a separate annual sort on beta, market capitalization, or book-to-market.
+Entries are mean annual equal-weighted excess returns in percent for portfolios 1 (low) through 7 (high) and their 7–1 spread.
+Parentheses give Newey–West $t$-statistics with six lags.]{.table-caption-note}
+
+:::
+
+@fig-bem5-univariate plots the seven portfolio means in each row of @tbl-bem5-sorts.
+The steepest drop in the size sort is between the two smallest-stock portfolios, while the largest rise in the book-to-market sort is between portfolios 6 and 7.
 
 ```{python}
 #| label: fig-bem5-univariate
@@ -604,73 +778,104 @@ Book-to-market has its highest return in the highest-ratio portfolio.
 #| fig-alt: Three lines show average excess returns across seven portfolios. The smallest-cap portfolio and the highest book-to-market portfolio have the largest returns in their respective sorts.
 #| code-fold: true
 
-portfolio_returns = pl.DataFrame({
-    "portfolio": range(1, 8),
-    **{
-        name: [
-            univariate_means[variable][p].params["Intercept"]
-            for p in portfolio_columns
-        ]
-        for variable, name in variable_labels.items()
-    },
-})
+mean_sort_returns = (
+    annual_sort_returns.group_by("sort_variable", "portfolio")
+    .agg(pl.col("excess").mean())
+)
 (
-    portfolio_returns
-    .unpivot(
-        index="portfolio",
-        variable_name="characteristic",
-        value_name="excess",
-    )
-    .with_columns(
-        pl.col("characteristic").cast(pl.Enum(list(variable_labels.values())))
-    )
-    .ggplot(aes(x="portfolio", y="excess", color="characteristic"))
+    mean_sort_returns
+    .ggplot(aes(x="portfolio", y="excess", color="sort_variable"))
     .geom_line()
-    .geom_point(aes(shape="characteristic"))
+    .geom_point(aes(shape="sort_variable"))
     .scale_x_continuous(breaks=range(1, 8))
     .scale_color_brewer(type="qual", palette="Dark2")
     .scale_shape_manual(values=["o", "s", "^"])
     .labs(
         x="Portfolio (low to high)",
         y="Average annual excess return (%)",
-        color="",
-        shape="",
+        color="Sort variable",
+        shape="Sort variable",
     )
     .theme_minimal()
     .add_theme(figure_size=(8, 3.8), legend_position="top")
 )
 ```
 
-### Analyzing Returns {#risk-adjusted-returns}
-
-Regress each annual portfolio return on factors from the same **holding year**.
-
-The market model, Fama–French three-factor model, and Carhart four-factor model are
-
-$$
-r_{p,t}=\alpha+\beta_{\mathrm{MKT}}\mathrm{MKT}_t+\epsilon_t,
-$$ {#eq-bem5-capm}
-
-$$
-r_{p,t}=\alpha+\beta_{\mathrm{MKT}}\mathrm{MKT}_t+
-\beta_{\mathrm{SMB}}\mathrm{SMB}_t+\beta_{\mathrm{HML}}\mathrm{HML}_t+\epsilon_t,
-$$ {#eq-bem5-ff}
-
-$$
-r_{p,t}=\alpha+\beta_{\mathrm{MKT}}\mathrm{MKT}_t+
-\beta_{\mathrm{SMB}}\mathrm{SMB}_t+\beta_{\mathrm{HML}}\mathrm{HML}_t+
-\beta_{\mathrm{MOM}}\mathrm{MOM}_t+\epsilon_t.
-$$ {#eq-bem5-ffc}
-
-The intercept is the portfolio's alpha under the chosen model.
-For a zero-cost spread, the outcome is the difference between the two legs' excess returns.
+The first box in @fig-bem5-univariate-boxplots pools the next-year excess returns of stocks assigned to beta portfolio 1 across the 24 holding years.
+Each stock-year with an observed return contributes once to its box, so years with more stocks in that portfolio contribute more observations.
+The line inside each box marks the median stock return, and the diamond marks the mean from @tbl-bem5-sorts, which gives each year's portfolio return equal weight.
 
 ```{python}
-#| label: tbl-bem5-risk-adjusted
-#| tbl-cap: Beta portfolio alphas and factor loadings (BEM Table 5.9)
+#| label: fig-bem5-univariate-boxplots
+#| fig-cap: Individual stocks' next-year excess returns by sort variable and portfolio, 1989–2012. Boxes span the middle half of stock-year returns. Whiskers extend to the most extreme returns within 1.5 interquartile ranges of each box. Points beyond the whiskers are omitted. Diamonds mark the time-series means of annual portfolio returns.
+#| fig-alt: Three stacked panels show seven boxplots each for beta, market capitalization, and book-to-market. The smallest stocks have a wider interquartile range and a lower median return than the largest stocks, although their mean portfolio return is higher.
 #| code-fold: true
 
-from great_tables import md
+(
+    stock_sort_returns
+    .ggplot(aes(x="portfolio", y="excess"))
+    .geom_hline(yintercept=0, color="gray", linetype="dashed")
+    .geom_boxplot(
+        aes(group="portfolio"), fill="#c8e1e8", color="#15627c", outlier_shape="",
+    )
+    .geom_point(data=mean_sort_returns, shape="D", color="#753516")
+    .facet_wrap("sort_variable", ncol=1)
+    .scale_x_continuous(breaks=range(1, 8))
+    .labs(x="Portfolio (low to high within each sort)", y="Next-year excess return (%)")
+    .theme_minimal()
+    .add_theme(figure_size=(7.5, 7.5), panel_grid_major_x=element_blank())
+)
+```
+
+In beta portfolio 1, the middle half of individual stock returns runs from −31.2% to 34.2%, with a median of −0.8%.
+The boxes overlap substantially across all three sorts in @fig-bem5-univariate-boxplots.
+For example, excess returns of −10% and +25% both fall within the middle half of every portfolio's stock returns.
+
+Even the size sort, which produces the largest difference in mean returns between portfolios 1 and 7 in @tbl-bem5-sorts, shows this overlap.
+The smallest-stock portfolio earns about 21 percentage points more per year on average than the largest-stock portfolio (29.10% versus 8.18%).
+Yet the entire box for the largest stocks fits inside the box for the smallest stocks, and the smallest stocks have the lower median return (−5.6% versus 6.3%).
+
+### Analyzing Returns {#risk-adjusted-returns}
+
+BEM consider three common models for assessing how much of a portfolio's average excess return can be attributed to its exposure to systematic risk factors [-@bali2016, pp. 48–49].
+In each regression, $r_{p,t}$ is the excess return on portfolio $p$ in holding year $t$, and the factor returns come from that same year.
+
+The one-factor market model, based on the capital asset pricing model (CAPM), uses the market portfolio's return in excess of the risk-free rate, $\mathrm{MKT}_t$, as its only factor.
+The slope $\beta_{\mathrm{MKT}}$ measures the portfolio's sensitivity to the market, and the intercept $\alpha$ is its average excess return after adjusting for that sensitivity.
+
+$$
+r_{p,t}=\alpha+\beta_{\mathrm{MKT}}\mathrm{MKT}_t+\epsilon_t.
+$$ {#eq-bem5-capm}
+
+The three-factor model of @famaFrench1993 adds a size factor and a value factor to the market model.
+The size factor, $\mathrm{SMB}$ (small minus big), measures the return on small stocks minus the return on large stocks.
+The value factor, $\mathrm{HML}$ (high minus low), measures the return on stocks with high book-to-market ratios minus the return on stocks with low book-to-market ratios.
+
+$$
+r_{p,t}=\alpha+\beta_{\mathrm{MKT}}\mathrm{MKT}_t+
+\beta_{\mathrm{SMB}}\mathrm{SMB}_t+\beta_{\mathrm{HML}}\mathrm{HML}_t+\epsilon_t.
+$$ {#eq-bem5-ff}
+
+The four-factor model of @carhart1997 adds momentum ($\mathrm{MOM}$) to the Fama–French factors.
+The momentum factor measures the return on past winners minus the return on past losers, ranking stocks by their returns over the preceding year with the most recent month omitted.
+A positive momentum loading means the portfolio tends to do better when past winners outperform past losers, holding the other three factor returns fixed.
+
+$$
+\begin{aligned}[b]
+r_{p,t} ={} & \alpha + \beta_{\mathrm{MKT}}\mathrm{MKT}_t
+                     + \beta_{\mathrm{SMB}}\mathrm{SMB}_t \\
+            & {}+ \beta_{\mathrm{HML}}\mathrm{HML}_t
+                + \beta_{\mathrm{MOM}}\mathrm{MOM}_t + \epsilon_t.
+\end{aligned}
+$$ {#eq-bem5-ffc}
+
+@tbl-bem5-risk-adjusted reports each model's alpha and factor loadings for the beta-sorted portfolios.
+In the 7–1 column, the dependent variable is the annual excess return on portfolio 7 minus that on portfolio 1.
+
+::: {#tbl-bem5-risk-adjusted}
+
+```{python}
+#| code-fold: true
 
 rows = []
 for model, terms in factor_models.items():
@@ -678,9 +883,9 @@ for model, terms in factor_models.items():
         beta_means if model == "Excess return"
         else fit_univariate_portfolios(beta_returns, outcome="EW", model=model)
     )
-    intercept_label = "Mean" if model == "Excess return" else "Alpha"
+    intercept_label = "Excess return" if model == "Excess return" else "*α*"
     for term in ["Intercept", *terms]:
-        label = intercept_label if term == "Intercept" else f"`{term.lower()}`"
+        label = intercept_label if term == "Intercept" else f"*β*<sub>{term}</sub>"
         rows.append([
             model, label, *[format_fit(fit, term) for fit in fits.values()],
         ])
@@ -692,15 +897,12 @@ for model, terms in factor_models.items():
         orient="row",
     )
     .style
-    .tab_stub(rowname_col="Coefficient", groupname_col="Model")
-    .tab_stubhead("Model and coefficient")
-    .tab_spanner("Beta-sorted portfolios", columns=portfolio_columns)
+    .tab_stub(rowname_col=["Model", "Coefficient"])
+    .tab_stubhead(["Model", "Coefficient"])
     .cols_align("right", columns=univariate_columns)
     .fmt_markdown(columns="Coefficient")
     .fmt_passthrough(columns=univariate_columns, escape=False)
-    .tab_source_note(md("Parentheses report *t*-statistics."))
     .tab_options(
-        row_group_as_column=True,
         table_width="100%",
         table_font_names="inherit",
         table_font_size="0.875rem",
@@ -710,6 +912,14 @@ for model, terms in factor_models.items():
     )
 )
 ```
+
+$\beta$-Sorted Portfolio Risk-Adjusted Results
+[Columns report results for each beta portfolio and the 7–1 spread using annual equal-weighted excess returns.
+The first row gives the mean return in percent.
+For the CAPM, Fama–French three-factor (FF), and Carhart four-factor (FFC) models, $\alpha$ is the annual intercept in percent and the subscript on $\beta$ identifies the factor loading.
+Parentheses give Newey–West $t$-statistics with six lags.]{.table-caption-note}
+
+:::
 
 ## Bivariate Independent-Sort Analysis {#bivariate-independent-sorts}
 
@@ -758,9 +968,9 @@ def bivariate_sort(first, second, *, dependent=False):
 independent, first_breaks, second_breaks = bivariate_sort("Beta", "MktCap")
 ```
 
+::: {#tbl-bem5-independent-breaks}
+
 ```{python}
-#| label: tbl-bem5-independent-breaks
-#| tbl-cap: Annual breakpoints for the independent beta and market-cap sorts (BEM Table 5.10)
 #| code-fold: true
 
 (
@@ -768,16 +978,19 @@ independent, first_breaks, second_breaks = bivariate_sort("Beta", "MktCap")
     .join(second_breaks, on="year", validate="1:1")
     .sort("year")
     .rename({
-        "year": "Year",
-        "30%": "Beta 30%",
-        "70%": "Beta 70%",
-        "25%": "Market cap 25%",
-        "50%": "Market cap 50%",
-        "75%": "Market cap 75%",
+        "year": "$t$", "30%": "$B1_{1,t}$", "70%": "$B1_{2,t}$",
+        "25%": "$B2_{1,t}$", "50%": "$B2_{2,t}$", "75%": "$B2_{3,t}$",
     })
     .eap.show_table()
 )
 ```
+
+Bivariate Independent-Sort Breakpoints
+[In formation year $t$, $B1_{1,t}$ and $B1_{2,t}$ are the 30th and 70th percentiles of beta.
+$B2_{1,t}$ through $B2_{3,t}$ are the 25th, 50th, and 75th percentiles of market capitalization in millions of dollars.
+Both sets of breakpoints use the same cross-section of stocks.]{.table-caption-note}
+
+:::
 
 ### Portfolio Formation
 
@@ -802,14 +1015,44 @@ def control_grid(cells, value):
     )
 ```
 
+::: {#tbl-bem5-independent-counts}
+
 ```{python}
-#| label: tbl-bem5-independent-counts
-#| tbl-cap: Annual counts in the independent beta and market-cap portfolios (BEM Table 5.11)
 #| code-fold: true
 
+def cap_label(group, *, spread="Diff"):
+    suffix = {5: spread, 6: "Avg"}.get(group, str(group))
+    return f"*MktCap* {suffix}"
+
+
+def show_beta_grid(grid, *, holding=False):
+    """Display market-cap quartiles down the rows and beta groups across columns."""
+    labels = {k: cap_label(k) for k in range(1, 7)}
+    year_columns = []
+    if "year" in grid.columns:
+        year = pl.col("year")
+        period = pl.format("{}/{}", year, year + 1) if holding else year
+        heading = "$t/t+1$" if holding else "$t$"
+        year_columns = [pl.when(pl.col("target") == 1).then(period).alias(heading)]
+    values = [name for name in grid.columns if name not in ("year", "target")]
+    (
+        grid.select(
+            *year_columns, pl.col("target").replace_strict(labels).alias(""),
+            *[pl.col(name).alias(f"*β* {name}") for name in values],
+        )
+        .eap.show_table()
+    )
+
+
 independent_counts = independent.group_by("year", "control", "target").len()
-control_grid(independent_counts, "len").eap.show_grid("Beta", "Market cap")
+show_beta_grid(control_grid(independent_counts, "len"))
 ```
+
+Bivariate Independent-Sort Number of Stocks per Portfolio
+[Entries count the stocks in each December portfolio formed by crossing three beta groups with four market-capitalization quartiles.
+Both variables are sorted independently in year $t$, with group 1 containing the lowest values.]{.table-caption-note}
+
+:::
 
 ### Average Portfolio Values {#returns-spreads-and-average-portfolios}
 
@@ -817,7 +1060,7 @@ Within each of the 12 portfolios, compute the outcome using the univariate weigh
 The example uses equal weights.
 
 $$
-Y_{j,k,t}=\frac{\sum_{i\in P_{j,k,t}}W_{i,t}Y_{i,t}}
+\bar{Y}_{j,k,t}=\frac{\sum_{i\in P_{j,k,t}}W_{i,t}Y_{i,t}}
                 {\sum_{i\in P_{j,k,t}}W_{i,t}}.
 $$ {#eq-bem5-grid-outcome}
 
@@ -825,29 +1068,29 @@ A high-minus-low spread along market capitalization holds the beta group fixed.
 A spread along beta holds the market-cap group fixed.
 
 $$
-Y_{j,\mathrm{Diff},t}=Y_{j,n_2,t}-Y_{j,1,t}.
+\bar{Y}_{j,\mathrm{Diff},t}=\bar{Y}_{j,n_2,t}-\bar{Y}_{j,1,t}.
 $$ {#eq-bem5-target-spread}
 
 $$
-Y_{\mathrm{Diff},k,t}=Y_{n_1,k,t}-Y_{1,k,t}.
+\bar{Y}_{\mathrm{Diff},k,t}=\bar{Y}_{n_1,k,t}-\bar{Y}_{1,k,t}.
 $$ {#eq-bem5-control-spread}
 
 The results can also be averaged across either set of portfolios.
 Each group receives equal weight, even when stock counts differ.
 
 $$
-Y_{\mathrm{Avg},k,t}=\frac{1}{n_1}\sum_{j=1}^{n_1}Y_{j,k,t}.
+\bar{Y}_{\mathrm{Avg},k,t}=\frac{1}{n_1}\sum_{j=1}^{n_1}\bar{Y}_{j,k,t}.
 $$ {#eq-bem5-control-average}
 
 $$
-Y_{j,\mathrm{Avg},t}=\frac{1}{n_2}\sum_{k=1}^{n_2}Y_{j,k,t}.
+\bar{Y}_{j,\mathrm{Avg},t}=\frac{1}{n_2}\sum_{k=1}^{n_2}\bar{Y}_{j,k,t}.
 $$ {#eq-bem5-target-average}
 
 $$
-Y_{\mathrm{Avg},\mathrm{Avg},t}
-=\frac{1}{n_1}\sum_jY_{j,\mathrm{Avg},t}
-=\frac{1}{n_2}\sum_kY_{\mathrm{Avg},k,t}
-=\frac{1}{n_1n_2}\sum_j\sum_kY_{j,k,t}.
+\bar{Y}_{\mathrm{Avg},\mathrm{Avg},t}
+=\frac{1}{n_1}\sum_j\bar{Y}_{j,\mathrm{Avg},t}
+=\frac{1}{n_2}\sum_k\bar{Y}_{\mathrm{Avg},k,t}
+=\frac{1}{n_1n_2}\sum_j\sum_k\bar{Y}_{j,k,t}.
 $$ {#eq-bem5-grand-average}
 
 The difference in differences compares the market-cap spread in the highest-beta group with the spread in the lowest-beta group.
@@ -855,27 +1098,43 @@ The same result comes from comparing beta spreads across market-cap groups.
 
 $$
 \begin{aligned}
-Y_{\mathrm{Diff},\mathrm{Diff},t}
- &=Y_{n_1,n_2,t}-Y_{n_1,1,t}-Y_{1,n_2,t}+Y_{1,1,t}\\
- &=Y_{\mathrm{Diff},n_2,t}-Y_{\mathrm{Diff},1,t}\\
- &=Y_{n_1,\mathrm{Diff},t}-Y_{1,\mathrm{Diff},t}.
+\bar{Y}_{\mathrm{Diff},\mathrm{Diff},t}
+ &=\bar{Y}_{n_1,n_2,t}-\bar{Y}_{n_1,1,t}-\bar{Y}_{1,n_2,t}+\bar{Y}_{1,1,t}\\
+ &=\bar{Y}_{\mathrm{Diff},n_2,t}-\bar{Y}_{\mathrm{Diff},1,t}\\
+ &=\bar{Y}_{n_1,\mathrm{Diff},t}-\bar{Y}_{1,\mathrm{Diff},t}.
 \end{aligned}
 $$ {#eq-bem5-difference-in-differences}
 
+::: {#tbl-bem5-spread-diagram}
+
 ```{python}
-#| label: tbl-bem5-spread-diagram
-#| tbl-cap: Constructing the difference in differences from the four corner portfolios (BEM Table 5.12)
 #| code-fold: true
 
 pl.DataFrame({
-    "Second sort": ["Low", "High", "High minus low"],
-    "First sort low": ["$A$", "$C$", "$C-A$"],
-    "First sort high": ["$B$", "$D$", "$D-B$"],
-    "First sort high minus low": [
-        "$B-A$", "$D-C$", "$(D-C)-(B-A)=(D-B)-(C-A)$",
+    "": [r"$X2\ 1$", r"$\vdots$", r"$X2\ n_{P2}$", r"$X2\ \mathrm{Diff}$"],
+    r"$X1\ 1$": [
+        r"$\bar{Y}_{1,1,t}=A$", r"$\vdots$", r"$\bar{Y}_{1,n_{P2},t}=C$",
+        r"$\bar{Y}_{1,\mathrm{Diff},t}=C-A$",
+    ],
+    r"$\cdots$": [r"$\cdots$", r"$\ddots$", r"$\cdots$", r"$\cdots$"],
+    r"$X1\ n_{P1}$": [
+        r"$\bar{Y}_{n_{P1},1,t}=B$", r"$\vdots$",
+        r"$\bar{Y}_{n_{P1},n_{P2},t}=D$", r"$\bar{Y}_{n_{P1},\mathrm{Diff},t}=D-B$",
+    ],
+    r"$X1\ \mathrm{Diff}$": [
+        r"$\bar{Y}_{\mathrm{Diff},1,t}=B-A$", r"$\vdots$",
+        r"$\bar{Y}_{\mathrm{Diff},n_{P2},t}=D-C$",
+        r"$\begin{aligned}(D-C)-(B-A)\\=(D-B)-(C-A)\\=D-C-B+A\end{aligned}$",
     ],
 }).eap.show_table()
 ```
+
+Average Value for the Difference in Differences Portfolio
+[For each formation year $t$, the four corners give the mean outcome for the lowest and highest groups on $X1$ and $X2$.
+The last column takes differences across $X1$ groups and the last row takes differences across $X2$ groups.
+The bottom-right cell gives the same difference in differences in either order.]{.table-caption-note}
+
+:::
 
 Compute the spreads and averages within each holding year before fitting their time-series means or alphas.
 This preserves the covariance between the portfolio legs in the reported standard errors.
@@ -921,13 +1180,20 @@ def bivariate_returns(members, *, dependent=False):
 independent_returns = bivariate_returns(independent)
 ```
 
+::: {#tbl-bem5-independent-returns}
+
 ```{python}
-#| label: tbl-bem5-independent-returns
-#| tbl-cap: Annual equal-weighted returns for the independent sorts (BEM Table 5.13)
 #| code-fold: true
 
-independent_returns.eap.show_grid("Beta", "Market cap", holding=True)
+show_beta_grid(independent_returns, holding=True)
 ```
+
+Bivariate Independent-Sort Portfolio Excess Returns
+[Each year pair gives the formation year $t$ and holding year $t+1$ for the independent beta and market-capitalization sorts.
+Entries are annual equal-weighted excess returns in percent.
+Diff takes the high-minus-low return along the indicated dimension, and Avg gives the simple average across its groups.]{.table-caption-note}
+
+:::
 
 ### Summarizing the Results {#summarize-and-present-the-returns}
 
@@ -949,18 +1215,10 @@ def grid_fits(returns):
 independent_fits = grid_fits(independent_returns)
 ```
 
+::: {#tbl-bem5-independent-summary}
+
 ```{python}
-#| label: tbl-bem5-independent-summary
-#| tbl-cap: Excess returns and four-factor alphas for the independent sorts (BEM Table 5.14)
 #| code-fold: true
-
-def target_label(variable, group):
-    """Label a target portfolio, spread, or average for the table."""
-    return (
-        f"{variable_labels[variable]} "
-        + {5: "4–1", 6: "average"}.get(group, str(group))
-    )
-
 
 def show_grid_fits(fits, *, dependent=False):
     """Display mean returns and four-factor alphas for a bivariate sort."""
@@ -968,10 +1226,10 @@ def show_grid_fits(fits, *, dependent=False):
         [*control_ports, "Avg"] if dependent
         else [*control_ports, "Diff", "Avg"]
     )
-    headers = [f"Beta {column}" for column in columns]
+    headers = [f"*β* {column}" for column in columns]
     rows = [
         [
-            target_label("MktCap", group),
+            cap_label(group) if model == "Excess return" else "",
             label,
             *[
                 format_fit(fits[group, model][column], "Intercept")
@@ -980,24 +1238,32 @@ def show_grid_fits(fits, *, dependent=False):
         ]
         for group in range(1, 6 if dependent else 7)
         for model, label in [
-            ("Excess return", "Excess return"), ("FFC", "FFC alpha"),
+            ("Excess return", "Excess return"), ("FFC", "FFC *α*"),
         ]
     ]
     pl.DataFrame(
-        rows, schema=["Portfolio", "Statistic", *headers], orient="row",
-    ).eap.show_table()
+        rows, schema=["Portfolio", "Coefficient", *headers], orient="row",
+    ).rename({"Portfolio": ""}).eap.show_table()
 
 
 show_grid_fits(independent_fits)
 ```
 
+Bivariate Independent-Sort Portfolio Excess and Abnormal Returns
+[Stocks are sorted independently into three beta groups and four market-capitalization quartiles.
+Each pair of rows gives the mean annual excess return and the Carhart four-factor alpha (FFC $\alpha$), both in percent.
+Diff and Avg denote the high-minus-low spread and the average across groups, respectively.
+Parentheses give Newey–West $t$-statistics with six lags.]{.table-caption-note}
+
+:::
+
 ### Interpreting the Results
 
 ### Presenting the Results
 
+::: {#tbl-bem5-independent-alphas}
+
 ```{python}
-#| label: tbl-bem5-independent-alphas
-#| tbl-cap: Compact four-factor alpha grid for the independent sorts (BEM Table 5.15)
 #| code-fold: true
 
 rows = []
@@ -1010,15 +1276,22 @@ for group in range(1, 7):
     ]
     if group == 6:
         row[-1] = None
-    rows.append([target_label("MktCap", group), *row])
+    rows.append([cap_label(group, spread="4–1"), *row])
 pl.DataFrame(
     rows,
     schema=[
-        "Portfolio", "Beta 1", "Beta 2", "Beta 3", "Beta 3–1", "Beta average",
+        "Portfolio", "*β* 1", "*β* 2", "*β* 3", "*β* 3–1", "*β* Avg",
     ],
     orient="row",
-).eap.show_table()
+).rename({"Portfolio": ""}).eap.show_table()
 ```
+
+Bivariate Independent-Sort Portfolio Results
+[Entries are annual Carhart four-factor alphas in percent for the independent beta and market-capitalization sorts.
+The 3–1 column and 4–1 row give high-minus-low spreads along their respective dimensions.
+The spread and average portfolios include Newey–West $t$-statistics with six lags in parentheses.]{.table-caption-note}
+
+:::
 
 To check the size effect with a different control, group on book-to-market first and market capitalization second.
 Both sets of breakpoints still use the entire cross-section of eligible stocks.
@@ -1031,9 +1304,9 @@ cap_controls = {"Beta": independent_fits, "BM": bm_cap_fits}
 
 First report the market-cap spread within each control group, along with its average and the difference between the extreme control groups.
 
+::: {#tbl-bem5-independent-size-spreads}
+
 ```{python}
-#| label: tbl-bem5-independent-size-spreads
-#| tbl-cap: Independent-sort size spreads by control variable (BEM Table 5.16)
 #| code-fold: true
 
 def show_spreads(results, label):
@@ -1044,7 +1317,7 @@ def show_spreads(results, label):
     columns = [*control_ports, "Avg", "Diff"]
     rows = [
         [
-            variable_labels[variable],
+            variable_labels[variable] if model == "Excess return" else "",
             statistic,
             *[
                 format_fit(fits[5, model][column], "Intercept")
@@ -1053,12 +1326,15 @@ def show_spreads(results, label):
         ]
         for variable, fits in results.items()
         for model, statistic in [
-            ("Excess return", "Excess return"), ("FFC", "FFC alpha"),
+            ("Excess return", "Excess return"), ("FFC", "FFC *α*"),
         ]
     ]
+    headers = ["1", "2", "3", "Avg", "3–1"]
+    if label == "Sort Variable":
+        headers = [f"*β* {name}" for name in headers]
     pl.DataFrame(
         rows,
-        schema=[label, "Statistic", "1", "2", "3", "Average", "3–1"],
+        schema=[label, "Coefficient", *headers],
         orient="row",
     ).eap.show_table()
 
@@ -1066,18 +1342,26 @@ def show_spreads(results, label):
 show_spreads(cap_controls, "Control")
 ```
 
+Bivariate Independent-Sort Portfolio Results—Differences
+[Stocks are sorted independently on the indicated control and market capitalization.
+Within control groups 1 through 3, the spread buys market-cap quartile 4 and sells quartile 1.
+Avg averages the three spreads and 3–1 subtracts the first from the third.
+The two rows per control give the mean excess return and four-factor alpha in annual percent, with six-lag Newey–West $t$-statistics in parentheses.]{.table-caption-note}
+
+:::
+
 Then show how returns vary across market-cap portfolios after averaging across the control groups.
 
+::: {#tbl-bem5-independent-size-averages}
+
 ```{python}
-#| label: tbl-bem5-independent-size-averages
-#| tbl-cap: Independent-sort size portfolios averaged across control groups (BEM Table 5.17)
 #| code-fold: true
 
 def show_average_portfolios(results, label):
     """Display fits to target returns averaged across control portfolios."""
     rows = [
         [
-            variable_labels[variable],
+            variable_labels[variable] if model == "Excess return" else "",
             statistic,
             *[
                 format_fit(fits[group, model]["Avg"], "Intercept")
@@ -1086,18 +1370,28 @@ def show_average_portfolios(results, label):
         ]
         for variable, fits in results.items()
         for model, statistic in [
-            ("Excess return", "Excess return"), ("FFC", "FFC alpha"),
+            ("Excess return", "Excess return"), ("FFC", "FFC *α*"),
         ]
     ]
+    headers = ["1", "2", "3", "4", "4–1"]
+    if label == "Control":
+        headers = [f"*MktCap* {name}" for name in headers]
     pl.DataFrame(
         rows,
-        schema=[label, "Statistic", "1", "2", "3", "4", "4–1"],
+        schema=[label, "Coefficient", *headers],
         orient="row",
     ).eap.show_table()
 
 
 show_average_portfolios(cap_controls, "Control")
 ```
+
+Bivariate Independent-Sort Portfolio Results—Averages
+[Stocks are sorted independently on the indicated control and market capitalization.
+Each quartile portfolio averages returns across the three control groups, and 4–1 gives the high-minus-low market-cap spread.
+Rows report mean excess returns and four-factor alphas in annual percent, with six-lag Newey–West $t$-statistics in parentheses.]{.table-caption-note}
+
+:::
 
 Another comparison holds the control variable fixed and changes the characteristic of interest.
 Here beta is the control in both sorts, and I compare the results for market capitalization and book-to-market.
@@ -1108,21 +1402,36 @@ beta_bm_fits = grid_fits(bivariate_returns(independent_beta_bm))
 beta_controls = {"MktCap": independent_fits, "BM": beta_bm_fits}
 ```
 
-```{python}
-#| label: tbl-bem5-independent-target-spreads
-#| tbl-cap: Independent-sort size and book-to-market spreads by beta group (BEM Table 5.18)
-#| code-fold: true
-
-show_spreads(beta_controls, "Sort variable")
-```
+::: {#tbl-bem5-independent-target-spreads}
 
 ```{python}
-#| label: tbl-bem5-independent-target-averages
-#| tbl-cap: Independent-sort size and book-to-market portfolios averaged across beta groups (BEM Table 5.19)
 #| code-fold: true
 
-show_average_portfolios(beta_controls, "Sort variable")
+show_spreads(beta_controls, "Sort Variable")
 ```
+
+Bivariate Independent-Sort Portfolio Results—Differences
+[Stocks are sorted independently on beta and the indicated sort variable.
+Each beta column reports the quartile 4–1 spread on that variable.
+The last two columns average the spreads across beta groups and subtract the low-beta spread from the high-beta spread.
+Rows report mean excess returns and four-factor alphas in annual percent, with six-lag Newey–West $t$-statistics in parentheses.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem5-independent-target-averages}
+
+```{python}
+#| code-fold: true
+
+show_average_portfolios(beta_controls, "Sort Variable")
+```
+
+Bivariate Independent-Sort Portfolio Results—Averages
+[Stocks are sorted independently on beta and the indicated sort variable.
+Columns 1 through 4 average each quartile’s return across beta groups, and 4–1 gives the difference between the extreme quartiles.
+Rows report mean excess returns and four-factor alphas in annual percent, with six-lag Newey–West $t$-statistics in parentheses.]{.table-caption-note}
+
+:::
 
 ## Bivariate Dependent-Sort Analysis {#bivariate-dependent-sorts}
 
@@ -1142,28 +1451,38 @@ dependent, beta_cutoffs, conditional_cutoffs = bivariate_sort(
 )
 ```
 
+::: {#tbl-bem5-dependent-breaks}
+
 ```{python}
-#| label: tbl-bem5-dependent-breaks
-#| tbl-cap: Annual market-cap breakpoints within each beta group (BEM Table 5.20)
 #| code-fold: true
 
+quartiles = {"25%": 1, "50%": 2, "75%": 3}
 (
     conditional_cutoffs
+    .unpivot(on=list(quartiles), index=["year", "control"],
+             variable_name="percentile", value_name="cutoff")
+    .with_columns(k=pl.col("percentile").replace_strict(quartiles))
+    .pivot(on="control", index=["year", "k"], values="cutoff")
     .join(beta_cutoffs, on="year", validate="m:1")
-    .sort("year", "control")
-    .select("year", "control", "30%", "70%", "25%", "50%", "75%")
-    .rename({
-        "year": "Year",
-        "control": "Beta group",
-        "30%": "Beta 30%",
-        "70%": "Beta 70%",
-        "25%": "Market cap 25%",
-        "50%": "Market cap 50%",
-        "75%": "Market cap 75%",
-    })
+    .sort("year", "k")
+    .select(
+        pl.when(pl.col("k") == 1).then(pl.col("year")).alias("$t$"),
+        pl.col("k").alias("$k$"), pl.col("1").alias("$B2_{1,k,t}$"),
+        pl.when(pl.col("k") == 1).then(pl.col("30%")).alias("$B1_{1,t}$"),
+        pl.col("2").alias("$B2_{2,k,t}$"),
+        pl.when(pl.col("k") == 1).then(pl.col("70%")).alias("$B1_{2,t}$"),
+        pl.col("3").alias("$B2_{3,k,t}$"),
+    )
     .eap.show_table()
 )
 ```
+
+Bivariate Dependent-Sort Breakpoints
+[In formation year $t$, $B1_{1,t}$ and $B1_{2,t}$ divide stocks into three beta groups at the 30th and 70th percentiles.
+For beta group $j$, $B2_{j,k,t}$ is its $k$th market-capitalization breakpoint, in millions of dollars.
+Rows $k=1,2,3$ give the 25th, 50th, and 75th percentiles within that beta group.]{.table-caption-note}
+
+:::
 
 ### Portfolio Formation
 
@@ -1179,18 +1498,25 @@ $$ {#eq-bem5-dependent-membership}
 BEM's printed equation (5.21) leaves the upper endpoint open.
 The discussion of Table 5.21 assigns a stock on a breakpoint to both adjacent portfolios, so I use inclusive endpoints here as well.
 
+::: {#tbl-bem5-dependent-counts}
+
 ```{python}
-#| label: tbl-bem5-dependent-counts
-#| tbl-cap: Annual counts in the dependent beta and market-cap portfolios (BEM Table 5.21)
 #| code-fold: true
 
 dependent_counts = dependent.group_by("year", "control", "target").len()
-control_grid(dependent_counts, "len").eap.show_grid("Beta", "Market cap")
+show_beta_grid(control_grid(dependent_counts, "len"))
 ```
 
-Conditional quartiles tend to distribute stocks evenly within each beta group.
+Bivariate Dependent-Sort Number of Stocks per Portfolio
+[Entries count the stocks in each December portfolio.
+In year $t$, stocks are sorted first into three beta groups, then into four market-capitalization quartiles within each beta group.
+Group 1 contains the lowest values in each sort.]{.table-caption-note}
+
+:::
+
+@fig-bem5-counts averages the December stock counts in @tbl-bem5-independent-counts and @tbl-bem5-dependent-counts so the two sorts can be compared side by side.
 In the independent sort, the largest stocks are much more common in the high-beta group than in the low-beta group.
-@fig-bem5-counts compares average stock counts across the two sorts.
+In the dependent sort, the nearly uniform shading within each beta group shows how evenly its stocks are distributed across the four conditional quartiles.
 
 ```{python}
 #| label: fig-bem5-counts
@@ -1243,17 +1569,20 @@ Calculate returns and high-minus-low spreads within each beta group, then averag
 dependent_returns = bivariate_returns(dependent, dependent=True)
 ```
 
+::: {#tbl-bem5-dependent-returns}
+
 ```{python}
-#| label: tbl-bem5-dependent-returns
-#| tbl-cap: Annual equal-weighted returns for the dependent sorts (BEM Table 5.22)
 #| code-fold: true
 
-(
-    dependent_returns
-    .drop("Diff")
-    .eap.show_grid("Beta", "Market cap", holding=True)
-)
+show_beta_grid(dependent_returns.drop("Diff"), holding=True)
 ```
+
+Bivariate Dependent-Sort Mean Values
+[Each year pair gives the formation year $t$ and holding year $t+1$.
+Entries are annual equal-weighted excess returns in percent for market-capitalization quartiles formed within each beta group.
+The Diff row subtracts quartile 1 from quartile 4, and the Avg column averages across beta groups.]{.table-caption-note}
+
+:::
 
 ### Summarizing the Results
 
@@ -1261,13 +1590,21 @@ dependent_returns = bivariate_returns(dependent, dependent=True)
 dependent_fits = grid_fits(dependent_returns)
 ```
 
+::: {#tbl-bem5-dependent-summary}
+
 ```{python}
-#| label: tbl-bem5-dependent-summary
-#| tbl-cap: Excess returns and four-factor alphas for the dependent sorts (BEM Table 5.23)
 #| code-fold: true
 
 show_grid_fits(dependent_fits, dependent=True)
 ```
+
+Bivariate Dependent-Sort Portfolio Results Risk-Adjusted Summary
+[The four market-capitalization quartiles are formed separately within each beta group.
+Each pair of rows gives the mean annual excess return and the Carhart four-factor alpha in percent.
+The Diff rows give the quartile 4–1 spread, and Avg averages across beta groups.
+Parentheses give Newey–West $t$-statistics with six lags.]{.table-caption-note}
+
+:::
 
 ### Interpreting the Results
 
@@ -1276,15 +1613,15 @@ They show whether the size effect varies with beta.
 
 ### Presenting the Results
 
+::: {#tbl-bem5-dependent-compact}
+
 ```{python}
-#| label: tbl-bem5-dependent-compact
-#| tbl-cap: Compact return grid and four-factor size spreads for the dependent sorts (BEM Table 5.24)
 #| code-fold: true
 
 columns = [*control_ports, "Avg"]
 rows = [
     [
-        target_label("MktCap", group),
+        cap_label(group),
         *[
             format(
                 dependent_fits[group, "Excess return"][column]
@@ -1305,15 +1642,22 @@ rows += [
         ],
     ]
     for label, model in [
-        ("Market cap 4–1", "Excess return"), ("FFC alpha", "FFC"),
+        ("*MktCap* 4–1", "Excess return"), ("FFC *α*", "FFC"),
     ]
 ]
 pl.DataFrame(
     rows,
-    schema=["Portfolio", "Beta 1", "Beta 2", "Beta 3", "Beta average"],
+    schema=["Portfolio", "*β* 1", "*β* 2", "*β* 3", "*β* Avg"],
     orient="row",
-).eap.show_table()
+).rename({"Portfolio": ""}).eap.show_table()
 ```
+
+Bivariate Dependent-Sort Portfolio Results
+[The first four rows give mean annual excess returns in percent for market-capitalization quartiles formed within each beta group.
+The last two rows give the mean excess return and the four-factor alpha of the 4–1 spread.
+The Avg column averages across beta groups, and parentheses give six-lag Newey–West $t$-statistics.]{.table-caption-note}
+
+:::
 
 The same dependent sort can use book-to-market as the first variable or the second variable.
 The following tables keep the sort order explicit.
@@ -1332,42 +1676,71 @@ dependent_beta_controls = {
 }
 ```
 
+::: {#tbl-bem5-dependent-size-spreads}
+
 ```{python}
-#| label: tbl-bem5-dependent-size-spreads
-#| tbl-cap: Dependent-sort size spreads by control variable (BEM Table 5.25)
 #| code-fold: true
 
 show_spreads(dependent_cap_controls, "Control")
 ```
 
+Bivariate Dependent-Sort Portfolio Results—Differences
+[Market-capitalization quartiles are formed separately within each group of the indicated control variable.
+Columns 1 through 3 give the quartile 4–1 spread in each control group, Avg averages those spreads, and 3–1 subtracts the first spread from the third.
+Rows report mean excess returns and four-factor alphas in annual percent, with six-lag Newey–West $t$-statistics in parentheses.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem5-dependent-size-averages}
+
 ```{python}
-#| label: tbl-bem5-dependent-size-averages
-#| tbl-cap: Dependent-sort size portfolios averaged across control groups (BEM Table 5.26)
 #| code-fold: true
 
 show_average_portfolios(dependent_cap_controls, "Control")
 ```
 
+Bivariate Dependent-Sort Portfolio Results—Averages
+[Market-capitalization quartiles are formed separately within each group of the indicated control variable.
+Each column averages a quartile’s returns across control groups, and 4–1 gives the difference between the extreme quartiles.
+Rows report mean excess returns and four-factor alphas in annual percent, with six-lag Newey–West $t$-statistics in parentheses.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem5-dependent-target-spreads}
+
 ```{python}
-#| label: tbl-bem5-dependent-target-spreads
-#| tbl-cap: Dependent-sort size and book-to-market spreads by beta group (BEM Table 5.27)
 #| code-fold: true
 
-show_spreads(dependent_beta_controls, "Sort variable")
+show_spreads(dependent_beta_controls, "Sort Variable")
 ```
+
+Bivariate Dependent-Sort Portfolio Results—Differences
+[Stocks are sorted first on beta and then, within each beta group, on the indicated sort variable.
+Each beta column reports the quartile 4–1 spread on that variable.
+The last two columns give the average spread across beta groups and the high-beta spread less the low-beta spread.
+Rows report mean excess returns and four-factor alphas in annual percent, with six-lag Newey–West $t$-statistics in parentheses.]{.table-caption-note}
+
+:::
 
 In @tbl-bem5-dependent-target-spreads, the four-factor alpha of the book-to-market spread is smaller in the highest-beta group than in the lowest-beta group.^[
     The difference is statistically significant here ($t=-3.55$).
     BEM Table 5.27 reports $t=-1.46$ for the same comparison.
 ]
 
+::: {#tbl-bem5-dependent-target-averages}
+
 ```{python}
-#| label: tbl-bem5-dependent-target-averages
-#| tbl-cap: Dependent-sort size and book-to-market portfolios averaged across beta groups (BEM Table 5.28)
 #| code-fold: true
 
-show_average_portfolios(dependent_beta_controls, "Sort variable")
+show_average_portfolios(dependent_beta_controls, "Sort Variable")
 ```
+
+Bivariate Dependent-Sort Portfolio Results—Averages
+[Quartiles of the indicated sort variable are formed within each beta group.
+Columns 1 through 4 average each quartile’s returns across the three beta groups, and 4–1 gives the difference between the extreme quartiles.
+Rows report mean excess returns and four-factor alphas in annual percent, with six-lag Newey–West $t$-statistics in parentheses.]{.table-caption-note}
+
+:::
 
 ## Independent Versus Dependent Sort {#compare-the-two-sorts}
 
@@ -1392,31 +1765,37 @@ independent_caps = average_capitalization(independent)
 dependent_caps = average_capitalization(dependent)
 ```
 
-```{python}
-#| label: tbl-bem5-independent-capitalization
-#| tbl-cap: Average market capitalization in the independent sorts, millions of dollars (BEM Table 5.29)
-#| code-fold: true
-
-(
-    independent_caps
-    .with_columns(pl.col(control_ports).round().cast(pl.Int64))
-    .eap.show_grid("Beta", "Market cap")
-)
-```
+::: {#tbl-bem5-independent-capitalization}
 
 ```{python}
-#| label: tbl-bem5-dependent-capitalization
-#| tbl-cap: Average market capitalization in the dependent sorts, millions of dollars (BEM Table 5.30)
 #| code-fold: true
 
-(
-    dependent_caps
-    .with_columns(pl.col(control_ports).round().cast(pl.Int64))
-    .eap.show_grid("Beta", "Market cap")
-)
+show_beta_grid(independent_caps.with_columns(pl.col(control_ports).round().cast(pl.Int64)))
 ```
 
-@fig-bem5-capitalization plots the same means on a log scale.
+Bivariate Independent-Sort Portfolio Average *MktCap*
+[Beta groups and market-capitalization quartiles are formed independently each December.
+Entries average the annual mean market capitalization of stocks in each portfolio over 1988–2012, in millions of dollars.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem5-dependent-capitalization}
+
+```{python}
+#| code-fold: true
+
+show_beta_grid(dependent_caps.with_columns(pl.col(control_ports).round().cast(pl.Int64)))
+```
+
+Bivariate Dependent-Sort Portfolio Average *MktCap*
+[Market-capitalization quartiles are formed within each December beta group.
+Entries average the annual mean market capitalization of stocks in each portfolio over 1988–2012, in millions of dollars.]{.table-caption-note}
+
+:::
+
+@fig-bem5-capitalization plots the means in @tbl-bem5-independent-capitalization and @tbl-bem5-dependent-capitalization on a log scale.
+The three beta groups trace nearly the same market-cap profile when the quartile cutoffs are common to all stocks.
+When each beta group has its own cutoffs, the lines separate, showing how much the average size of a stock in a given quartile depends on its beta group.
 
 ```{python}
 #| label: fig-bem5-capitalization
