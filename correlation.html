@@ -570,14 +570,14 @@ window.Quarto = {
 </div>
 </div>
 <p>In Chapter 3, <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span> compare the cross-sectional associations among beta, size, book-to-market, and next-year excess return.</p>
-<div id="3bcb3bb7" class="cell" data-execution_count="1">
+<div id="a1aaa4e8" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> plotnine_polars <span class="im">import</span> aes</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> eap_pl <span class="im">import</span> build_annual_panel, correlation_matrix, period_correlations</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>I use <code>build_annual_panel()</code> to assemble the data for BEM’s 1988–2012 methodologies sample, as described in <a href="summary-statistics.html#sec-summary-characteristics" class="quarto-xref"><span>Section 2.2</span></a>. For each stock-year with a December beta estimate, the panel includes that beta, market capitalization and its log, the signed book-to-market ratio, and the following calendar year’s excess return when available.</p>
-<div id="270c9588" class="cell" data-execution_count="2">
+<div id="03659056" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>annual_panel <span class="op">=</span> build_annual_panel(vintage<span class="op">=</span><span class="st">"201406"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <section id="implementation" class="level2" data-number="3.1">
@@ -597,7 +597,7 @@ window.Quarto = {
 \rho_t^S(X,Y)=1-\frac{6\sum_{i=1}^{n_t}d_{i,t}^2}{n_t(n_t^2-1)}.
 \tag{3.2}\]</span></span></p>
 <p>With ties, give equal values their average rank and compute the Pearson correlation of the two rank vectors. This is the calculation used by <code>pl.corr(method="spearman")</code>, including when <a href="#eq-bem3-spearman" class="quarto-xref">Equation&nbsp;<span>3.2</span></a> applies.</p>
-<div id="91220af6" class="cell" data-execution_count="3">
+<div id="477a9533" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>variables <span class="op">=</span> [<span class="st">"Beta"</span>, <span class="st">"Size"</span>, <span class="st">"BM"</span>, <span class="st">"excess"</span>]</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>annual <span class="op">=</span> period_correlations(annual_panel, variables, <span class="st">"year"</span>).sort(<span class="st">"year"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -634,67 +634,67 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 </figcaption>
 <div aria-describedby="tbl-bem3-annual-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output cell-output-display">
-<div id="mzicsvypos" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="gnmkarimjp" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#mzicsvypos table {
+#gnmkarimjp table {
           font-family: inherit;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
 
-#mzicsvypos thead, tbody, tfoot, tr, td, th { border-style: none; }
+#gnmkarimjp thead, tbody, tfoot, tr, td, th { border-style: none; }
  tr { background-color: transparent; }
-#mzicsvypos p { margin: 0; padding: 0; }
- #mzicsvypos .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
- #mzicsvypos .gt_caption { padding-top: 4px; padding-bottom: 4px; }
- #mzicsvypos .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
- #mzicsvypos .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
- #mzicsvypos .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #mzicsvypos .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #mzicsvypos .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #mzicsvypos .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
- #mzicsvypos .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
- #mzicsvypos .gt_column_spanner_outer:first-child { padding-left: 0; }
- #mzicsvypos .gt_column_spanner_outer:last-child { padding-right: 0; }
- #mzicsvypos .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
- #mzicsvypos .gt_spanner_row { border-bottom-style: hidden; }
- #mzicsvypos .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
- #mzicsvypos .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
- #mzicsvypos .gt_from_md> :first-child { margin-top: 0; }
- #mzicsvypos .gt_from_md> :last-child { margin-bottom: 0; }
- #mzicsvypos .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
- #mzicsvypos .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
- #mzicsvypos .gt_indent_1 { text-indent: 5px; }
- #mzicsvypos .gt_indent_2 { text-indent: calc(5px * 2); }
- #mzicsvypos .gt_indent_3 { text-indent: calc(5px * 3); }
- #mzicsvypos .gt_indent_4 { text-indent: calc(5px * 4); }
- #mzicsvypos .gt_indent_5 { text-indent: calc(5px * 5); }
- #mzicsvypos .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
- #mzicsvypos .gt_row_group_first td { border-top-width: 2px; }
- #mzicsvypos .gt_row_group_first th { border-top-width: 2px; }
- #mzicsvypos .gt_striped { color: #333333; background-color: #F4F4F4; }
- #mzicsvypos .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #mzicsvypos .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #mzicsvypos .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
- #mzicsvypos .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #mzicsvypos .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #mzicsvypos .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
- #mzicsvypos .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
- #mzicsvypos .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #mzicsvypos .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #mzicsvypos .gt_left { text-align: left; }
- #mzicsvypos .gt_center { text-align: center; }
- #mzicsvypos .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
- #mzicsvypos .gt_font_normal { font-weight: normal; }
- #mzicsvypos .gt_font_bold { font-weight: bold; }
- #mzicsvypos .gt_font_italic { font-style: italic; }
- #mzicsvypos .gt_super { font-size: 65%; }
- #mzicsvypos .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #mzicsvypos .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
- #mzicsvypos .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #mzicsvypos .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #mzicsvypos .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
- #mzicsvypos .gt_asterisk { font-size: 100%; vertical-align: 0; }
+#gnmkarimjp p { margin: 0; padding: 0; }
+ #gnmkarimjp .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #gnmkarimjp .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #gnmkarimjp .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #gnmkarimjp .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #gnmkarimjp .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #gnmkarimjp .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #gnmkarimjp .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #gnmkarimjp .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #gnmkarimjp .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #gnmkarimjp .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #gnmkarimjp .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #gnmkarimjp .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #gnmkarimjp .gt_spanner_row { border-bottom-style: hidden; }
+ #gnmkarimjp .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #gnmkarimjp .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #gnmkarimjp .gt_from_md> :first-child { margin-top: 0; }
+ #gnmkarimjp .gt_from_md> :last-child { margin-bottom: 0; }
+ #gnmkarimjp .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #gnmkarimjp .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #gnmkarimjp .gt_indent_1 { text-indent: 5px; }
+ #gnmkarimjp .gt_indent_2 { text-indent: calc(5px * 2); }
+ #gnmkarimjp .gt_indent_3 { text-indent: calc(5px * 3); }
+ #gnmkarimjp .gt_indent_4 { text-indent: calc(5px * 4); }
+ #gnmkarimjp .gt_indent_5 { text-indent: calc(5px * 5); }
+ #gnmkarimjp .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #gnmkarimjp .gt_row_group_first td { border-top-width: 2px; }
+ #gnmkarimjp .gt_row_group_first th { border-top-width: 2px; }
+ #gnmkarimjp .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #gnmkarimjp .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #gnmkarimjp .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #gnmkarimjp .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #gnmkarimjp .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #gnmkarimjp .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #gnmkarimjp .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #gnmkarimjp .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #gnmkarimjp .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #gnmkarimjp .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #gnmkarimjp .gt_left { text-align: left; }
+ #gnmkarimjp .gt_center { text-align: center; }
+ #gnmkarimjp .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #gnmkarimjp .gt_font_normal { font-weight: normal; }
+ #gnmkarimjp .gt_font_bold { font-weight: bold; }
+ #gnmkarimjp .gt_font_italic { font-style: italic; }
+ #gnmkarimjp .gt_super { font-size: 65%; }
+ #gnmkarimjp .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #gnmkarimjp .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #gnmkarimjp .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #gnmkarimjp .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #gnmkarimjp .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #gnmkarimjp .gt_asterisk { font-size: 100%; vertical-align: 0; }
  
 </style>
 
@@ -730,13 +730,13 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">0.13</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">0.24</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.04</td>
-<td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.05</td>
+<td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.04</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="t">1989</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-Size">0.44</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-Size">0.45</td>
-<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.14</td>
+<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.15</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.16</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">0.02</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">0.02</td>
@@ -744,7 +744,7 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.11</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">0.07</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">0.17</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.00</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.01</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.04</td>
 </tr>
 <tr class="odd">
@@ -759,15 +759,15 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.16</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">-0.07</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">0.10</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">-0.05</td>
-<td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">-0.06</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">-0.04</td>
+<td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">-0.05</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="t">1991</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-Size">0.45</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-Size">0.49</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.09</td>
-<td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.17</td>
+<td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.16</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">-0.09</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">-0.09</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.23</td>
@@ -782,11 +782,11 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-Size">0.34</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-Size">0.37</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.20</td>
-<td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.30</td>
+<td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.29</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">-0.10</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">-0.10</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.21</td>
-<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.18</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.20</td>
+<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.17</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">-0.14</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">-0.04</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.11</td>
@@ -796,7 +796,7 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_left" headers="t">1993</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-Size">0.36</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-Size">0.38</td>
-<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.19</td>
+<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.18</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.25</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">-0.01</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">-0.03</td>
@@ -804,7 +804,7 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.17</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">-0.00</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">0.07</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.10</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.11</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.16</td>
 </tr>
 <tr class="odd">
@@ -816,7 +816,7 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">0.03</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">0.02</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.17</td>
-<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.12</td>
+<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.11</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">-0.00</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">0.11</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.01</td>
@@ -826,7 +826,7 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_left" headers="t">1995</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-Size">0.30</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-Size">0.32</td>
-<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.17</td>
+<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.16</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.21</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">-0.06</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">-0.08</td>
@@ -834,7 +834,7 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.19</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">-0.01</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">0.09</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.09</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.10</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.14</td>
 </tr>
 <tr class="odd">
@@ -846,21 +846,21 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">-0.17</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">-0.19</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.21</td>
-<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.18</td>
+<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.17</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">0.04</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">0.10</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.11</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.12</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.21</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="t">1997</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-Size">0.42</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-Size">0.43</td>
-<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.22</td>
+<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.23</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.29</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">0.03</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">-0.00</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.20</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.21</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.18</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">0.08</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">0.18</td>
@@ -875,8 +875,8 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.33</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">0.15</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">0.11</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.22</td>
-<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.24</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.24</td>
+<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.25</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">-0.09</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">-0.04</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">-0.04</td>
@@ -886,12 +886,12 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_left" headers="t">1999</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-Size">0.48</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-Size">0.47</td>
-<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.23</td>
+<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.24</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.33</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">-0.11</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">-0.10</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.33</td>
-<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.38</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.34</td>
+<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.39</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">0.04</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">0.07</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.03</td>
@@ -901,12 +901,12 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_left" headers="t">2000</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-Size">0.23</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-Size">0.27</td>
-<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.38</td>
+<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.39</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.54</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">-0.20</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">-0.27</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.25</td>
-<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.25</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.27</td>
+<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.26</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">-0.19</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">-0.13</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.08</td>
@@ -917,22 +917,22 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-Size">0.32</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-Size">0.38</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.20</td>
-<td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.35</td>
+<td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.34</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">-0.38</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">-0.44</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.32</td>
-<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.39</td>
+<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.40</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">-0.13</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">-0.09</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.17</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.16</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.25</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="t">2002</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-Size">0.46</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-Size">0.54</td>
-<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.23</td>
-<td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.31</td>
+<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.22</td>
+<td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.30</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">0.01</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">0.04</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.27</td>
@@ -940,14 +940,14 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">-0.23</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">-0.15</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.05</td>
-<td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.03</td>
+<td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.04</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="t">2003</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-Size">0.51</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-Size">0.59</td>
-<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.14</td>
-<td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.18</td>
+<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.13</td>
+<td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.17</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">-0.14</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">-0.13</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.24</td>
@@ -969,7 +969,7 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.13</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">0.06</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">0.14</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.07</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.09</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.13</td>
 </tr>
 <tr class="even">
@@ -985,47 +985,47 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">-0.01</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">0.08</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.07</td>
-<td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.13</td>
+<td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.12</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="t">2006</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-Size">0.41</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-Size">0.48</td>
-<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.19</td>
+<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.20</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.22</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">0.07</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">0.06</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.15</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.17</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.15</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">0.12</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">0.19</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">-0.02</td>
-<td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">-0.03</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">-0.03</td>
+<td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">-0.04</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="t">2007</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-Size">0.47</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-Size">0.52</td>
-<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.11</td>
-<td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.13</td>
+<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.12</td>
+<td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.14</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">-0.01</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">-0.01</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.15</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.17</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.17</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">0.09</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">0.16</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">-0.02</td>
-<td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">-0.00</td>
+<td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.00</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="t">2008</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-Size">0.44</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-Size">0.48</td>
-<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.07</td>
+<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.09</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.13</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">0.03</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">0.09</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.21</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.24</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.23</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">-0.18</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">-0.04</td>
@@ -1040,53 +1040,53 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">0.01</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">0.11</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">0.13</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.25</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.28</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.34</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">-0.00</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">0.09</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.05</td>
-<td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.04</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.03</td>
+<td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.03</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="t">2010</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-Size">0.39</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-Size">0.39</td>
-<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.15</td>
-<td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.14</td>
+<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.18</td>
+<td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.15</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">-0.10</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">-0.12</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.27</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.31</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.28</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">0.14</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">0.18</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">-0.00</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">-0.01</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.01</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="t">2011</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-Size">0.37</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-Size">0.36</td>
-<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.22</td>
+<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.26</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.22</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1">-0.05</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1">-0.02</td>
-<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.26</td>
-<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.26</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.30</td>
+<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.27</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1">-0.04</td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1">0.04</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1">0.11</td>
-<td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.13</td>
+<td class="gt_row gt_right" headers="rho_t-S-mathit-BM-r_-t-1">0.12</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="t">2012</td>
 <td class="gt_row gt_right" headers="rho_t-beta-mathit-Size">0.35</td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-mathit-Size">0.36</td>
-<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.15</td>
-<td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.16</td>
+<td class="gt_row gt_right" headers="rho_t-beta-mathit-BM">-0.17</td>
+<td class="gt_row gt_right" headers="rho_t-S-beta-mathit-BM">-0.17</td>
 <td class="gt_row gt_right" headers="rho_t-beta-r_-t-1"></td>
 <td class="gt_row gt_right" headers="rho_t-S-beta-r_-t-1"></td>
-<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.29</td>
-<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.31</td>
+<td class="gt_row gt_right" headers="rho_t-mathit-Size-mathit-BM">-0.32</td>
+<td class="gt_row gt_right" headers="rho_t-S-mathit-Size-mathit-BM">-0.32</td>
 <td class="gt_row gt_right" headers="rho_t-mathit-Size-r_-t-1"></td>
 <td class="gt_row gt_right" headers="rho_t-S-mathit-Size-r_-t-1"></td>
 <td class="gt_row gt_right" headers="rho_t-mathit-BM-r_-t-1"></td>
@@ -1114,7 +1114,7 @@ Table&nbsp;3.1: Annual Pearson and Spearman correlations (BEM Table 3.1) <span c
 \rho^S(X,Y)=\frac{1}{N_{XY}}\sum_{t\in\mathcal T_{XY}}\rho_t^S(X,Y).
 \tag{3.4}\]</span></span></p>
 <p>Each available year has the same weight. The next-year return is unavailable for the 2012 formation cohort, so return correlations are averaged over 24 years. The other pairs use all 25 years.</p>
-<div id="e679be76" class="cell" data-execution_count="5">
+<div id="7b2ae2ba" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>average <span class="op">=</span> annual.select(pl.exclude(<span class="st">"year"</span>).mean())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell rotate-table-headings" data-execution_count="6">
@@ -1129,67 +1129,67 @@ Table&nbsp;3.2: Average annual correlations by pair (BEM Table 3.2) <span class=
 </figcaption>
 <div aria-describedby="tbl-bem3-average-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output cell-output-display">
-<div id="eahtlkforl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="cydwcabhck" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#eahtlkforl table {
+#cydwcabhck table {
           font-family: inherit;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
 
-#eahtlkforl thead, tbody, tfoot, tr, td, th { border-style: none; }
+#cydwcabhck thead, tbody, tfoot, tr, td, th { border-style: none; }
  tr { background-color: transparent; }
-#eahtlkforl p { margin: 0; padding: 0; }
- #eahtlkforl .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
- #eahtlkforl .gt_caption { padding-top: 4px; padding-bottom: 4px; }
- #eahtlkforl .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
- #eahtlkforl .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
- #eahtlkforl .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #eahtlkforl .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #eahtlkforl .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #eahtlkforl .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
- #eahtlkforl .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
- #eahtlkforl .gt_column_spanner_outer:first-child { padding-left: 0; }
- #eahtlkforl .gt_column_spanner_outer:last-child { padding-right: 0; }
- #eahtlkforl .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
- #eahtlkforl .gt_spanner_row { border-bottom-style: hidden; }
- #eahtlkforl .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
- #eahtlkforl .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
- #eahtlkforl .gt_from_md> :first-child { margin-top: 0; }
- #eahtlkforl .gt_from_md> :last-child { margin-bottom: 0; }
- #eahtlkforl .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
- #eahtlkforl .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
- #eahtlkforl .gt_indent_1 { text-indent: 5px; }
- #eahtlkforl .gt_indent_2 { text-indent: calc(5px * 2); }
- #eahtlkforl .gt_indent_3 { text-indent: calc(5px * 3); }
- #eahtlkforl .gt_indent_4 { text-indent: calc(5px * 4); }
- #eahtlkforl .gt_indent_5 { text-indent: calc(5px * 5); }
- #eahtlkforl .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
- #eahtlkforl .gt_row_group_first td { border-top-width: 2px; }
- #eahtlkforl .gt_row_group_first th { border-top-width: 2px; }
- #eahtlkforl .gt_striped { color: #333333; background-color: #F4F4F4; }
- #eahtlkforl .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #eahtlkforl .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #eahtlkforl .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
- #eahtlkforl .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #eahtlkforl .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #eahtlkforl .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
- #eahtlkforl .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
- #eahtlkforl .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #eahtlkforl .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #eahtlkforl .gt_left { text-align: left; }
- #eahtlkforl .gt_center { text-align: center; }
- #eahtlkforl .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
- #eahtlkforl .gt_font_normal { font-weight: normal; }
- #eahtlkforl .gt_font_bold { font-weight: bold; }
- #eahtlkforl .gt_font_italic { font-style: italic; }
- #eahtlkforl .gt_super { font-size: 65%; }
- #eahtlkforl .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #eahtlkforl .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
- #eahtlkforl .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #eahtlkforl .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #eahtlkforl .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
- #eahtlkforl .gt_asterisk { font-size: 100%; vertical-align: 0; }
+#cydwcabhck p { margin: 0; padding: 0; }
+ #cydwcabhck .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #cydwcabhck .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #cydwcabhck .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #cydwcabhck .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #cydwcabhck .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #cydwcabhck .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #cydwcabhck .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #cydwcabhck .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #cydwcabhck .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #cydwcabhck .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #cydwcabhck .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #cydwcabhck .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #cydwcabhck .gt_spanner_row { border-bottom-style: hidden; }
+ #cydwcabhck .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #cydwcabhck .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #cydwcabhck .gt_from_md> :first-child { margin-top: 0; }
+ #cydwcabhck .gt_from_md> :last-child { margin-bottom: 0; }
+ #cydwcabhck .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #cydwcabhck .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #cydwcabhck .gt_indent_1 { text-indent: 5px; }
+ #cydwcabhck .gt_indent_2 { text-indent: calc(5px * 2); }
+ #cydwcabhck .gt_indent_3 { text-indent: calc(5px * 3); }
+ #cydwcabhck .gt_indent_4 { text-indent: calc(5px * 4); }
+ #cydwcabhck .gt_indent_5 { text-indent: calc(5px * 5); }
+ #cydwcabhck .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #cydwcabhck .gt_row_group_first td { border-top-width: 2px; }
+ #cydwcabhck .gt_row_group_first th { border-top-width: 2px; }
+ #cydwcabhck .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #cydwcabhck .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #cydwcabhck .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #cydwcabhck .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #cydwcabhck .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #cydwcabhck .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #cydwcabhck .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #cydwcabhck .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #cydwcabhck .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #cydwcabhck .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #cydwcabhck .gt_left { text-align: left; }
+ #cydwcabhck .gt_center { text-align: center; }
+ #cydwcabhck .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #cydwcabhck .gt_font_normal { font-weight: normal; }
+ #cydwcabhck .gt_font_bold { font-weight: bold; }
+ #cydwcabhck .gt_font_italic { font-style: italic; }
+ #cydwcabhck .gt_super { font-size: 65%; }
+ #cydwcabhck .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #cydwcabhck .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #cydwcabhck .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #cydwcabhck .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #cydwcabhck .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #cydwcabhck .gt_asterisk { font-size: 100%; vertical-align: 0; }
  
 </style>
 
@@ -1218,7 +1218,7 @@ Table&nbsp;3.2: Average annual correlations by pair (BEM Table 3.2) <span class=
 <td class="gt_row gt_right" headers="rho-S-beta-mathit-BM">-0.23</td>
 <td class="gt_row gt_right" headers="rho-beta-r_-t-1">-0.04</td>
 <td class="gt_row gt_right" headers="rho-S-beta-r_-t-1">-0.04</td>
-<td class="gt_row gt_right" headers="rho-mathit-Size-mathit-BM">-0.22</td>
+<td class="gt_row gt_right" headers="rho-mathit-Size-mathit-BM">-0.23</td>
 <td class="gt_row gt_right" headers="rho-S-mathit-Size-mathit-BM">-0.22</td>
 <td class="gt_row gt_right" headers="rho-mathit-Size-r_-t-1">-0.02</td>
 <td class="gt_row gt_right" headers="rho-S-mathit-Size-r_-t-1">0.06</td>
@@ -1324,67 +1324,67 @@ Table&nbsp;3.3: Average Pearson and Spearman correlations (BEM Table 3.3) <span 
 </figcaption>
 <div aria-describedby="tbl-bem3-matrix-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output cell-output-display">
-<div id="hdanziflpg" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="baflfpnwwp" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#hdanziflpg table {
+#baflfpnwwp table {
           font-family: inherit;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
 
-#hdanziflpg thead, tbody, tfoot, tr, td, th { border-style: none; }
+#baflfpnwwp thead, tbody, tfoot, tr, td, th { border-style: none; }
  tr { background-color: transparent; }
-#hdanziflpg p { margin: 0; padding: 0; }
- #hdanziflpg .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
- #hdanziflpg .gt_caption { padding-top: 4px; padding-bottom: 4px; }
- #hdanziflpg .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
- #hdanziflpg .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
- #hdanziflpg .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #hdanziflpg .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #hdanziflpg .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #hdanziflpg .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
- #hdanziflpg .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
- #hdanziflpg .gt_column_spanner_outer:first-child { padding-left: 0; }
- #hdanziflpg .gt_column_spanner_outer:last-child { padding-right: 0; }
- #hdanziflpg .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
- #hdanziflpg .gt_spanner_row { border-bottom-style: hidden; }
- #hdanziflpg .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
- #hdanziflpg .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
- #hdanziflpg .gt_from_md> :first-child { margin-top: 0; }
- #hdanziflpg .gt_from_md> :last-child { margin-bottom: 0; }
- #hdanziflpg .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
- #hdanziflpg .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
- #hdanziflpg .gt_indent_1 { text-indent: 5px; }
- #hdanziflpg .gt_indent_2 { text-indent: calc(5px * 2); }
- #hdanziflpg .gt_indent_3 { text-indent: calc(5px * 3); }
- #hdanziflpg .gt_indent_4 { text-indent: calc(5px * 4); }
- #hdanziflpg .gt_indent_5 { text-indent: calc(5px * 5); }
- #hdanziflpg .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
- #hdanziflpg .gt_row_group_first td { border-top-width: 2px; }
- #hdanziflpg .gt_row_group_first th { border-top-width: 2px; }
- #hdanziflpg .gt_striped { color: #333333; background-color: #F4F4F4; }
- #hdanziflpg .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #hdanziflpg .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #hdanziflpg .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
- #hdanziflpg .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #hdanziflpg .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #hdanziflpg .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
- #hdanziflpg .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
- #hdanziflpg .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #hdanziflpg .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #hdanziflpg .gt_left { text-align: left; }
- #hdanziflpg .gt_center { text-align: center; }
- #hdanziflpg .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
- #hdanziflpg .gt_font_normal { font-weight: normal; }
- #hdanziflpg .gt_font_bold { font-weight: bold; }
- #hdanziflpg .gt_font_italic { font-style: italic; }
- #hdanziflpg .gt_super { font-size: 65%; }
- #hdanziflpg .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #hdanziflpg .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
- #hdanziflpg .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #hdanziflpg .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #hdanziflpg .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
- #hdanziflpg .gt_asterisk { font-size: 100%; vertical-align: 0; }
+#baflfpnwwp p { margin: 0; padding: 0; }
+ #baflfpnwwp .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #baflfpnwwp .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #baflfpnwwp .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #baflfpnwwp .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #baflfpnwwp .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #baflfpnwwp .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #baflfpnwwp .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #baflfpnwwp .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #baflfpnwwp .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #baflfpnwwp .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #baflfpnwwp .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #baflfpnwwp .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #baflfpnwwp .gt_spanner_row { border-bottom-style: hidden; }
+ #baflfpnwwp .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #baflfpnwwp .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #baflfpnwwp .gt_from_md> :first-child { margin-top: 0; }
+ #baflfpnwwp .gt_from_md> :last-child { margin-bottom: 0; }
+ #baflfpnwwp .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #baflfpnwwp .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #baflfpnwwp .gt_indent_1 { text-indent: 5px; }
+ #baflfpnwwp .gt_indent_2 { text-indent: calc(5px * 2); }
+ #baflfpnwwp .gt_indent_3 { text-indent: calc(5px * 3); }
+ #baflfpnwwp .gt_indent_4 { text-indent: calc(5px * 4); }
+ #baflfpnwwp .gt_indent_5 { text-indent: calc(5px * 5); }
+ #baflfpnwwp .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #baflfpnwwp .gt_row_group_first td { border-top-width: 2px; }
+ #baflfpnwwp .gt_row_group_first th { border-top-width: 2px; }
+ #baflfpnwwp .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #baflfpnwwp .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #baflfpnwwp .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #baflfpnwwp .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #baflfpnwwp .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #baflfpnwwp .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #baflfpnwwp .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #baflfpnwwp .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #baflfpnwwp .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #baflfpnwwp .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #baflfpnwwp .gt_left { text-align: left; }
+ #baflfpnwwp .gt_center { text-align: center; }
+ #baflfpnwwp .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #baflfpnwwp .gt_font_normal { font-weight: normal; }
+ #baflfpnwwp .gt_font_bold { font-weight: bold; }
+ #baflfpnwwp .gt_font_italic { font-style: italic; }
+ #baflfpnwwp .gt_super { font-size: 65%; }
+ #baflfpnwwp .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #baflfpnwwp .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #baflfpnwwp .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #baflfpnwwp .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #baflfpnwwp .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #baflfpnwwp .gt_asterisk { font-size: 100%; vertical-align: 0; }
  
 </style>
 
@@ -1416,7 +1416,7 @@ Table&nbsp;3.3: Average Pearson and Spearman correlations (BEM Table 3.3) <span 
 <tr class="odd">
 <td class="gt_row gt_left" headers="Measure"><span class="math inline">\(\mathit{BM}\)</span></td>
 <td class="gt_row gt_right" headers="beta">-0.18</td>
-<td class="gt_row gt_right" headers="mathit-Size">-0.22</td>
+<td class="gt_row gt_right" headers="mathit-Size">-0.23</td>
 <td class="gt_row gt_right" headers="mathit-BM"></td>
 <td class="gt_row gt_right" headers="r_-t-1">0.08</td>
 </tr>
