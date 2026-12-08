@@ -48,9 +48,11 @@ def build_annual_panel(
 ) -> pl.DataFrame:
     """Join December stock characteristics to next-year excess returns.
 
-    The beta sample defines the stock-year rows. Compounds available monthly
-    CRSP returns and subtracts the compounded risk-free return, which requires
-    all 12 months. The final formation year has no next-year return because
+    The beta sample defines the stock-year rows. Signed book-to-market uses
+    one security per firm and book year, selected by `build_bm()`.
+    The next-year excess return compounds available monthly CRSP returns and
+    subtracts the compounded risk-free return, which requires all 12 months.
+    The final formation year has no next-year return because
     the sample ends in that calendar year.
 
     Args:
@@ -81,7 +83,7 @@ def build_annual_panel(
         .filter(pl.col("year").is_between(start_year, end_year))
     )
     book_to_market = (
-        build_bm(sizes)
+        build_bm(sizes, one_security_per_firm=True)
         .filter(pl.col("month").dt.month() == 12)
         .select("permno", year=pl.col("month").dt.year(), BM="bm_raw")
         .filter(pl.col("year").is_between(start_year, end_year))

@@ -87,7 +87,9 @@ def build_sizes(cpi_path: str | Path = "data/cpi-aucns.csv") -> pl.LazyFrame:
     return all_sizes
 
 
-def build_bm(sizes: pl.DataFrame | pl.LazyFrame) -> pl.LazyFrame:
+def build_bm(
+    sizes: pl.DataFrame | pl.LazyFrame, *, one_security_per_firm: bool = False,
+) -> pl.LazyFrame:
     """Construct monthly book-to-market using prior-year fiscal book equity.
 
     Uses valid CRSP–Compustat links or unambiguous historical CUSIPs.
@@ -97,6 +99,10 @@ def build_bm(sizes: pl.DataFrame | pl.LazyFrame) -> pl.LazyFrame:
 
     Args:
         sizes: The stock-month capitalization table from `build_sizes()`.
+        one_security_per_firm: For the annual methodologies sample, select
+            the valid CCM link with the earliest start per firm and book year,
+            breaking ties with the lowest PERMNO. The default keeps all valid
+            links for the monthly analyses.
 
     Returns:
         (polars.LazyFrame): Query for stock-month keys, book year, book equity,
@@ -130,11 +136,16 @@ def build_bm(sizes: pl.DataFrame | pl.LazyFrame) -> pl.LazyFrame:
         .select(gvkey="ugvkey", permno=pl.col("upermno").cast(pl.Int32),
                 start="ulinkdt", end="ulinkenddt")
     )
-    linked_book = (
+    valid_links = (
         funda
         .join(links, on="gvkey")
         .filter(pl.col("datadate") >= pl.col("start"),
                 (pl.col("datadate") <= pl.col("end")) | pl.col("end").is_null())
+    )
+    if one_security_per_firm:
+        valid_links = valid_links.sort("start", "permno").unique(["gvkey", "year"], keep="first")
+    linked_book = (
+        valid_links
         .select("gvkey", *annual_keys, "be")
         .unique()
     )

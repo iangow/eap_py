@@ -56,7 +56,7 @@ I use the legacy monthly names file for this fallback.
 #| echo: false
 #| output: asis
 
-show_code(build_bm, "annual_keys", "links", "linked_book", "cusips", "cusip_book", "book")
+show_code(build_bm, "annual_keys", "links", "valid_links", "linked_book", "cusips", "cusip_book", "book")
 ```
 
 Divide book equity by the nominal December capitalization for the same calendar year, from @sec-size-replication.
@@ -81,7 +81,8 @@ book_to_market = build_bm(all_sizes).collect()
 ```
 
 For this chapter, use positive book equity so the logarithm is defined.
-The table also keeps the signed ratio for the annual summaries in @sec-summary-characteristics.
+Here I retain all valid security links, so several share classes of a firm can each have a ratio based on their own December market capitalization.
+The annual sample in @sec-summary-characteristics uses one security per firm and retains negative book equity.
 
 ```{python}
 #| include: false

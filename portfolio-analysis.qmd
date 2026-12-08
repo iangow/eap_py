@@ -7,6 +7,7 @@ jupyter: python3
 {{< include _partially-reviewed-warning.qmd >}}
 
 ```{python}
+import numpy as np
 import polars as pl
 from plotnine_polars import aes, element_blank
 
@@ -61,22 +62,73 @@ factors = (
 
 ### Breakpoints {#breakpoints-and-membership}
 
-In year $t$, let $\{X_t\}$ be the available values of the sort variable and $p_k$ the probability used for breakpoint $k$.
+In year $t$, let $\{X_t\}$ be the available values of the sort variable in the reference sample and $p_k$ the probability used for breakpoint $k$.
 For $n_P$ portfolios, calculate $n_P-1$ breakpoints.
 
 $$
 B_{k,t}=\operatorname{Pctl}_{p_k}(\{X_t\}).
 $$ {#eq-bem5-percentile}
 
-The beta sort uses the 10th, 20th, 40th, 60th, 80th, and 90th percentiles.
-The first and last groups each hold about a tenth of the stocks, giving a closer look at both tails of the distribution.
+For the annual beta sort, BEM calculate the 10th, 20th, 40th, 60th, 80th, and 90th percentiles across all stocks in the methodologies sample with a December beta estimate.
+Choosing 10-percentage-point intervals in the tails and 20-percentage-point intervals in the middle gives a closer look at the extremes.
 
-Different quantile methods can give different breakpoints for the same data and percentile.
-For the values $0$, $1$, $10$, and $100$, R's `quantile()` gives $0.75$ for the 25th percentile under type 7 and $0.50$ under type 2. [R quantile documentation](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/quantile.html)
+Suppose we have four observed values, $0$, $1$, $10$, and $100$, and want to divide these into quartiles.
+The second quartile is the fiftieth percentile, also known as the median.
+Another way of thinking about the median is as the "middle number" of a distribution.
+But there is no "middle number" here because we have an even number of observations.
+If you ask for the median (e.g., `np.median([0, 1, 10, 100])`), you will get 5.5, which is the average of the two numbers closest to the middle.
+But the reality is that any number between $1$ and $10$ could be considered the median here and so there is some arbitrariness to choosing 5.5.
 
-I use `quantile_method="linear"`, which calls Polars' linear interpolation and corresponds to R's default type 7.
-To use R's type-2 rule, pass `quantile_method="r"` to `breakpoints()`.
-The `"stata"` option uses the same quantile definition with Stata's arithmetic, which can give a different result when rounding affects whether the rank is treated as a whole number.
+Of course, in dividing stocks into portfolios, we will generally have more stocks than portfolios.
+But this just lessens the problem, it does not eliminate it.
+For example, if we want to divide stocks into deciles and we have 6,586 stocks, then there is no way to pick a cutoff that puts exactly 90% of stocks below it, as 90% of 6,586 is 5,927.4.
+So even here we need to make a choice.
+
+@hyndmanFan1996 describe nine ways to estimate a sample quantile.
+All nine are available through the `method` argument of [`np.quantile()`](https://numpy.org/doc/stable/reference/generated/numpy.quantile.html).
+
+To find the three quartiles of our four observations, we pass the probabilities 0.25, 0.50, and 0.75 to `q`.
+NumPy's default method, `"linear"` (type 7), places probability $p$ at rank $1+(n-1)p$ among the $n$ ordered observations.
+For the first quartile, the rank is $1+(4-1)\times 0.25=1.75$, so the cutoff is three quarters of the way from $0$ to $1$.
+
+```{python}
+values = [0, 1, 10, 100]
+quartile_probs = [0.25, 0.50, 0.75]
+np.quantile(values, q=quartile_probs, method="linear")
+```
+
+For a probability $0<p<1$, `method="averaged_inverted_cdf"` (type 2) averages the observations at ranks $np$ and $np+1$ when $np$ is an integer.
+When $np$ falls between two ranks, this method takes the observation at the higher rank.
+For the first quartile, $4\times 0.25=1$, so the cutoff is $(0+1)/2=0.50$.
+
+```{python}
+np.quantile(values, q=quartile_probs, method="averaged_inverted_cdf")
+```
+
+Both methods give $5.5$ for the median.
+Their first quartiles differ by $0.25$, but their third quartiles differ by $22.5$ because the gap from $10$ to $100$ is much larger than the gap from $0$ to $1$.
+
+In December 1996, the methodologies sample has 6,586 stocks with beta estimates.
+The two betas nearest the 90th percentile are much closer together.
+The `"linear"` method uses rank $1+(6{,}586-1)\times 0.90=5{,}927.5$, halfway between the 5,927th and 5,928th betas (about $1.5243$ and $1.5245$), giving a cutoff of $1.5244$.
+The `"averaged_inverted_cdf"` method rounds $np=5{,}927.4$ up to rank 5,928 and takes that stock's beta, $1.5245$.
+At the two decimal places used in @tbl-bem5-breakpoints, both rules give $1.52$.
+
+BEM use $\operatorname{Pctl}$ for the sample percentile and leave the choice of rule unspecified [-@bali2016, p. 35].
+For Table 3 of *Charting by Machines*, Murray, Xia, and Xiao calculate monthly deciles of forecast returns using NYSE stocks as the reference sample.
+In Murray's [R package](https://data.mendeley.com/datasets/x63r376783/2), `MurrayFin`, the function `portbkpts.fun()` calls R's `quantile()` with its default type-7 rule, the same rule NumPy calls `"linear"`.
+
+In its online beta-sort example, Tidy Finance [@Scheuch2024] calculates monthly decile breakpoints from the lagged betas of all eligible stocks.
+The R code calls `quantile()` with its default method, and [the Python code](https://www.tidy-finance.org/chapters/univariate-portfolio-sorts.html#functional-programming-for-portfolio-sorts) uses the same linear interpolation in `qcut()` from Polars.
+
+Open Source Asset Pricing [@chenZimmermann2022] also uses R's default `quantile()` for continuous single sorts.
+By default, all stocks with an eligible signal enter the monthly breakpoint calculation.
+With `q_filt="NYSE"`, only NYSE stocks set the cutoffs.
+When several breakpoints are requested and the lowest and highest coincide, [the code](https://github.com/OpenSourceAP/CrossSection/blob/cf08eb9ad47e4a07466a966ad530ad24d57e7cb3/Portfolios/Code/01_PortfolioFunction.R#L121-L158) drops that month's breakpoint estimates.
+
+The `breakpoints()` function below accepts the same method names as `np.quantile()`.
+I use its default, `quantile_method="linear"`, for the beta breakpoints.
+To use type 2, pass `quantile_method="averaged_inverted_cdf"`.^[To reproduce Stata's `_pctile` cutoffs, use `quantile_method="stata"`.]
 The [`eap_pl` quantile reference](eap_pl/reference/EAPExprNamespace.quantile.html) lists the available methods.
 
 ```{python}
@@ -111,10 +163,17 @@ Univariate Breakpoints for $\beta$-Sorted Portfolios
 
 :::
 
-The next section uses these breakpoints to form portfolios and explains how to assign stocks that land exactly on a breakpoint.
+In 1996, all six cutoffs in @tbl-bem5-breakpoints agree with BEM Table 5.1 to the two decimal places shown.
+At full precision, four of the cutoffs coincide with observed betas.^[
+    With 6,586 stocks, the type-7 rank for the 20th percentile is $1 + (6{,}586 - 1) \times 0.20 = 1{,}318$.
+    The ranks for the 40th, 60th, and 80th percentiles are also integers.
+    When I used the `MurrayFin` option to save and reload the cutoffs as CSV, decimal rounding changed those four values slightly.
+    Whether BEM stored their cutoffs this way is unknown.
+]
 
 ### Portfolio Formation
 
+Given the breakpoints for year $t$, BEM assign each stock to every portfolio whose interval contains its value of $X_{i,t}$.
 With $B_{0,t}=-\infty$ and $B_{n_P,t}=\infty$, portfolio $k$ contains
 
 $$
@@ -126,20 +185,22 @@ For example, if the 30th and 40th percentiles of past returns are both zero, sen
 With inclusive endpoints, stocks with zero past returns enter the fourth decile and can also enter neighboring deciles.
 BEM recommend checking whether the overlapping memberships affect the conclusions.
 
-Here I use `assign_ties="both"` in `assign_portfolio()` to follow BEM.
+The *Charting by Machines* sort also includes both endpoints.
+Its call to `ports.fun()` uses the defaults `tiesbelow=TRUE` and `tiesabove=TRUE`, so `portnums.fun()` puts a stock exactly on a cutoff in both adjacent portfolios.
+Here I use `assign_ties="both"` in `assign_portfolio()` to follow BEM's stated membership rule.
 The function defaults to `assign_ties="lower"`.
 
-Tidy Finance [@Scheuch2024] also discusses how clustered sort values can leave portfolios empty.
-Its median-split example sends stocks at the median to the lower group, matching `assign_ties="lower"`.
-The R package sends stocks exactly on an interior breakpoint to the higher group, matching `assign_ties="upper"`.
+The Tidy Finance median split sends stocks at the median to the lower portfolio in both languages.
+For the general sort, the Python example keeps stocks at a breakpoint in the lower portfolio (`qcut()`), while the R example assigns them to the higher portfolio (`findInterval()`).
+The `tidyfinance` R package follows the latter convention.
 [Book discussion](https://www.tidy-finance.org/chapters/univariate-portfolio-sorts.html) and [R package vignette](https://cran.r-project.org/web/packages/tidyfinance/vignettes/tidyfinance.html#construction-conventions).
 
-The continuous single-sort code for Open Source Asset Pricing [@chenZimmermann2022] assigns a stock exactly on the lowest breakpoint to the bottom portfolio.
-At other breakpoints, it assigns the stock to the higher portfolio.
+Open Source Asset Pricing assigns stocks from all eligible exchanges even when the cutoffs come from NYSE stocks alone.
+Its continuous single-sort code assigns a stock exactly on the lowest breakpoint to the bottom portfolio.
+At each distinct higher breakpoint, it assigns the stock to the higher portfolio.
 `assign_ties="lower"` reproduces this rule for a single breakpoint.
 For several breakpoints, use `assign_ties="upper"` and move stocks exactly on the lowest breakpoint back to the bottom portfolio.
-When multiple breakpoints are requested and the lowest and highest coincide, the code drops that month's breakpoint estimates.
-[Portfolio construction code](https://github.com/OpenSourceAP/CrossSection/blob/master/Portfolios/Code/01_PortfolioFunction.R#L147-L176).
+[Portfolio assignment code](https://github.com/OpenSourceAP/CrossSection/blob/cf08eb9ad47e4a07466a966ad530ad24d57e7cb3/Portfolios/Code/01_PortfolioFunction.R#L160-L184).
 
 Suppose we sort three stocks into three portfolios and both breakpoints equal 1.
 First join each stock to its formation year's breakpoints.
@@ -197,7 +258,10 @@ The stock with a `beta` of 1 enters all three portfolios.
 
 The function below applies the same steps to each annual sort.
 The `by` argument lists the columns that identify the group, and the remaining columns in `breaks` supply the cutoffs.
-The function selects the expression for the requested tie rule, drops the breakpoint columns after assignment, and expands the portfolio lists when the rule is `"both"`.^[The chapter version expects complete sort values and precomputed breakpoints, with cutoff columns named separately from the stock columns. The package version, [`eap_pl.assign_portfolio()`](eap_pl/reference/assign_portfolio.html), is used elsewhere in the book. It can also calculate evenly spaced percentile breakpoints using all stocks or only NYSE stocks, and it gives a null assignment when sort values or breakpoints are missing.]
+The function selects the expression for the requested tie rule, drops the breakpoint columns after assignment, and expands the portfolio lists when the rule is `"both"`.^[
+    The chapter version expects complete sort values and precomputed breakpoints, with cutoff columns named separately from the stock columns.
+    The package version used elsewhere in the book gives a null assignment when a sort value or breakpoint is missing. [`eap_pl.assign_portfolio()`](eap_pl/reference/assign_portfolio.html)
+]
 
 ```{python}
 def assign_portfolio(
@@ -236,9 +300,11 @@ beta_members = assign_portfolio(
 ```
 
 A stock whose beta equals a breakpoint counts in both adjacent portfolios in @tbl-bem5-counts.^[
-    In 1996, both samples contain 6,586 stocks with a beta, and all six breakpoints agree to two decimal places.
-    Four stocks in my sample fall exactly on a breakpoint, so the seven portfolio counts sum to 6,590.
-    In BEM Table 5.2, the counts sum to 6,586 that year and to the number of stocks with a beta in BEM Table 2.1 in every year.
+    In 1996, four stocks enter two portfolios each, giving 6,590 memberships for 6,586 stocks.
+    I get the same counts with `MurrayFin` on the same betas.
+    With the cutoffs reloaded from CSV, the same membership rule gives 6,586 assignments because no beta equals a cutoff.
+    BEM's counts in Table 5.2 sum to the sample size in Table 2.1 in every year, including 1996.
+    In that year, the counts using the reloaded cutoffs differ from BEM's by one stock in portfolios three and four.
 ]
 
 ::: {#tbl-bem5-counts}
@@ -667,7 +733,7 @@ In @tbl-bem5-characteristics, the mean market capitalization in portfolio 7 exce
 The middle panel of @fig-bem5-characteristics shows where that difference arises.
 The diamonds climb from \$154 million in portfolio 1 to about \$2.57 billion in portfolio 4, then sit at nearly the same height through portfolio 7.
 
-For book-to-market, the difference in the table runs the other way ($-0.45$, $t=-3.61$).
+For book-to-market, the difference in the table runs the other way ($-0.42$, $t=-3.64$).
 In the bottom panel, the diamond for portfolio 2 sits just above the one for portfolio 1, after which average book-to-market generally declines as beta increases.
 As BEM observe, the directions agree with the stock-level correlations in @tbl-bem3-average, where beta is positively correlated with log market capitalization and negatively correlated with book-to-market.
 
@@ -1722,10 +1788,8 @@ Rows report mean excess returns and four-factor alphas in annual percent, with s
 
 :::
 
-In @tbl-bem5-dependent-target-spreads, the four-factor alpha of the book-to-market spread is smaller in the highest-beta group than in the lowest-beta group.^[
-    The difference is statistically significant here ($t=-3.55$).
-    BEM Table 5.27 reports $t=-1.46$ for the same comparison.
-]
+In @tbl-bem5-dependent-target-spreads, the four-factor alpha of the book-to-market spread is 5.49 percentage points lower in the highest-beta group than in the lowest-beta group.
+The difference has a Newey–West $t$-statistic of $-1.44$.
 
 ::: {#tbl-bem5-dependent-target-averages}
 

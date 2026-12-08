@@ -196,10 +196,15 @@ capitalizations = (
 
 `build_bm()` supplies the ratio of prior-year fiscal book equity to prior December market capitalization, as described in @sec-value-replication.
 I keep the signed ratio for December, consistent with the negative observations in BEM Table 2.3.
+When several securities link to the same Compustat firm at its fiscal year-end, I use the security whose valid CRSP–Compustat link began earliest, breaking ties with the lowest `permno`.
+I divide book equity by that security’s December market capitalization.
+This choice reproduces the five book-to-market correlations in BEM Table 4.3 to the reported precision.^[
+    BEM do not specify how they selected among multiple valid links for the annual sample.
+]
 
 ```{python}
 book_to_market = (
-    build_bm(sizes)
+    build_bm(sizes, one_security_per_firm=True)
     .filter(pl.col("month").dt.month() == 12)
     .select("permno", year=pl.col("month").dt.year(), BM="bm_raw")
     .filter(pl.col("year").is_between(start_year, end_year))
