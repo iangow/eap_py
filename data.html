@@ -592,7 +592,7 @@ window.Quarto = {
 <p>A third change with CIZ was the incorporation of any applicable delisting returns into the reported monthly return. In contrast, the SIZ data available to <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span> placed delisting returns in a separate table and researchers bore the burden of incorporating delisting returns, which were often missing from that table. See <a href="https://www.crsp.org/crsp_pdf/crsp-us-stock-indexes-databases-siz-to-ciz-executive-summary/">CRSP’s comparison of the formats</a>.</p>
 <p>Because my focus here is on providing a reader’s companion to <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016</a>)</span>, I use the final vintage of the SIZ data throughout this version of the book. Because the SIZ files I use come from a later CRSP vintage than used in BEM, the underlying data can still differ, though in practice not by much. A later edition of this book may instead use CIZ data or provide a guide to how the analyses could be conducted using CIZ data.</p>
 <p>Daily returns come from <code>crsp.dsf</code> and monthly returns from <code>crsp.msf</code>. We use <code>crsp.msenames</code> for data on industries and the exchanges on which stocks are traded. Delisting returns come from <code>crsp.msedelist</code> and index data from <code>crsp.msi</code>.</p>
-<p>The final CRSP table we use is <code>crsp.ccmxpf_lnkused</code>. CRSP provides PERMNO, its own “permanent identifier” for each security in its database. Additionally, CRSP provides a company-level identifier, PERMCO, for each company. <a href="https://go.unimelb.edu.au/7cd8">WRDS</a> tells us that CRSP’s goals in creating these identifiers are to allow “for clean and accurate backtesting, time-series and event studies, measurement of performance, accurate benchmarking, and securities analysis.” Howver, the firm identifier on Compustat is GVKEY and <code>crsp.ccmxpf_lnkused</code> provides a way to link CRSP data with the relevant Compustat records. <a href="https://iangow.github.io/era_pl_book/identifiers.html#sec-ccm">Chapter 7</a> of <span class="citation" data-cites="GowDing2024">Gow and Ding (<a href="references.html#ref-GowDing2024" role="doc-biblioref">2024</a>)</span> explains how to link CRSP and Compustat.<a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a></p>
+<p>The final two CRSP tables come from the CRSP/Compustat Merged database. CRSP provides PERMNO, its own “permanent identifier” for each security in its database. Additionally, CRSP provides a company-level identifier, PERMCO, for each company. <a href="https://go.unimelb.edu.au/7cd8">WRDS</a> tells us that CRSP’s goals in creating these identifiers are to allow “for clean and accurate backtesting, time-series and event studies, measurement of performance, accurate benchmarking, and securities analysis.” Compustat identifies firms by <code>gvkey</code>, and I use <code>crsp.ccmxpf_lnkhist</code> to find the firm linked to a CRSP security on a given date. In <a href="value.html#sec-value-matching" class="quarto-xref"><span>Section 10.1.3</span></a> I also show how BEM construct the same links from <code>crsp.ccmxpf_lnkused</code>. <a href="https://iangow.github.io/era_pl_book/identifiers.html#sec-ccm">Chapter 7</a> of <span class="citation" data-cites="GowDing2024">Gow and Ding (<a href="references.html#ref-GowDing2024" role="doc-biblioref">2024</a>)</span> explains how to link CRSP and Compustat.<a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a></p>
 </section>
 <section id="fama-french-factors-ff" class="level4" data-number="1.1.1.3">
 <h4 data-number="1.1.1.3" class="anchored" data-anchor-id="fama-french-factors-ff"><span class="header-section-number">1.1.1.3</span> Fama–French factors</h4>
@@ -626,21 +626,23 @@ window.Quarto = {
 <span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Delisting returns and codes for monthly holding-period returns."</span>),</span>
 <span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"crsp"</span>, <span class="st">"msi"</span>, <span class="st">"CRSP legacy (SIZ)"</span>,</span>
 <span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>     <span class="st">"CRSP value-weighted index for the market factor comparison."</span>),</span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"crsp"</span>, <span class="st">"ccmxpf_lnkused"</span>, <span class="st">"CRSP/Compustat Merged"</span>,</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"crsp"</span>, <span class="st">"ccmxpf_lnkhist"</span>, <span class="st">"CRSP/Compustat Merged"</span>,</span>
 <span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Historical links from Compustat firms to CRSP securities."</span>),</span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>]</span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> [</span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    <span class="st">"| WRDS table | Dataset | Used for | Source updated |"</span>,</span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    <span class="st">"|:---|:---|:---|:---|"</span>,</span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>]</span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> schema, name, dataset, purpose <span class="kw">in</span> tables:</span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>    metadata <span class="op">=</span> pq_last_modified(name, schema) <span class="kw">or</span> <span class="st">""</span></span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    match <span class="op">=</span> re.search(<span class="vs">r"Updated </span><span class="kw">(</span><span class="dv">\d</span><span class="op">{4}</span><span class="vs">-</span><span class="dv">\d</span><span class="op">{2}</span><span class="vs">-</span><span class="dv">\d</span><span class="op">{2}</span><span class="kw">)</span><span class="vs">"</span>, metadata)</span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    updated <span class="op">=</span> match[<span class="dv">1</span>] <span class="cf">if</span> match <span class="cf">else</span> <span class="st">"Not recorded"</span></span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    rows.append(<span class="ss">f"| `</span><span class="sc">{</span>schema<span class="sc">}</span><span class="ss">.</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">` | </span><span class="sc">{</span>dataset<span class="sc">}</span><span class="ss"> | </span><span class="sc">{</span>purpose<span class="sc">}</span><span class="ss"> | </span><span class="sc">{</span>updated<span class="sc">}</span><span class="ss"> |"</span>)</span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>display(Markdown(<span class="st">"</span><span class="ch">\n</span><span class="st">"</span>.join(rows)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"crsp"</span>, <span class="st">"ccmxpf_lnkused"</span>, <span class="st">"CRSP/Compustat Merged"</span>,</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>     <span class="st">"BEM's source for the comparison in @sec-value-matching."</span>),</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> [</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>    <span class="st">"| WRDS table | Dataset | Used for | Source updated |"</span>,</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>    <span class="st">"|:---|:---|:---|:---|"</span>,</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> schema, name, dataset, purpose <span class="kw">in</span> tables:</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    metadata <span class="op">=</span> pq_last_modified(name, schema) <span class="kw">or</span> <span class="st">""</span></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    match <span class="op">=</span> re.search(<span class="vs">r"Updated </span><span class="kw">(</span><span class="dv">\d</span><span class="op">{4}</span><span class="vs">-</span><span class="dv">\d</span><span class="op">{2}</span><span class="vs">-</span><span class="dv">\d</span><span class="op">{2}</span><span class="kw">)</span><span class="vs">"</span>, metadata)</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>    updated <span class="op">=</span> match[<span class="dv">1</span>] <span class="cf">if</span> match <span class="cf">else</span> <span class="st">"Not recorded"</span></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>    rows.append(<span class="ss">f"| `</span><span class="sc">{</span>schema<span class="sc">}</span><span class="ss">.</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">` | </span><span class="sc">{</span>dataset<span class="sc">}</span><span class="ss"> | </span><span class="sc">{</span>purpose<span class="sc">}</span><span class="ss"> | </span><span class="sc">{</span>updated<span class="sc">}</span><span class="ss"> |"</span>)</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>display(Markdown(<span class="st">"</span><span class="ch">\n</span><span class="st">"</span>.join(rows)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div id="tbl-data-vintages" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="1">
 <figure class="quarto-float quarto-float-tbl figure">
@@ -702,9 +704,15 @@ Table&nbsp;1.1: WRDS inputs and source update dates
 <td style="text-align: left;">2025-02-08</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;"><code>crsp.ccmxpf_lnkused</code></td>
+<td style="text-align: left;"><code>crsp.ccmxpf_lnkhist</code></td>
 <td style="text-align: left;">CRSP/Compustat Merged</td>
 <td style="text-align: left;">Historical links from Compustat firms to CRSP securities.</td>
+<td style="text-align: left;">2026-02-06</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>crsp.ccmxpf_lnkused</code></td>
+<td style="text-align: left;">CRSP/Compustat Merged</td>
+<td style="text-align: left;">BEM’s source for the comparison in <a href="value.html#sec-value-matching" class="quarto-xref"><span>Section 10.1.3</span></a>.</td>
 <td style="text-align: left;">2026-02-06</td>
 </tr>
 </tbody>
@@ -727,13 +735,16 @@ Table&nbsp;1.1: WRDS inputs and source update dates
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>load_dotenv()</span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>tables <span class="op">=</span> {</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"crsp"</span>: [<span class="st">"msf"</span>, <span class="st">"dsf"</span>, <span class="st">"msenames"</span>, <span class="st">"msedelist"</span>, <span class="st">"msi"</span>, <span class="st">"ccmxpf_lnkused"</span>],</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"comp"</span>: [<span class="st">"funda"</span>],</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> schema, names <span class="kw">in</span> tables.items():</span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name <span class="kw">in</span> names:</span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>        wrds_update_pq(name, schema)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"crsp"</span>: [</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"msf"</span>, <span class="st">"dsf"</span>, <span class="st">"msenames"</span>, <span class="st">"msedelist"</span>, <span class="st">"msi"</span>,</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"ccmxpf_lnkhist"</span>, <span class="st">"ccmxpf_lnkused"</span>,</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    ],</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"comp"</span>: [<span class="st">"funda"</span>],</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> schema, names <span class="kw">in</span> tables.items():</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name <span class="kw">in</span> names:</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>        wrds_update_pq(name, schema)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 </section>
 <section id="other-inputs" class="level3" data-number="1.1.2">
@@ -816,7 +827,7 @@ Sloan, Richard G. 1996. <span>“Do Stock Prices Fully Reflect Information in Ac
 <li id="fn2"><p>For more on CIZ, see the <a href="https://indexes.morningstar.com/docs/guide/crsp-us-stock-databases-guide-for-flat-file-format-2-0?isRdp=true">CIZ database guide</a>.<a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn3"><p> My local Parquet extract of the CIZ table <code>crsp.dsf_v2</code> is 4.63 GB, about 2.1 times the size of the 2.21 GB extract of the SIZ table <code>crsp.dsf</code>. The CIZ extract has 50 columns and the SIZ extract has 20.<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn4"><p> Of course, this is not necessary more “correct”, as dividends can only be reinvested once they are received, which would be long after the ex-dividend date. To be sure, one could pledge one’s claim to dividends to raise cash for reinvestment on the ex-dividend date, but there would be transaction costs and interest associated with this approach that the CRSP calculation ignores. Any calculation of returns that assumes that you can buy at the month-end price in one month and sell at the month-end price in another will always be an approximation of the returns that a hypothetical investor could actually earn.<a href="#fnref4" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn5"><p> The chapter’s worked example uses <code>crsp.ccmxpf_lnkhist</code>. <a href="https://gist.github.com/iangow/fca4cb10b048f5c798113da7039c2688">This comparison of the CRSP–Compustat link tables</a> shows how to reconstruct <code>crsp.ccmxpf_lnkused</code> from <code>crsp.ccmxpf_lnkhist</code> apart from the <code>ulinkid</code> field.<a href="#fnref5" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn5"><p> <a href="https://gist.github.com/iangow/fca4cb10b048f5c798113da7039c2688">This comparison of the CRSP–Compustat link tables</a> shows how to reconstruct <code>crsp.ccmxpf_lnkused</code> from <code>crsp.ccmxpf_lnkhist</code> apart from the <code>ulinkid</code> field.<a href="#fnref5" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn6"><p> Over 1988–2012, compounding the April 2026 daily market and risk-free series separately gives a mean absolute difference of 0.015 percentage points from WRDS monthly <code>mktrf</code>. Using the September 2026 French files, compounding the underlying portfolios reduces the gap from 0.107 to 0.022 percentage points for <code>smb</code>, from 0.119 to 0.026 for <code>hml</code>, and from 0.712 to 0.611 for momentum.<a href="#fnref6" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </section>
