@@ -102,13 +102,13 @@ Daily returns come from `crsp.dsf` and monthly returns from `crsp.msf`.
 We use `crsp.msenames` for data on industries and the exchanges on which stocks are traded.
 Delisting returns come from `crsp.msedelist` and index data from `crsp.msi`.
 
-The final CRSP table we use is `crsp.ccmxpf_lnkused`.
+The final two CRSP tables come from the CRSP/Compustat Merged database.
 CRSP provides PERMNO, its own "permanent identifier" for each security in its database.
 Additionally, CRSP provides a company-level identifier, PERMCO, for each company.
 [WRDS](https://go.unimelb.edu.au/7cd8) tells us that CRSP's goals in creating these identifiers are to allow "for clean and accurate backtesting, time-series and event studies, measurement of performance, accurate benchmarking, and securities analysis."
-Howver, the firm identifier on Compustat is GVKEY and `crsp.ccmxpf_lnkused` provides a way to link CRSP data with the relevant Compustat records.
+Compustat identifies firms by `gvkey`, and I use `crsp.ccmxpf_lnkhist` to find the firm linked to a CRSP security on a given date.
+In @sec-value-matching I also show how BEM construct the same links from `crsp.ccmxpf_lnkused`.
 [Chapter 7](https://iangow.github.io/era_pl_book/identifiers.html#sec-ccm) of @GowDing2024 explains how to link CRSP and Compustat.^[
-    The chapter's worked example uses `crsp.ccmxpf_lnkhist`.
     [This comparison of the CRSP–Compustat link tables](https://gist.github.com/iangow/fca4cb10b048f5c798113da7039c2688) shows how to reconstruct `crsp.ccmxpf_lnkused` from `crsp.ccmxpf_lnkhist` apart from the `ulinkid` field.
 ]
 
@@ -166,8 +166,10 @@ tables = [
      "Delisting returns and codes for monthly holding-period returns."),
     ("crsp", "msi", "CRSP legacy (SIZ)",
      "CRSP value-weighted index for the market factor comparison."),
-    ("crsp", "ccmxpf_lnkused", "CRSP/Compustat Merged",
+    ("crsp", "ccmxpf_lnkhist", "CRSP/Compustat Merged",
      "Historical links from Compustat firms to CRSP securities."),
+    ("crsp", "ccmxpf_lnkused", "CRSP/Compustat Merged",
+     "BEM's source for the comparison in @sec-value-matching."),
 ]
 
 rows = [
@@ -206,7 +208,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 tables = {
-    "crsp": ["msf", "dsf", "msenames", "msedelist", "msi", "ccmxpf_lnkused"],
+    "crsp": [
+        "msf", "dsf", "msenames", "msedelist", "msi",
+        "ccmxpf_lnkhist", "ccmxpf_lnkused",
+    ],
     "comp": ["funda"],
 }
 

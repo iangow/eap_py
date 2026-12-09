@@ -6,7 +6,10 @@ if __name__ == "__main__":
     load_dotenv()
 
     tables = {
-        "crsp": ["msf", "dsf", "msenames", "msedelist", "msi", "ccmxpf_lnkused"],
+        "crsp": [
+            "msf", "dsf", "msenames", "msedelist", "msi",
+            "ccmxpf_lnkhist", "ccmxpf_lnkused",
+        ],
         "comp": ["funda"],
     }
 

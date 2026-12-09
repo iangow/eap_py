@@ -7,6 +7,7 @@ import polars as pl
 from era_pl import load_parquet
 
 from ._cpi import get_cpi
+from ._linking import CCMDate, CUSIPFallback, link_annual_crsp_compustat
 
 
 def build_sizes(cpi_path: str | Path = "data/cpi-aucns.csv") -> pl.LazyFrame:
@@ -88,17 +89,26 @@ def build_sizes(cpi_path: str | Path = "data/cpi-aucns.csv") -> pl.LazyFrame:
 
 
 def build_bm(
-    sizes: pl.DataFrame | pl.LazyFrame, *, one_security_per_firm: bool = False,
+    sizes: pl.DataFrame | pl.LazyFrame,
+    *,
+    ccm_date: CCMDate = "december_31",
+    cusip_fallback: CUSIPFallback | None = "unlinked_permnos",
+    one_security_per_firm: bool = False,
 ) -> pl.LazyFrame:
     """Construct monthly book-to-market using prior-year fiscal book equity.
 
-    Uses valid CRSP–Compustat links or unambiguous historical CUSIPs.
+    Uses `link_annual_crsp_compustat()` to identify each security's firm.
+    The default uses Chapter 10's December 31 CCM link and tries historical
+    CUSIPs for unmatched securities.
     Each ratio becomes available the June after the book year.
     The output includes signed ratios for the annual methods chapters and
     positive ratios for the monthly value replication.
 
     Args:
         sizes: The stock-month capitalization table from `build_sizes()`.
+        ccm_date: Date for checking CCM links, `"december_31"` or `"fiscal_year_end"`.
+        cusip_fallback: Try `"unlinked_permnos"`, `"unlinked_gvkeys"`, or
+            `None` for CCM only. CUSIP validity is checked on the fiscal year-end.
         one_security_per_firm: For the annual methodologies sample, select
             the valid CCM link with the earliest start per firm and book year,
             breaking ties with the lowest PERMNO. The default keeps all valid
@@ -129,56 +139,32 @@ def build_bm(
         .filter(pl.len().over("gvkey", "year") == 1)
     )
 
-    annual_keys = ["permno", "year"]
-    links = (
-        load_parquet("ccmxpf_lnkused", "crsp")
-        .filter(pl.col("usedflag") == 1, pl.col("ulinktype").is_in(["LU", "LC"]), pl.col("upermno") > 0)
-        .select(gvkey="ugvkey", permno=pl.col("upermno").cast(pl.Int32),
-                start="ulinkdt", end="ulinkenddt")
-    )
-    valid_links = (
-        funda
-        .join(links, on="gvkey")
-        .filter(pl.col("datadate") >= pl.col("start"),
-                (pl.col("datadate") <= pl.col("end")) | pl.col("end").is_null())
-    )
-    if one_security_per_firm:
-        valid_links = valid_links.sort("start", "permno").unique(["gvkey", "year"], keep="first")
-    linked_book = (
-        valid_links
-        .select("gvkey", *annual_keys, "be")
-        .unique()
-    )
-    cusips = load_parquet("msenames", "crsp").select("permno", "namedt", "nameendt", cusip="ncusip")
-    cusip_book = (
-        funda
-        .join(linked_book.select("gvkey", "year"), on=["gvkey", "year"], how="anti")
-        .filter(pl.col("cusip").str.len_chars() == 8)
-        .join(cusips, on="cusip")
-        .filter(pl.col("datadate").is_between("namedt", "nameendt"))
-        .select("gvkey", *annual_keys, "be")
-        .unique()
-        .filter(pl.len().over("gvkey", "year") == 1)
-    )
-    book = (
-        pl.concat([linked_book, cusip_book])
-        .filter(pl.len().over(*annual_keys) == 1, pl.col("be").is_finite())
-        .select(*annual_keys, "be")
-    )
-
     december_cap = (
-        sizes
-        .lazy()
+        sizes.lazy()
         .filter(pl.col("month").dt.month() == 12)
         .select("permno", year=pl.col("month").dt.year(), me="cap")
     )
-    book_to_market = (
+    annual_keys = ["permno", "year"]
+    annual_links = link_annual_crsp_compustat(
+        december_cap, funda, ccm_date=ccm_date, cusip_fallback=cusip_fallback,
+        one_security_per_firm=one_security_per_firm,
+    )
+    book = (
+        annual_links.join(funda, on=["gvkey", "year"], validate="m:1")
+        .filter(pl.col("be").is_finite())
+        .select(*annual_keys, "be")
+    )
+
+    annual_bm = (
         book
         .join(december_cap, on=["permno", "year"], validate="1:1")
         .with_columns(
             available=pl.date(pl.col("year") + 1, 6, 1),
             bm_raw=pl.col("be") / pl.col("me"),
         )
+    )
+    book_to_market = (
+        annual_bm
         .with_columns(
             month=pl.date_ranges(
                 pl.col("available"), pl.col("available").dt.offset_by("11mo"),

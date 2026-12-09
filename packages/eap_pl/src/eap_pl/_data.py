@@ -11,6 +11,7 @@ from era_pl import load_parquet
 
 from ._beta import load_annual_betas, load_monthly_betas
 from ._characteristics import build_bm, build_sizes
+from ._linking import CCMDate, CUSIPFallback
 from ._french import load_ff3
 
 KEYS = ["permno", "month"]
@@ -45,11 +46,15 @@ def build_annual_panel(
     *,
     annual_betas: pl.DataFrame | pl.LazyFrame | None = None,
     vintage: str | int | None = None,
+    ccm_date: CCMDate = "fiscal_year_end",
+    cusip_fallback: CUSIPFallback | None = "unlinked_permnos",
+    one_security_per_firm: bool = True,
 ) -> pl.DataFrame:
     """Join December stock characteristics to next-year excess returns.
 
     The beta sample defines the stock-year rows. Signed book-to-market uses
-    one security per firm and book year, selected by `build_bm()`.
+    one security per firm and book year by default, with CCM links checked
+    at the fiscal year-end as in Chapter 4.
     The next-year excess return compounds available monthly CRSP returns and
     subtracts the compounded risk-free return, which requires all 12 months.
     The final formation year has no next-year return because
@@ -62,6 +67,11 @@ def build_annual_panel(
             `load_annual_betas()`. Supply every stock-year needed for the panel.
         vintage: French archive vintage in YYYYMM format for daily beta
             estimation and the monthly risk-free rate, or None for WRDS.
+        ccm_date: CCM link date passed to `build_bm()`: `"fiscal_year_end"`
+            or `"december_31"`.
+        cusip_fallback: Pass `"unlinked_permnos"`, `"unlinked_gvkeys"`, or
+            `None` (CCM only) to `build_bm()`.
+        one_security_per_firm: Pass False to keep all linked share classes.
 
     Returns:
         (polars.DataFrame): Stock-year observations with `permno`, `year`,
@@ -83,7 +93,8 @@ def build_annual_panel(
         .filter(pl.col("year").is_between(start_year, end_year))
     )
     book_to_market = (
-        build_bm(sizes, one_security_per_firm=True)
+        build_bm(sizes, ccm_date=ccm_date, cusip_fallback=cusip_fallback,
+                 one_security_per_firm=one_security_per_firm)
         .filter(pl.col("month").dt.month() == 12)
         .select("permno", year=pl.col("month").dt.year(), BM="bm_raw")
         .filter(pl.col("year").is_between(start_year, end_year))

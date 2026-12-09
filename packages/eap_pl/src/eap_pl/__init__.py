@@ -26,6 +26,7 @@ from ._data import (
     write_eap_table,
 )
 from ._french import get_ff_factors, load_ff3
+from ._linking import link_annual_crsp_compustat
 from ._momentum import build_momentum, compound_trailing_return
 from ._namespaces import EAPExprNamespace
 from ._plots import plot_cumulative_returns, plot_factor
@@ -74,6 +75,7 @@ __all__ = [
     "get_cpi",
     "get_ff_factors",
     "hac",
+    "link_annual_crsp_compustat",
     "load_annual_betas",
     "load_beta_universe",
     "load_daily_beta_inputs",

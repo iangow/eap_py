@@ -197,9 +197,10 @@ capitalizations = (
 `build_bm()` supplies the ratio of prior-year fiscal book equity to prior December market capitalization, as described in @sec-value-replication.
 I keep the signed ratio for December, consistent with the negative observations in BEM Table 2.3.
 
-When several share classes link to the same Compustat firm at its fiscal year-end, I use the class whose CRSP–Compustat link began earliest, breaking ties with the lowest `permno`.
+For the annual methods chapters I check the CCM link at the fiscal year-end.
+When several share classes link to the same Compustat firm on that date, I use the class whose CRSP–Compustat link began earliest, breaking ties with the lowest `permno`.
 I divide the firm’s book equity by that class’s December market capitalization.
-I chose this rule for the annual replication because all five BM persistence correlations in @tbl-bem4-characteristics agree with BEM’s to the reported precision.
+With these choices, all five book-to-market persistence correlations in @tbl-bem4-characteristics match BEM to the reported precision.
 BEM leave the choice among share classes unspecified for this sample.
 
 An alternative is to sum the December market capitalizations of all share classes with the same CRSP company identifier (`permco`), as @houXueZhang2020 [sec. A.2.1] do when calculating BM.
@@ -209,7 +210,7 @@ A stock-level analysis can then keep firms with positive book equity and assign 
 
 ```{python}
 book_to_market = (
-    build_bm(sizes, one_security_per_firm=True)
+    build_bm(sizes, ccm_date="fiscal_year_end", one_security_per_firm=True)
     .filter(pl.col("month").dt.month() == 12)
     .select("permno", year=pl.col("month").dt.year(), BM="bm_raw")
     .filter(pl.col("year").is_between(start_year, end_year))
