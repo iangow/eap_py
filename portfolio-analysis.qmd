@@ -12,8 +12,7 @@ import polars as pl
 from plotnine_polars import aes, element_blank
 
 from eap_pl import (
-    build_annual_panel, format_fit,
-    get_ff_factors, hac,
+    as_eager, build_annual_panel, format_fit, frame_like, get_ff_factors, hac,
 )
 ```
 
@@ -262,12 +261,14 @@ The function selects the expression for the requested tie rule, drops the breakp
     The chapter version expects complete sort values and precomputed breakpoints, with cutoff columns named separately from the stock columns.
     The package version used elsewhere in the book gives a null assignment when a sort value or breakpoint is missing. [`eap_pl.assign_portfolio()`](eap_pl/reference/assign_portfolio.html)
 ]
+The stocks and the breakpoints can each be supplied as a `DataFrame` or a `LazyFrame`.
+I use `frame_like(breaks, stocks)` to give the breakpoints the same frame type as the stocks before the join.
 
 ```{python}
 def assign_portfolio(
     stocks, variable, breaks, by, *, label="portfolio", assign_ties="lower",
 ):
-    cutoffs = [name for name in breaks.columns if name not in by]
+    cutoffs = [name for name in breaks.collect_schema().names() if name not in by]
     x = pl.col(variable)
     first_portfolio = 1 + pl.sum_horizontal(
         (x > pl.col(cutoff)).cast(pl.Int32) for cutoff in cutoffs
@@ -284,7 +285,7 @@ def assign_portfolio(
     }
     members = (
         stocks
-        .join(breaks, on=by, validate="m:1", maintain_order="left")
+        .join(frame_like(breaks, stocks), on=by, validate="m:1", maintain_order="left")
         .with_columns(assignments[assign_ties].alias(label))
         .drop(cutoffs)
     )
@@ -427,7 +428,7 @@ def univariate_series(cells, outcome):
     """
     return (
         cells
-        .pivot(on="portfolio", index="year", values=outcome)
+        .pivot(on="portfolio", on_columns=range(1, 8), index="year", values=outcome)
         .sort("year")
         .select(
             "year",
@@ -442,7 +443,7 @@ def show_holding_year(returns):
     Use `year` as the formation year and add one for the holding year.
     """
     (
-        returns
+        as_eager(returns)
         .select(pl.col("year").alias("$t$"),
                 pl.col("year").add(1).alias("$t+1$"),
                 pl.exclude("year"))
@@ -514,7 +515,7 @@ def fit_portfolios(returns, columns, model="Excess return"):
     Return the fits keyed by outcome column.
     """
     terms = factor_models[model]
-    sample = returns.sort("year")
+    sample = as_eager(returns.sort("year"))
     if terms:
         sample = (
             sample
@@ -544,7 +545,7 @@ def fit_univariate_portfolios(returns, outcome, model="Excess return"):
     Match portfolios 7 and 1 by year before subtracting their outcomes.
     Return the fits keyed by portfolio label and `7–1`.
     """
-    groups = returns.partition_by("portfolio", as_dict=True)
+    groups = as_eager(returns).partition_by("portfolio", as_dict=True)
     high = groups[(7,)].select("year", outcome)
     low = groups[(1,)].select("year", low=pl.col(outcome))
     spread = (
@@ -1075,7 +1076,7 @@ Pivot the portfolio cells so that the beta groups are columns and the market-cap
 def control_grid(cells, value):
     return (
         cells
-        .pivot(on="control", index=["year", "target"], values=value)
+        .pivot(on="control", on_columns=[1, 2, 3], index=["year", "target"], values=value)
         .sort("year", "target")
         .select("year", "target", *control_ports)
     )
@@ -1093,6 +1094,7 @@ def cap_label(group, *, spread="Diff"):
 
 def show_beta_grid(grid, *, holding=False):
     """Display market-cap quartiles down the rows and beta groups across columns."""
+    grid = as_eager(grid)
     labels = {k: cap_label(k) for k in range(1, 7)}
     year_columns = []
     if "year" in grid.columns:
@@ -1215,6 +1217,7 @@ def bivariate_returns(members, *, dependent=False):
     )
     grid = control_grid(cells, "excess")
     control_returns = pl.col(control_ports)
+    target_type = grid.collect_schema()["target"]
     spread = (
         grid
         .group_by("year")
@@ -1222,18 +1225,19 @@ def bivariate_returns(members, *, dependent=False):
             control_returns.filter(pl.col("target") == 4).first()
             - control_returns.filter(pl.col("target") == 1).first()
         )
-        .with_columns(target=pl.lit(5))
+        .with_columns(target=pl.lit(5, dtype=target_type))
     )
 
-    rows = [grid, spread.select(grid.columns)]
+    columns = ["year", "target", *control_ports]
+    rows = [grid, spread.select(columns)]
     if not dependent:
         average = (
             grid
             .group_by("year")
             .agg(pl.col(control_ports).mean())
-            .with_columns(target=pl.lit(6))
+            .with_columns(target=pl.lit(6, dtype=target_type))
         )
-        rows.append(average.select(grid.columns))
+        rows.append(average.select(columns))
     return (
         pl.concat(rows)
         .sort("year", "target")
@@ -1268,6 +1272,7 @@ For each market-cap group, fit the models to the portfolios in that row and to t
 
 ```{python}
 def grid_fits(returns):
+    returns = as_eager(returns)
     columns = [*control_ports, "Diff", "Avg"]
     return {
         (group, model): fit_portfolios(
@@ -1820,7 +1825,7 @@ def average_capitalization(members):
         .agg(pl.col("MktCap").mean())
         .group_by("control", "target")
         .agg(pl.col("MktCap").mean())
-        .pivot(on="control", index="target", values="MktCap")
+        .pivot(on="control", on_columns=[1, 2, 3], index="target", values="MktCap")
         .sort("target")
         .select("target", *control_ports)
     )

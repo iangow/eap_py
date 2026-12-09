@@ -16,8 +16,8 @@ This complements @sec-momentum-replication, where the main momentum signal skips
 import polars as pl
 
 from eap_pl import (
-    assign_portfolio, bivariate_months, build_bm, build_momentum, build_sizes,
-    fama_macbeth_table, format_fit, get_ff_factors, hac, load_parquet, mean_cross_sections,
+    as_eager, assign_portfolio, bivariate_months, build_bm, build_momentum, build_sizes,
+    fama_macbeth_table, format_fit, frame_like, get_ff_factors, hac, load_parquet, mean_cross_sections,
     monthly_panel, period_correlations, plot_cumulative_returns, portfolio_months, ptime, spread,
 )
 ```
@@ -175,7 +175,7 @@ def portfolio_statistics(series, weight, specifications):
     sample = (
         series
         .select(pl.col("month").dt.offset_by("1mo"), weight)
-        .join(factors, on="month", how="left", validate="m:1")
+        .join(frame_like(factors, series), on="month", how="left", validate="m:1")
         .drop_nulls(weight)
         .sort("month")
     )
@@ -263,9 +263,10 @@ independent_sorts = {
 #| code-fold: true
 
 def two_way_results(monthly, weight, specifications, *, show_cells=False):
-    groups = monthly.partition_by("control", as_dict=True)
+    cells = as_eager(monthly)
+    groups = cells.partition_by("control", as_dict=True)
     series = {label: groups[i,] for i, label in enumerate(quintiles, 1)}
-    series["Average"] = monthly.group_by("month", "target").agg(
+    series["Average"] = cells.group_by("month", "target").agg(
         pl.col(weight).mean(), pl.col("market").first(),
     )
     rows = []
@@ -285,7 +286,7 @@ def two_way_results(monthly, weight, specifications, *, show_cells=False):
         {"Statistic": f"5–1 {name}", **{label: values[name] for label, values in stats.items()}}
         for name in specifications
     )
-    return pl.DataFrame(rows)
+    return frame_like(pl.DataFrame(rows), monthly)
 
 for weight in weights:
     two_way_results(dependent_sorts["cap"], weight, models, show_cells=True).eap.show_table()

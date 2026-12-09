@@ -20,7 +20,9 @@ class TestPanelFrames(TestCase):
         returns = self.factors.select("date").rename({"date": "month"}).with_columns(
             permno=pl.lit(10, dtype=pl.Int64), ret=pl.lit(0.03),
         )
-        self.enterContext(patch("eap_pl._data.load_monthly_betas", return_value=betas))
+        anchors = betas.select("permno", "month").lazy()
+        self.enterContext(patch("eap_pl._beta.load_beta_universe", return_value=anchors))
+        estimate = self.enterContext(patch("eap_pl._beta._monthly_beta_estimates", return_value=betas))
         self.enterContext(patch("eap_pl._data.monthly_stock_returns", return_value=returns.lazy()))
         month = pl.date(2001, 12, 1)
         expected = monthly_panel(self.sizes, month, month, monthly_factors=self.factors)
@@ -28,9 +30,12 @@ class TestPanelFrames(TestCase):
         for sizes in (self.sizes, self.sizes.lazy()):
             for factors in (self.factors, self.factors.lazy()):
                 with self.subTest(sizes=type(sizes), factors=type(factors)):
+                    estimate.reset_mock()
                     result = monthly_panel(sizes, month, month, monthly_factors=factors)
                     self.assertIsInstance(result, type(sizes))
+                    self.assertEqual(estimate.call_count, int(isinstance(sizes, pl.DataFrame)))
                     assert_frame_equal(result.lazy().collect(), expected)
+                    estimate.assert_called_once()
 
     def test_annual_panel_follows_betas_and_defaults_to_eager(self):
         betas = self.sizes.select("permno", year=pl.col("month").dt.year(), Beta=pl.lit(1.0))

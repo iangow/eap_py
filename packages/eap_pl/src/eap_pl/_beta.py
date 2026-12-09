@@ -8,6 +8,7 @@ import polars as pl
 
 from era_pl import load_parquet
 
+from ._frames import FrameT, as_eager, frame_like, map_frame
 from ._french import load_ff3
 
 
@@ -94,12 +95,12 @@ def product_name(left: str, right: str) -> str:
 
 
 def monthly_moments(
-    returns: pl.DataFrame | pl.LazyFrame, predictors: Sequence[str], *, joint: bool = False
-) -> pl.DataFrame | pl.LazyFrame:
+    returns: FrameT, predictors: Sequence[str], *, joint: bool = False
+) -> FrameT:
     """Sum daily returns and their cross-products by stock and month.
 
     Args:
-        returns: Daily observations with `permno`, `month`, stock excess return
+        returns (polars.DataFrame or polars.LazyFrame): Daily observations with `permno`, `month`, stock excess return
             `retrf`, and a complete set of market excess returns on each row.
         predictors: Market return column names, including any leads or lags.
         joint: Include products between different predictors for a joint regression.
@@ -119,21 +120,20 @@ def monthly_moments(
 
 
 def add_anchors(
-    monthly: pl.DataFrame | pl.LazyFrame, anchors: pl.DataFrame | pl.LazyFrame
-) -> pl.DataFrame | pl.LazyFrame:
+    monthly: FrameT, anchors: pl.DataFrame | pl.LazyFrame
+) -> FrameT:
     """Add formation months to the return history before rolling the sums.
 
     Supply monthly sums from `monthly_moments()` and formation dates with
     columns `permno` and `month`, each unique by stock and month. The result
-    retains dates from either input, sorted by stock and month.
+    retains dates from either input, sorted by stock and month, with the frame type of `monthly`.
     """
-    return (
-        monthly.join(anchors, on=_MONTH_KEYS, how="full", coalesce=True, validate="1:1")
-        .sort(_MONTH_KEYS)
-    )
+    return monthly.join(
+        frame_like(anchors, monthly), on=_MONTH_KEYS, how="full", coalesce=True, validate="1:1",
+    ).sort(_MONTH_KEYS)
 
 
-def roll_moments(monthly: pl.DataFrame | pl.LazyFrame, months: int) -> pl.DataFrame | pl.LazyFrame:
+def roll_moments(monthly: FrameT, months: int) -> FrameT:
     """Sum monthly regression inputs over trailing calendar months.
 
     Supply stock-month sums sorted by `permno` and `month`, as returned by
@@ -156,12 +156,12 @@ def daily_slope(market: str) -> pl.Expr:
 
 
 def rolling_daily_beta(
-    monthly: pl.DataFrame | pl.LazyFrame, months: int, minimum: int, label: str
-) -> pl.DataFrame | pl.LazyFrame:
+    monthly: FrameT, months: int, minimum: int, label: str
+) -> FrameT:
     """Estimate stock betas from daily returns over a rolling calendar window.
 
     Args:
-        monthly: Sorted stock-month sums from `add_anchors()`, including
+        monthly (polars.DataFrame or polars.LazyFrame): Sorted stock-month sums from `add_anchors()`, including
             the sums for stock excess return `retrf` and market return `mkt_5`.
         months: Number of calendar months in the window, including the current month.
         minimum: Minimum number of daily observations required in the window.
@@ -179,13 +179,13 @@ def rolling_daily_beta(
 
 
 def adjusted_window(
-    returns: pl.DataFrame, anchors: pl.DataFrame, predictors: Sequence[str],
+    returns: FrameT, anchors: pl.DataFrame | pl.LazyFrame, predictors: Sequence[str],
     lead: int, *, joint: bool = False,
-) -> pl.DataFrame:
+) -> FrameT:
     """Calculate twelve-month regression sums using market returns observable at formation.
 
     Args:
-        returns: Daily observations from `load_daily_beta_inputs()`, including
+        returns (polars.DataFrame or polars.LazyFrame): Daily observations from `load_daily_beta_inputs()`, including
             `days_left`, the number of later trading days in each month.
         anchors: Eligible `permno` and `month` pairs.
         predictors: Market return columns for the regressions.
@@ -193,10 +193,11 @@ def adjusted_window(
         joint: Include cross-products between predictors for a joint regression.
 
     Returns:
-        (polars.DataFrame): Regression sums for formation dates with at least
-            200 observations after excluding the last `lead` trading days of
-            the formation month.
+        (polars.DataFrame or polars.LazyFrame): Regression sums for formation dates with at least
+            200 observations after excluding the last `lead` trading days of the formation month.
+            The result has the same frame type as `returns`.
     """
+    anchors = frame_like(anchors, returns)
     monthly = monthly_moments(returns, predictors, joint=joint)
     windows = roll_moments(add_anchors(monthly, anchors), 12)
     month_end = monthly_moments(
@@ -208,7 +209,7 @@ def adjusted_window(
     )
     adjusted = at_formation.select(*_MONTH_KEYS, *(
         (pl.col(name) - pl.col(f"{name}_end").fill_null(0)).alias(name)
-        for name in monthly.columns if name not in _MONTH_KEYS
+        for name in monthly.collect_schema().names() if name not in _MONTH_KEYS
     ))
     return adjusted.filter(pl.col("n") >= 200)
 
@@ -233,15 +234,16 @@ def _dimson_beta(windows: pl.DataFrame, predictors: Sequence[str]) -> pl.DataFra
 
 
 def daily_betas(
-    anchors: pl.DataFrame, daily_excess: pl.LazyFrame, daily_factors: pl.DataFrame,
+    anchors: FrameT, daily_excess: pl.DataFrame | pl.LazyFrame,
+    daily_factors: pl.DataFrame | pl.LazyFrame,
     *, windows: Mapping[str, tuple[int, int]] | None = None,
-) -> pl.DataFrame:
+) -> FrameT:
     """Estimate ordinary, Scholes–Williams, and Dimson betas at each formation month.
 
     Processes up to 1,000 stocks at a time.
 
     Args:
-        anchors: Eligible `permno` and `month` pairs, with months dated on the first.
+        anchors (polars.DataFrame or polars.LazyFrame): Eligible `permno` and `month` pairs, with months dated on the first.
         daily_excess: Daily stock and market excess returns from `load_daily_beta_inputs()`.
         daily_factors: Trading-day factor data from the same loader.
         windows: Optional mapping from each ordinary beta's label to its window
@@ -249,8 +251,9 @@ def daily_betas(
             Defaults to BEM's one-, three-, six-, twelve-, and 24-month estimates.
 
     Returns:
-        (polars.DataFrame): A row for every input stock-month with one column per
-            ordinary beta and the twelve-month adjusted estimates `SW` and `D`.
+        (polars.DataFrame or polars.LazyFrame): A row for every input stock-month,
+            in the frame type of `anchors`, with one column per ordinary beta
+            and the twelve-month adjusted estimates `SW` and `D`.
             Missing estimates are null.
     """
     if windows is None:
@@ -259,6 +262,14 @@ def daily_betas(
             "12M": (12, 200), "24M": (24, 450),
         }
     anchors = anchors.select(_MONTH_KEYS)
+    windows = dict(windows)
+    schema = {**anchors.collect_schema(), **dict.fromkeys([*windows, "SW", "D"], pl.Float64)}
+    return map_frame(
+        anchors, lambda rows: _daily_betas(rows, daily_excess, daily_factors, windows), schema,
+    )
+
+
+def _daily_betas(anchors, daily_excess, daily_factors, windows):
     if anchors.is_empty():
         return anchors.with_columns(
             pl.lit(None, dtype=pl.Float64).alias(name) for name in (*windows, "SW", "D")
@@ -268,7 +279,7 @@ def daily_betas(
         start=pl.col("month").dt.offset_by("-11mo"), end=pl.col("month").dt.month_end(),
     )
     market_rho = (
-        daily_factors
+        as_eager(daily_factors)
         .select("date", "mktrf", lag="mkt_4", lag_date=pl.col("date").shift(1))
         .join_where(
             formation_months,
@@ -285,7 +296,7 @@ def daily_betas(
     for start in range(0, len(permnos), 1000):
         batch = permnos[start:start + 1000]
         batch_anchors = anchors.filter(pl.col("permno").is_between(batch[0], batch[-1]))
-        returns = daily_excess.filter(pl.col("permno").is_in(batch)).collect()
+        returns = as_eager(daily_excess.filter(pl.col("permno").is_in(batch)))
         monthly = add_anchors(monthly_moments(returns, ["mkt_5"]), batch_anchors)
         daily = batch_anchors
         for label, (months, minimum) in windows.items():
@@ -335,7 +346,16 @@ def load_monthly_betas(
         (polars.DataFrame): Formation-month observations with ``permno``, ``month``,
             and ``beta``. An unavailable estimate is null.
     """
-    anchors = load_beta_universe(first, last).collect()
+    return _monthly_beta_query(first, last, vintage).collect()
+
+
+def _monthly_beta_query(first, last, vintage):
+    anchors = load_beta_universe(first, last)
+    schema = {**anchors.collect_schema(), "beta": pl.Float64}
+    return map_frame(anchors, lambda dates: _monthly_beta_estimates(dates, first, last, vintage), schema)
+
+
+def _monthly_beta_estimates(anchors, first, last, vintage):
     _, daily_excess = load_daily_beta_inputs(
         first.dt.offset_by("-11mo"), last.dt.month_end(), preserve_order=True, vintage=vintage,
     )

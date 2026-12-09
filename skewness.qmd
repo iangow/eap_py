@@ -77,6 +77,7 @@ monthly_factors = get_ff_factors("monthly", vintage=vintage)
 ```
 
 I assemble the formation panel with next-month excess returns and the size, book-to-market, momentum, and reversal controls.
+I collect the three columns of monthly stock returns once because both the reversal control and the skewness estimates use them.
 
 ```{python}
 sizes = build_sizes()
@@ -84,6 +85,7 @@ monthly_stocks = (
     load_parquet("msf", "crsp")
     .filter(pl.col("date").is_between(first.dt.offset_by("-59mo"), last.dt.month_end()))
     .select("permno", "ret", date=pl.col("date").dt.month_start())
+    .collect()
 )
 formation = (
     monthly_panel(sizes, first, last, monthly_factors=monthly_factors, vintage=vintage)
@@ -92,7 +94,7 @@ formation = (
         build_momentum(first, last).select(*keys, "mom").lazy(),
         on=keys, how="left", validate="1:1",
     )
-    .join(monthly_stocks.select(
+    .join(monthly_stocks.lazy().select(
         "permno", month="date", rev=pl.when(pl.col("ret").is_finite()).then(100 * pl.col("ret")),
     ), on=keys, how="left", validate="1:1")
     .collect()
@@ -184,7 +186,6 @@ def within_family(family):
     means = (
         period_correlations(panel, terms, "month")
         .select(pl.exclude("month").mean())
-        .row(0, named=True)
     )
     return correlation_matrix(means, terms)
 

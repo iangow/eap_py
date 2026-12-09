@@ -4,17 +4,32 @@ import numpy as np
 import polars as pl
 
 from ._data import KEYS
+from ._frames import FrameT, map_frame
 from ._rolling_ols import _month_grid, _monthly_moments, _roll_moments, _solve_moments
 
 
-def rolling_volatility(anchors, returns, factors, windows, periods_per_year):
+def rolling_volatility(
+    anchors: FrameT, returns: pl.DataFrame | pl.LazyFrame, factors: pl.DataFrame | pl.LazyFrame,
+    windows, periods_per_year,
+) -> FrameT:
     """Estimate annualized total and idiosyncratic volatility.
 
     Return and factor dates have the same frequency and convention. Factor
     returns and raw stock returns are in decimals. Each model applies its
     minimum observation count to the dates on which its inputs are finite.
+    The result has the same frame type and row order as `anchors`.
     """
     requested = anchors.select(KEYS)
+    windows = dict(windows)
+    columns = [f"{prefix}_{label}" for label in windows
+               for prefix in ("vol", "vol_ss", "iv_capm", "iv_ff", "iv_ffc")]
+    schema = {**requested.collect_schema(), **dict.fromkeys(columns, pl.Float64)}
+    return map_frame(
+        requested, lambda rows: _volatility(rows, returns, factors, windows, periods_per_year), schema,
+    )
+
+
+def _volatility(requested, returns, factors, windows, periods_per_year):
     models = {
         "iv_capm": ("mktrf", "excess"),
         "iv_ff": ("mktrf", "smb", "hml", "excess"),
@@ -27,6 +42,7 @@ def rolling_volatility(anchors, returns, factors, windows, periods_per_year):
         .with_columns(excess=pl.col("ret") - pl.col("rf"))
     )
     monthly = _monthly_moments(panel, KEYS, "date", {"raw": ("ret",), **models})
+    monthly = monthly.collect(engine="streaming")
     grid = _month_grid(monthly, requested)
     annualize = 100 * np.sqrt(periods_per_year)
     estimates = []

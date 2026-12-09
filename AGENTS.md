@@ -3,6 +3,14 @@
 Put each sentence on its own source line in Markdown and Quarto prose.
 Use blank lines to separate paragraphs.
 
+# Polars functions
+
+Write reusable table transformations to accept both `pl.DataFrame` and `pl.LazyFrame` and return the frame type of the primary table argument.
+When a function takes several tables, accept either type for each and document which one determines the result.
+Use Polars operations directly when they work on both types, and collect at the point where a calculation needs data in memory.
+Keep a single chain of joins and filters lazy when possible.
+When separate calculations reuse the same observations, collect their shared input once after narrowing it to the necessary rows and columns.
+
 # Plotting
 
 Prefer `plotnine_polars` for figures.

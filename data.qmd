@@ -290,6 +290,13 @@ See the [Polars user guide](https://docs.pola.rs/user-guide/).
 Here `eap` stands for "Empirical Asset Pricing" and `pl` is the standard abbreviation for Polars.
 The `eap_pl` package was created specifically for this reader's companion and streamlines work that recurs across chapters, including reading local Parquet tables, constructing stock-level variables, and forming portfolios.
 
+When I pass a Polars table to a function that transforms it, the result has the same frame type as the main input.
+For example, `build_bm(build_sizes())` returns a `LazyFrame`, so I can select the columns I need before calling `.collect()`.
+If I have already collected the capitalizations to reuse them, `build_bm(all_sizes)` returns a `DataFrame` directly.
+I collect a shared input once when several calculations need the same observations, and keep a chain of joins and filters lazy when I only need its final result.
+With multiple table arguments, the main input determines the result even if the other tables have a different type.
+For example, portfolio assignments follow the frame type of the stocks, and the daily beta estimates follow the frame type of the requested formation dates.
+
 Importing `eap_pl` also registers the `.eap` namespace for Polars expressions and DataFrames.
 For example, `.eap.winsorize()` clips an expression at quantile cutoffs.
 For more details, see the [`eap_pl` function reference](eap_pl/reference/index.html).

@@ -3,19 +3,20 @@
 import polars as pl
 import statspai as sp
 
+from ._frames import FrameT, as_eager, frame_like, map_frame
 from ._namespaces import EAPExprNamespace
 
 
 def assign_portfolio(
-    data, variable, bins, group, *, nyse=False, label="portfolio", assign_ties="lower",
+    data: FrameT, variable, bins, group, *, nyse=False, label="portfolio", assign_ties="lower",
     quantile_method="linear",
-):
+) -> FrameT:
     """Assign stocks to portfolios using group-specific breakpoints.
 
     Args:
         data (polars.DataFrame or polars.LazyFrame): Stocks to sort.
         variable (str): Column containing the sort values.
-        bins (int or polars.DataFrame): Number of equally spaced quantile
+        bins (int or polars.DataFrame or polars.LazyFrame): Number of equally spaced quantile
             portfolios, or a table with one row per group. Supply the group
             keys and the interior breakpoint columns in ascending order.
         group (str or list[str]): Columns identifying the cross-section.
@@ -35,6 +36,7 @@ def assign_portfolio(
         (polars.DataFrame or polars.LazyFrame): Input rows with 1-based
             portfolio numbers. Missing sort values or breakpoints give a
             null assignment. With "both", a stock may produce several rows.
+            The frame type follows `data`, including when `bins` is a table.
     """
     if assign_ties not in ("lower", "upper", "both"):
         raise ValueError('assign_ties must be "lower", "upper", or "both".')
@@ -54,7 +56,7 @@ def assign_portfolio(
             raise ValueError("nyse applies only when bins is an integer.")
         if quantile_method != "linear":
             raise ValueError("quantile_method applies only when bins is an integer.")
-        columns = [column for column in bins.columns if column not in group]
+        columns = [column for column in bins.collect_schema().names() if column not in group]
         dtype = pl.Int32
         if columns:
             temporary = "_breakpoints"
@@ -62,9 +64,9 @@ def assign_portfolio(
             while temporary in reserved:
                 temporary = "_" + temporary
             breaks = bins.select(*group, pl.struct(columns).alias(temporary))
-            if isinstance(data, pl.LazyFrame):
-                breaks = breaks.lazy()
-            data = data.join(breaks, on=group, how="left", validate="m:1", maintain_order="left")
+            data = data.join(
+                frame_like(breaks, data), on=group, how="left", validate="m:1", maintain_order="left",
+            )
         cuts = [pl.col(temporary).struct.field(column) for column in columns]
 
     if not cuts:
@@ -87,7 +89,7 @@ def assign_portfolio(
     return members.drop(temporary) if temporary is not None else members
 
 
-def portfolio_months(members, groups, metrics=(), *, weight="cap"):
+def portfolio_months(members: FrameT, groups, metrics=(), *, weight="cap") -> FrameT:
     """Aggregate equal- and value-weighted excess returns by portfolio-month.
 
     Args:
@@ -110,7 +112,7 @@ def portfolio_months(members, groups, metrics=(), *, weight="cap"):
     ).with_columns(pl.col("VW").fill_nan(None))
 
 
-def hac(formula, data):
+def hac(formula, data: pl.DataFrame | pl.LazyFrame):
     """Fit a StatsPAI regression with six Newey–West lags.
 
     The regression uses the small-sample correction. Supply the rows in
@@ -118,13 +120,13 @@ def hac(formula, data):
 
     Args:
         formula (str): StatsPAI regression formula.
-        data (polars.DataFrame): Regression sample in time order.
+        data: Regression sample in time order.
 
     Returns:
         (statspai.EconometricResults): Fitted coefficients, HAC standard
             errors, and test statistics.
     """
-    return sp.regress(formula, data=data, robust="hac", hac_lags=6, hac_small=True)
+    return sp.regress(formula, data=as_eager(data), robust="hac", hac_lags=6, hac_small=True)
 
 
 def format_fit(fit, term, *, digits=2):
@@ -148,7 +150,7 @@ def portfolio_inference(series, outcome, *, alpha=False):
     return format_fit(hac(formula, series.sort("month")), "Intercept")
 
 
-def spread(monthly, high, low, key, value):
+def spread(monthly: FrameT, high, low, key, value) -> FrameT:
     """Subtract the low portfolio's value from the high portfolio's value.
 
     Args:
@@ -172,15 +174,15 @@ def spread(monthly, high, low, key, value):
 
 
 def univariate_panel(
-    panel, variable, nyse, characteristics, *, weight="cap", quantile_method="linear",
+    panel: FrameT, variable, nyse, characteristics, *, weight="cap", quantile_method="linear",
     characteristic_formats=None,
-):
+) -> FrameT:
     """Summarize monthly characteristic deciles and the high-minus-low spread.
 
     The sample must populate all ten deciles for the table.
 
     Args:
-        panel (polars.DataFrame): Stock-month data containing `month`,
+        panel (polars.DataFrame or polars.LazyFrame): Stock-month data containing `month`,
             next-month `excess` and `market` in percentage points, the sort
             variable and weight, and `exchcd` for NYSE breakpoints.
         variable (str): Characteristic used for the sort.
@@ -196,7 +198,7 @@ def univariate_panel(
             [`assign_portfolio()`](assign_portfolio.html).
 
     Returns:
-        (polars.DataFrame): A formatted table of characteristics, equal- and
+        (polars.DataFrame or polars.LazyFrame): A formatted table of characteristics, equal- and
             value-weighted excess returns, and CAPM alphas, with HAC t
             statistics for returns and alphas.
     """
@@ -205,6 +207,14 @@ def univariate_panel(
         nyse=nyse, quantile_method=quantile_method,
     )
     monthly = portfolio_months(members, ["portfolio"], characteristics, weight=weight)
+    columns = ["Statistic", *map(str, range(1, 11)), "10–1"]
+    return map_frame(
+        monthly, lambda rows: _decile_table(rows, characteristic_formats, columns),
+        dict.fromkeys(columns, pl.String),
+    )
+
+
+def _decile_table(monthly, characteristic_formats, columns):
     by_portfolio = monthly.partition_by("portfolio", as_dict=True)
     rows = []
     formats = characteristic_formats or {}
@@ -219,14 +229,16 @@ def univariate_panel(
             rows.append([f"{weight} {outcome}", *[
                 portfolio_inference(data, weight, alpha=alpha) for data in series
             ]])
-    return pl.DataFrame(rows, schema=["Statistic", *map(str, range(1, 11)), "10–1"], orient="row")
+    return pl.DataFrame(rows, schema=columns, orient="row")
 
 
-def bivariate_months(panel, control, variable, *, nyse, dependent, quantile_method="linear"):
+def bivariate_months(
+    panel: FrameT, control, variable, *, nyse, dependent, quantile_method="linear",
+) -> FrameT:
     """Form monthly quintile portfolios on a control and a target.
 
     Args:
-        panel (polars.DataFrame): Stock-month data containing `month`,
+        panel (polars.DataFrame or polars.LazyFrame): Stock-month data containing `month`,
             next-month `excess` and `market` in percentage points, `cap`,
             the sort variables, and `exchcd` for NYSE breakpoints.
         control (str): Characteristic used to form the control groups.
@@ -239,7 +251,7 @@ def bivariate_months(panel, control, variable, *, nyse, dependent, quantile_meth
             [`assign_portfolio()`](assign_portfolio.html) for both sorts.
 
     Returns:
-        (polars.DataFrame): One row per month and occupied control-target
+        (polars.DataFrame or polars.LazyFrame): One row per month and occupied control-target
             cell, with equal-weighted (`EW`) and value-weighted (`VW`)
             returns and the market excess return (`market`).
     """
@@ -255,11 +267,13 @@ def bivariate_months(panel, control, variable, *, nyse, dependent, quantile_meth
     return portfolio_months(members.drop_nulls(["control", "target"]), ["control", "target"])
 
 
-def bivariate_panel(monthly, value, *, independent, spread_only=False):
+def bivariate_panel(
+    monthly: FrameT, value, *, independent, spread_only=False,
+) -> FrameT | tuple[FrameT, FrameT]:
     """Report means and quintile spreads from a monthly two-way sort.
 
     Args:
-        monthly (polars.DataFrame): Monthly cell returns from
+        monthly (polars.DataFrame or polars.LazyFrame): Monthly cell returns from
             `bivariate_months()`.
         value (str): Return column, usually `EW` or `VW`.
         independent (bool): Include averages and spreads in both sort
@@ -268,41 +282,76 @@ def bivariate_panel(monthly, value, *, independent, spread_only=False):
             portfolios averaged across controls and target spreads by control.
 
     Returns:
-        (polars.DataFrame or tuple[polars.DataFrame, polars.DataFrame]):
-            A formatted panel of means and spreads, or two abbreviated
-            panels when `spread_only` is true.
+        A formatted panel of means and spreads, or two abbreviated panels when
+            `spread_only` is true. Each has the same frame type as `monthly`.
     """
+    monthly = monthly.select("month", "control", "target", value, "market")
+    schema = monthly.collect_schema()
     # Group 0 represents an equally weighted average of the five cell returns.
     def average(over, index):
         return (
             monthly.group_by("month", over).agg(
                 pl.col(value).mean(), pl.col("market").first(),
             )
-            .with_columns(pl.lit(0, dtype=monthly.schema[index]).alias(index))
-            .select(monthly.columns)
+            .with_columns(pl.lit(0, dtype=schema[index]).alias(index))
+            .select(schema.names())
         )
 
-    monthly = monthly.select("month", "control", "target", value, "market")
     all_cells = [monthly, average("target", "control")]
-    if independent:
+    if independent and not spread_only:
         all_cells.append(average("control", "target"))
-    monthly = pl.concat(all_cells)
+    combined = pl.concat(all_cells)
+    if spread_only:
+        target_cols = ["Target", "Excess return", "CAPM alpha"]
+        control_cols = ["Control", "5–1 excess return", "5–1 CAPM alpha"]
+        targets = map_frame(
+            combined.filter(pl.col("control") == 0), lambda rows: _target_returns(rows, value, target_cols),
+            dict.fromkeys(target_cols, pl.String),
+        )
+        controls = map_frame(
+            combined, lambda rows: _control_spreads(rows, value, control_cols),
+            dict.fromkeys(control_cols, pl.String),
+        )
+        return targets, controls
+    columns = ["Target", *map(str, range(1, 6)), "Control avg."]
+    if independent:
+        columns += ["Control 5–1", "Control 5–1 CAPM alpha"]
+    return map_frame(
+        combined, lambda rows: _quintile_table(rows, value, independent, columns),
+        dict.fromkeys(columns, pl.String),
+    )
+
+
+def _target_returns(averages, value, schema):
+    portfolios = averages.partition_by("target", as_dict=True)
+    series = [(str(i), portfolios[i,]) for i in range(1, 6)]
+    series.append(("5–1", spread(averages, 5, 1, "target", value)))
+    rows = [[label, portfolio_inference(data, value), portfolio_inference(data, value, alpha=True)]
+            for label, data in series]
+    return pl.DataFrame(rows, schema=schema, orient="row")
+
+
+def _control_spreads(monthly, value, schema):
+    rows = []
+    for control in [*range(1, 6), 0]:
+        data = spread(monthly.filter(pl.col("control") == control), 5, 1, "target", value)
+        rows.append([str(control) if control else "Average", portfolio_inference(data, value),
+                     portfolio_inference(data, value, alpha=True)])
+    return pl.DataFrame(rows, schema=schema, orient="row")
+
+
+def _quintile_table(monthly, value, independent, schema):
     cells = monthly.partition_by(["control", "target"], as_dict=True)
     rows = []
     columns = [*range(1, 6), 0]
-    for target in [*range(1, 6), *([0] if independent else [])]:
-        group = monthly.filter(pl.col("target") == target)
-        if spread_only:
-            data = cells[0, target]
-            rows.append([str(target), portfolio_inference(data, value),
-                         portfolio_inference(data, value, alpha=True)])
-            continue
+    for target in (columns if independent else range(1, 6)):
         means = [
             f"{cells[c, target][value].mean():.2f}" if (c, target) in cells else ""
             for c in columns
         ]
         extra = []
         if independent:
+            group = monthly.filter(pl.col("target") == target)
             control_spread = spread(group, 5, 1, "control", value)
             extra = [portfolio_inference(control_spread, value),
                      portfolio_inference(control_spread, value, alpha=True)]
@@ -311,28 +360,13 @@ def bivariate_panel(monthly, value, *, independent, spread_only=False):
         spread(monthly.filter(pl.col("control") == control), 5, 1, "target", value)
         for control in columns
     ]
-    if spread_only:
-        rows.append(["5–1", portfolio_inference(spread_series[-1], value),
-                     portfolio_inference(spread_series[-1], value, alpha=True)])
-        return (
-            pl.DataFrame(rows, schema=["Target", "Excess return", "CAPM alpha"], orient="row"),
-            pl.DataFrame(
-                [[str(c) if c else "Average", portfolio_inference(data, value),
-                  portfolio_inference(data, value, alpha=True)]
-                 for c, data in zip(columns, spread_series)],
-                schema=["Control", "5–1 excess return", "5–1 CAPM alpha"], orient="row",
-            ),
-        )
     extra = ["", ""] if independent else []
     for label, alpha in [("5–1", False), ("5–1 CAPM alpha", True)]:
         rows.append([label, *[portfolio_inference(data, value, alpha=alpha) for data in spread_series], *extra])
-    schema = ["Target", *map(str, range(1, 6)), "Control avg."]
-    if independent:
-        schema += ["Control 5–1", "Control 5–1 CAPM alpha"]
     return pl.DataFrame(rows, schema=schema, orient="row")
 
 
-def fama_macbeth_table(panel, specifications, labels, *, digits=2):
+def fama_macbeth_table(panel: FrameT, specifications, labels, *, digits=2) -> FrameT:
     """Build a table of monthly Fama–MacBeth regressions.
 
     Winsorizes the regressors within formation months at the 0.5th and
@@ -340,7 +374,7 @@ def fama_macbeth_table(panel, specifications, labels, *, digits=2):
     average coefficients.
 
     Args:
-        panel (polars.DataFrame): Data containing `month`, next-month
+        panel (polars.DataFrame or polars.LazyFrame): Data containing `month`, next-month
             `excess` in percentage points, and the regressors.
         specifications (Iterable[list[str]]): Regressor columns for each
             model.
@@ -349,12 +383,19 @@ def fama_macbeth_table(panel, specifications, labels, *, digits=2):
         digits (int): Decimal places for coefficients and intercepts.
 
     Returns:
-        (polars.DataFrame): Formatted coefficients and t statistics,
+        (polars.DataFrame or polars.LazyFrame): Formatted coefficients and t statistics,
             average adjusted R², and mean monthly sample size by model.
     """
     clipped = panel.with_columns(
         pl.col(list(labels)).eap.winsorize(prob=0.005).over("month")
     )
+    specifications = [list(terms) for terms in specifications]
+    columns = ["Term", *(f"({i})" for i in range(1, len(specifications) + 1))]
+    return map_frame(clipped, lambda rows: _fm_table(rows, specifications, labels, digits),
+                     dict.fromkeys(columns, pl.String))
+
+
+def _fm_table(clipped, specifications, labels, digits):
     result = {"Term": [*labels.values(), "Intercept", "Adjusted R²", "n"]}
     for i, terms in enumerate(specifications, 1):
         fit = sp.fama_macbeth("excess ~ " + " + ".join(terms), data=clipped.select(

@@ -7,7 +7,7 @@ import polars as pl
 from era_pl import load_parquet
 
 from ._cpi import get_cpi
-from ._frames import FrameT, collect_like
+from ._frames import FrameT, frame_like
 from ._linking import CCMDate, CUSIPFallback, link_annual_crsp_compustat
 
 
@@ -180,7 +180,7 @@ def build_bm(
         .select(*keys, book_year="year", be="be", me="me", bm_raw="bm_raw",
                 bm="bm", log_bm=pl.col("bm").log())
     )
-    return collect_like(book_to_market, sizes)
+    return frame_like(book_to_market, sizes)
 
 
 build_book_to_market = build_bm

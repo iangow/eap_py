@@ -2,14 +2,15 @@
 
 import polars as pl
 
+from ._frames import as_eager
 from ._french import load_ff3
 
 
-def plot_cumulative_returns(returns, y_label="Cumulative return"):
+def plot_cumulative_returns(returns: pl.DataFrame | pl.LazyFrame, y_label="Cumulative return"):
     """Plot compounded and cumulative log returns in separate panels.
 
     Args:
-        returns (polars.DataFrame): Data with `date`, `compounded`, and
+        returns: Data with `date`, `compounded`, and
             `cumulative_log` columns. Supply returns as fractions.
         y_label (str): Vertical axis label.
 
@@ -20,7 +21,7 @@ def plot_cumulative_returns(returns, y_label="Cumulative return"):
 
     labels = {"compounded": "Compounded", "cumulative_log": "Cumulative log"}
     return (
-        returns.select("date", *labels).rename(labels)
+        as_eager(returns.select("date", *labels)).rename(labels)
         .unpivot(index="date", variable_name="series", value_name="cumulative_return")
         .with_columns(pl.col("series").cast(pl.Enum(list(labels.values()))))
         .ggplot(aes(x="date", y="cumulative_return", color="series", linetype="series"))

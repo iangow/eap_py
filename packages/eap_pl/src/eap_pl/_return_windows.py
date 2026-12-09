@@ -3,6 +3,8 @@
 import numpy as np
 import polars as pl
 
+from ._frames import as_eager
+
 
 def _demean(values, valid, count):
     mean = np.where(valid, values, 0).sum(axis=1) / np.maximum(count, 1)
@@ -30,11 +32,14 @@ def _regress(outcome, predictors, valid, count, minimum):
 def window_batches(anchors, returns, factors, factor_columns):
     """Prepare stock returns and align factors for trailing calendar windows."""
     history = (
-        returns.select("permno", "date", "ret")
+        returns.lazy().select("permno", "date", "ret")
         .filter(pl.col("ret").is_finite())
         .sort("permno", "date")
         .collect()
     )
+    if history.is_empty():
+        return lambda months, minimum: ()
+    factors = as_eager(factors.select("date", *factor_columns))
     # A key packs stock and date so a binary search cannot cross security boundaries.
     stride = 1_000_000
     days = history["date"].cast(pl.Int32).to_numpy()

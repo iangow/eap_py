@@ -17,7 +17,7 @@ import polars as pl
 
 from eap_pl import (
     assign_portfolio, bivariate_months, build_bm, build_momentum, build_sizes,
-    correlation_matrix, fama_macbeth_table, format_fit, get_ff_factors, hac,
+    correlation_matrix, fama_macbeth_table, format_fit, frame_like, get_ff_factors, hac,
     load_beta_universe, load_monthly_betas, load_parquet, load_pastor_stambaugh_2013,
     mean_cross_sections, monthly_stock_returns, persistence, plot_cumulative_returns,
     portfolio_months, ptime, rolling_skewness, rolling_volatility, spread,
@@ -85,6 +85,7 @@ windows = daily_windows | monthly_windows
 ```
 
 I identify the formation stock-months and load enough earlier returns for the longest daily and monthly windows.
+I collect the monthly stock returns once for the volatility estimates, the skewness controls, and the holding returns.
 
 ```{python}
 anchors = (
@@ -110,6 +111,7 @@ monthly = (
                     last_holding.dt.month_end()))
     .select("permno", "ret", date=pl.col("date").dt.month_start())
     .with_columns(pl.when(pl.col("ret").is_finite()).then("ret").alias("ret"))
+    .collect()
 )
 ```
 
@@ -191,7 +193,7 @@ with ptime():
     )
 
     holding_returns = (
-        monthly
+        monthly.lazy()
         .select("permno", month="date", unadjusted="ret")
         .filter(
             pl.col("month")
@@ -221,7 +223,7 @@ with ptime():
             build_momentum(first, last).select(*keys, "mom").lazy(),
             on=keys, how="left", validate="1:1",
         )
-        .join(monthly.select("permno", month="date", rev=100 * pl.col("ret")),
+        .join(monthly.lazy().select("permno", month="date", rev=100 * pl.col("ret")),
               on=keys, how="left", validate="1:1")
         .join(illiquidity, on=keys, how="left", validate="1:1")
         .join(holding_returns, on=keys, how="left", validate="1:1")
@@ -288,7 +290,6 @@ def average_pairs(pairs):
         .group_by("month")
         .agg(expressions)
         .select(pl.exclude("month").fill_nan(None).mean())
-        .row(0, named=True)
     )
 
 def within_family(family):
@@ -322,7 +323,7 @@ for family in ("iv_capm", "iv_ff", "iv_ffc"):
 
 family_pairs = list(combinations(families, 2))
 matched_pairs = [(f"{a}_{w}", f"{b}_{w}") for a, b in family_pairs for w in windows]
-cross = average_pairs(matched_pairs)
+cross = average_pairs(matched_pairs).row(0, named=True)
 for method in ("Pearson", "Spearman"):
     pl.DataFrame([
         {"Pair": f"{families[a]} and {families[b]}",
@@ -340,7 +341,7 @@ for method in ("Pearson", "Spearman"):
 #|   - Spearman
 
 iv_labels = labels["iv_ff"]
-with_controls = average_pairs([(term, control) for term in iv_labels for control in controls])
+with_controls = average_pairs([(term, control) for term in iv_labels for control in controls]).row(0, named=True)
 for method in ("Pearson", "Spearman"):
     pl.DataFrame([
         {"Window": window,
@@ -420,7 +421,7 @@ def spread_statistics(series, weight):
     sample = (
         series
         .select(pl.col("month").dt.offset_by("1mo"), weight)
-        .join(factor_returns, on="month", how="left", validate="1:1")
+        .join(frame_like(factor_returns, series), on="month", how="left", validate="1:1")
         .sort("month")
     )
     return {

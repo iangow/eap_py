@@ -16,9 +16,9 @@ from itertools import combinations
 import polars as pl
 
 from eap_pl import (
-    assign_portfolio, bivariate_months, build_bm, build_momentum, build_sizes,
+    as_eager, assign_portfolio, bivariate_months, build_bm, build_momentum, build_sizes,
     compound_trailing_return,
-    fama_macbeth_table, format_fit, get_ff_factors, hac, load_parquet, mean_cross_sections,
+    fama_macbeth_table, format_fit, frame_like, get_ff_factors, hac, load_parquet, mean_cross_sections,
     monthly_panel, monthly_stock_returns, period_correlations, plot_cumulative_returns,
     portfolio_months, spread,
 )
@@ -194,7 +194,7 @@ def spread_statistics(series, weight, *, ff_factors=ff3, capm=True):
     sample = (
         series
         .select("month", weight)
-        .join(factors, on="month", validate="m:1")
+        .join(frame_like(factors, series), on="month", validate="m:1")
         .sort("month")
     )
     models = {"Return": "1"}
@@ -263,7 +263,7 @@ def returns_at_horizon(stocks, k):
         stocks
         .with_columns(holding=pl.col("month").dt.offset_by(f"{k}mo"))
         .drop("month")
-        .join(holding_returns, on=["permno", "holding"], validate="1:1")
+        .join(frame_like(holding_returns, stocks), on=["permno", "holding"], validate="1:1")
         .rename({"holding": "month"})
     )
     return portfolio_months(realized, ["portfolio"])
@@ -318,6 +318,7 @@ size_momentum = bivariate_months(sort_panel, "cap", "mom", nyse=False, dependent
 def two_way_results(
     monthly, weight, control_labels, *, ff_factors=ff3, show_cells=False, show_average=True,
 ):
+    monthly = as_eager(monthly)
     groups = monthly.partition_by("control", as_dict=True)
     series = {label: groups[i,] for i, label in enumerate(control_labels, 1)}
     if show_average:

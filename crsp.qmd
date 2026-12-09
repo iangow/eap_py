@@ -18,7 +18,7 @@ from datetime import date
 import polars as pl
 from plotnine_polars import aes, guide_legend
 
-from eap_pl import get_cpi, get_ff_factors, load_parquet, plot_cumulative_returns
+from eap_pl import as_eager, frame_like, get_cpi, get_ff_factors, load_parquet, plot_cumulative_returns
 ```
 
 ## The US Stock Market
@@ -196,7 +196,7 @@ def summarize_composition(sample, group, labels):
         value=pl.col("real_cap").sum(),
     )
     grid = sample.select("month").unique().join(
-        pl.DataFrame({group: labels}), how="cross"
+        frame_like(pl.DataFrame({group: labels}), sample), how="cross"
     )
     return (
         grid
@@ -234,7 +234,7 @@ def plot_composition(data, group, labels, measure, y_label):
     if "Total" in palette:
         palette["Total"] = "black"
     return (
-        data
+        as_eager(data)
         .ggplot(aes(x="month", y=measure, color=group))
         .geom_line()
         .scale_x_date(date_breaks="10 years", date_labels="%Y")
@@ -497,7 +497,7 @@ def display_returns(table):
     }
     (
         pl.DataFrame({"series": list(symbols)})
-        .join(table, on="series", how="left", maintain_order="left")
+        .join(as_eager(table), on="series", how="left", maintain_order="left")
         .with_columns(pl.col("series").replace_strict(symbols),
                       pl.col("n").round().cast(pl.Int64))
         .select("series", *statistics)

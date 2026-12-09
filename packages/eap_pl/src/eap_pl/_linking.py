@@ -5,7 +5,7 @@ from typing import Literal
 import polars as pl
 from era_pl import load_parquet
 
-from ._frames import FrameT, collect_like
+from ._frames import FrameT, frame_like
 
 CCMDate = Literal["december_31", "fiscal_year_end"]
 CUSIPFallback = Literal["unlinked_permnos", "unlinked_gvkeys"]
@@ -122,4 +122,4 @@ def link_annual_crsp_compustat(
         matches.filter(pl.len().over(*annual_keys) == 1)
         .join(security_years, on=annual_keys, how="semi")
     )
-    return collect_like(annual_links, securities)
+    return frame_like(annual_links, securities)

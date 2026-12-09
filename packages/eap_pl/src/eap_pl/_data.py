@@ -10,9 +10,9 @@ import polars as pl
 
 from era_pl import load_parquet
 
-from ._beta import load_annual_betas, load_monthly_betas
+from ._beta import _monthly_beta_query, load_annual_betas
 from ._characteristics import build_bm, build_sizes
-from ._frames import FrameT, collect_like
+from ._frames import FrameT, frame_like
 from ._french import load_ff3
 from ._linking import CCMDate, CUSIPFallback
 
@@ -218,7 +218,7 @@ def monthly_panel(
             and next-month `excess` and `market` in percentage points.
             The result has the same frame type as `sizes`.
     """
-    betas = load_monthly_betas(first, last, vintage=vintage)
+    betas = _monthly_beta_query(first, last, vintage)
     returns = monthly_stock_returns(first.dt.offset_by("1mo"), last.dt.offset_by("1mo")).rename(
         {"month": "holding"},
     )
@@ -229,7 +229,7 @@ def monthly_panel(
         market=100 * pl.col("mktrf"), rf=pl.col("rf"),
     )
     panel = (
-        betas.lazy()
+        betas
         .join(sizes.lazy(), on=KEYS, how="left", validate="1:1")
         .with_columns(holding=pl.col("month").dt.offset_by("1mo"))
         .join(returns, on=["permno", "holding"], how="left", validate="1:1")
@@ -237,17 +237,17 @@ def monthly_panel(
         .with_columns(excess=100 * (pl.col("ret") - pl.col("rf")))
         .drop("ret", "rf", "holding")
     )
-    return collect_like(panel, sizes)
+    return frame_like(panel, sizes)
 
 
-def write_eap_table(frame, table):
+def write_eap_table(frame: pl.DataFrame | pl.LazyFrame, table):
     """Write a derived stock-month table to `DATA_DIR/eap`.
 
     Sorts by `permno` and `month` before writing. A successful write
     atomically replaces the named table.
 
     Args:
-        frame (polars.DataFrame): Table with `permno` and `month` columns.
+        frame: Table with `permno` and `month` columns.
         table (str): File stem, such as `betas`.
     """
     target = Path(os.environ["DATA_DIR"]).expanduser() / "eap" / f"{table}.parquet"
@@ -255,7 +255,7 @@ def write_eap_table(frame, table):
     with NamedTemporaryFile(dir=target.parent, suffix=".parquet", delete=False) as temp:
         staging = Path(temp.name)
     try:
-        frame.sort("permno", "month").write_parquet(staging)
+        frame.lazy().sort("permno", "month").sink_parquet(staging)
         staging.replace(target)
     finally:
         staging.unlink(missing_ok=True)

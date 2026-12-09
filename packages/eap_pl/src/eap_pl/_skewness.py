@@ -4,6 +4,7 @@ import numpy as np
 import polars as pl
 
 from ._data import KEYS
+from ._frames import FrameT, map_frame
 from ._return_windows import _demean, _regress, window_batches
 
 
@@ -21,7 +22,9 @@ def _skew(values, valid, count, minimum):
     )
 
 
-def rolling_skewness(anchors, returns, factors, windows):
+def rolling_skewness(
+    anchors: FrameT, returns: pl.DataFrame | pl.LazyFrame, factors: pl.DataFrame | pl.LazyFrame, windows,
+) -> FrameT:
     """Calculate total, co- and idiosyncratic skewness in calendar windows.
 
     Anchors have unique PERMNO and month-start dates. The stock return query
@@ -29,7 +32,16 @@ def rolling_skewness(anchors, returns, factors, windows):
     dates and decimal market, SMB, HML and risk-free returns. Use the same
     frequency and date convention for both inputs. Window definitions map
     labels to calendar-month lengths and minimum observation counts.
+    The result has the same frame type and row order as `anchors`.
     """
+    requested = anchors.select(KEYS)
+    windows = dict(windows)
+    columns = [f"{prefix}_{label}" for label in windows for prefix in ("skew", "coskew", "idioskew")]
+    schema = {**requested.collect_schema(), **dict.fromkeys(columns, pl.Float64)}
+    return map_frame(requested, lambda rows: _skewness(rows, returns, factors, windows), schema)
+
+
+def _skewness(anchors, returns, factors, windows):
     batches = window_batches(anchors, returns, factors, ["mktrf", "smb", "hml", "rf"])
     estimates = {}
     for label, (months, minimum) in windows.items():

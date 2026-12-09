@@ -26,6 +26,7 @@ from ._data import (
     write_eap_table,
 )
 from ._french import get_ff_factors, load_ff3
+from ._frames import as_eager, frame_like
 from ._linking import link_annual_crsp_compustat
 from ._momentum import build_momentum, compound_trailing_return
 from ._namespaces import EAPExprNamespace
@@ -58,6 +59,7 @@ __all__ = [
     "EAPExprNamespace",
     "add_anchors",
     "adjusted_window",
+    "as_eager",
     "assign_portfolio",
     "bivariate_months",
     "bivariate_panel",
@@ -72,6 +74,7 @@ __all__ = [
     "daily_slope",
     "fama_macbeth_table",
     "format_fit",
+    "frame_like",
     "get_cpi",
     "get_ff_factors",
     "hac",

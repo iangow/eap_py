@@ -6,6 +6,8 @@ from itertools import combinations_with_replacement
 import numpy as np
 import polars as pl
 
+from ._frames import FrameT, as_eager, map_frame
+
 
 def _monthly_moments(data, keys, date_col, models):
     """Aggregate each set of variables over its own complete cases."""
@@ -30,7 +32,6 @@ def _monthly_moments(data, keys, date_col, models):
         .filter(pl.col("month").is_not_null())
         .group_by(keys)
         .agg(aggregates)
-        .collect(engine="streaming")
     )
 
 
@@ -101,16 +102,16 @@ def _solve_moments(rolled, prefix, predictors, min_obs):
 
 
 def rolling_ols(
-    data: pl.DataFrame | pl.LazyFrame,
+    data: FrameT,
     *,
     y: str,
     x: Sequence[str],
     group_by: str,
     date_col: str,
-    anchors: pl.DataFrame,
+    anchors: pl.DataFrame | pl.LazyFrame,
     months: int,
     min_obs: int,
-) -> pl.DataFrame:
+) -> FrameT:
     """Fit rolling OLS with an intercept on a panel of numeric returns.
 
     Each fit includes the full formation month and the preceding
@@ -118,7 +119,7 @@ def rolling_ols(
     predictors, with any forecast or holding period after the formation month.
 
     Args:
-        data: Panel with group, date, outcome, and predictor columns.
+        data (polars.DataFrame or polars.LazyFrame): Panel with group, date, outcome, and predictor columns.
         y: Outcome column.
         x: Predictor columns in the desired output order.
         group_by: Group column, shared by data and anchors.
@@ -130,7 +131,8 @@ def rolling_ols(
             A fit also requires positive residual degrees of freedom.
 
     Returns:
-        (polars.DataFrame): In anchor order with the keys, `nobs`, `Intercept`,
+        (polars.DataFrame or polars.LazyFrame): In the frame type of `data`
+            and in anchor order, with the keys, `nobs`, `Intercept`,
             the named slope columns, and `rmse` (the residual standard error).
             Fit statistics are null when the window is too small or rank deficient.
     """
@@ -145,18 +147,26 @@ def rolling_ols(
         raise ValueError("Outcome and predictors must be distinct data columns")
     if len(set([*keys, "nobs", *output])) != len(keys) + 1 + len(output):
         raise ValueError("Group and predictor names must differ from result columns")
-    if anchors.schema["month"] != pl.Date:
-        raise TypeError("Anchor months must use the Polars Date type")
-    if anchors[group_by].null_count() or not (
-        anchors["month"].eq(anchors["month"].dt.month_start()).fill_null(False).all()
-    ):
-        raise ValueError("Anchors must have non-null groups and month-start dates")
-
     requested = anchors.select(keys)
+    key_schema = requested.collect_schema()
+    if key_schema["month"] != pl.Date:
+        raise TypeError("Anchor months must use the Polars Date type")
     prefix = "rolling_ols" if group_by.startswith("ols_") else "ols"
     monthly = _monthly_moments(data, keys, date_col, {prefix: terms})
-    rolled = _roll_moments(_month_grid(monthly, requested), requested, months)
-    estimates = _solve_moments(rolled, prefix, len(x), min_obs)
-    return rolled.select(*keys, pl.col(f"{prefix}_n").alias("nobs")).with_columns(
-        pl.Series(name, values, nan_to_null=True) for name, values in zip(output, estimates.T)
-    )
+
+    def fit(moments):
+        dates = as_eager(requested)
+        if dates[group_by].null_count() or not (
+            dates["month"].eq(dates["month"].dt.month_start()).fill_null(False).all()
+        ):
+            raise ValueError("Anchors must have non-null groups and month-start dates")
+        rolled = _roll_moments(_month_grid(moments, dates), dates, months)
+        estimates = _solve_moments(rolled, prefix, len(terms) - 1, min_obs)
+        return rolled.select(*keys, pl.col(f"{prefix}_n").alias("nobs")).with_columns(
+            pl.Series(name, values, nan_to_null=True) for name, values in zip(output, estimates.T)
+        )
+
+    if isinstance(data, pl.DataFrame):
+        return fit(monthly.collect(engine="streaming"))
+    schema = {**key_schema, "nobs": pl.Int64, **dict.fromkeys(output, pl.Float64)}
+    return map_frame(monthly, fit, schema)

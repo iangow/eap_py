@@ -1,10 +1,13 @@
 """Period-by-period descriptive statistics and correlations."""
 
+from collections.abc import Mapping
 from itertools import combinations
+from typing import overload
 
 import polars as pl
 
 from ._data import KEYS
+from ._frames import FrameT, frame_like, map_frame
 
 
 def cross_section(variable):
@@ -20,15 +23,15 @@ def cross_section(variable):
     ]
 
 
-def mean_cross_sections(panel, variables):
+def mean_cross_sections(panel: FrameT, variables) -> FrameT:
     """Average each descriptive statistic across monthly cross-sections.
 
     Args:
-        panel (polars.DataFrame): Stock-month data with a `month` column.
+        panel (polars.DataFrame or polars.LazyFrame): Stock-month data with a `month` column.
         variables (dict[str, str]): Variable columns mapped to row labels.
 
     Returns:
-        (polars.DataFrame): A row per variable, with the average of each
+        (polars.DataFrame or polars.LazyFrame): A row per variable, with the average of each
             month's mean, standard deviation, skewness, excess kurtosis,
             quantiles, extrema, and non-null count (rounded).
     """
@@ -59,19 +62,19 @@ def winsorized_corr(a, b):
     )
 
 
-def period_correlations(panel, variables, period):
+def period_correlations(panel: FrameT, variables, period) -> FrameT:
     """Compute cross-sectional correlations separately for each period.
 
     Pearson correlations use winsorized values. Spearman correlations use
     ranks of the original values. Both use pairwise finite observations.
 
     Args:
-        panel (polars.DataFrame): Cross-sections stacked across periods.
+        panel (polars.DataFrame or polars.LazyFrame): Cross-sections stacked across periods.
         variables (Iterable[str]): Variable columns in display order.
         period (str): Period column, such as `month` or `year`.
 
     Returns:
-        (polars.DataFrame): One row per period, with Pearson and Spearman
+        (polars.DataFrame or polars.LazyFrame): One row per period, with Pearson and Spearman
             columns for each pair.
     """
     cells = []
@@ -85,18 +88,37 @@ def period_correlations(panel, variables, period):
     return panel.group_by(period).agg(cells).with_columns(pl.exclude(period).fill_nan(None))
 
 
+@overload
+def correlation_matrix(averages: FrameT, variables) -> FrameT: ...
+
+
+@overload
+def correlation_matrix(averages: Mapping, variables) -> pl.DataFrame: ...
+
+
 def correlation_matrix(averages, variables):
     """Put Pearson correlations below the diagonal and Spearman above it.
 
     Args:
-        averages (Mapping[str, float]): Average correlations keyed by the
-            column names produced by `period_correlations()`.
+        averages (polars.DataFrame or polars.LazyFrame or Mapping): A one-row table
+            of averages using the column names produced by `period_correlations()`.
+            A mapping from those names to their averages is also accepted.
         variables (dict[str, str]): Variable columns mapped to display labels,
             in the order used to compute the correlations.
 
     Returns:
-        (polars.DataFrame): A labeled matrix with a blank diagonal.
+        (polars.DataFrame or polars.LazyFrame): A labeled matrix with a blank diagonal.
+            A table retains its frame type. A mapping produces a DataFrame.
     """
+    if isinstance(averages, (pl.DataFrame, pl.LazyFrame)):
+        schema = {"Measure": pl.String, **dict.fromkeys(variables.values(), pl.Float64)}
+
+        def from_table(table):
+            if table.height != 1:
+                raise ValueError("Supply one row of average correlations")
+            return correlation_matrix(table.row(0, named=True), variables).cast(schema)
+
+        return map_frame(averages, from_table, schema)
     return pl.DataFrame({
         "Measure": list(variables.values()),
         **{
@@ -111,30 +133,36 @@ def correlation_matrix(averages, variables):
     })
 
 
-def persistence(panel, variables, lags):
+def persistence(panel: FrameT, variables, lags) -> FrameT:
     """Average cross-sectional correlations with future observations.
 
     Match stocks by `permno` across each elapsed calendar-month lag, use
     winsorized Pearson correlations, and weight each formation month equally.
 
     Args:
-        panel (polars.DataFrame): Data keyed by `permno` and `month`.
+        panel (polars.DataFrame or polars.LazyFrame): Data keyed by `permno` and `month`.
         variables (dict[str, str]): Variable columns mapped to display labels.
         lags (Iterable[int]): Positive lags in months.
 
     Returns:
-        (polars.DataFrame): One row per lag, with correlations formatted to
+        (polars.DataFrame or polars.LazyFrame): One row per lag, with correlations formatted to
             three decimal places.
     """
     sample = panel.select(*KEYS, *variables)
     rows = []
     for lag in lags:
         future = sample.with_columns(month=pl.col("month").dt.offset_by(f"-{lag}mo"))
-        coefficient = (
+        coefficients = (
             sample.join(future, on=KEYS, suffix="_future", validate="1:1")
             .group_by("month")
             .agg(winsorized_corr(pl.col(x), pl.col(f"{x}_future")).alias(x) for x in variables)
-            .select(pl.col(list(variables)).fill_nan(None).mean()).row(0)
+            .select(pl.col(list(variables)).fill_nan(None).mean())
         )
-        rows.append([lag, *[f"{v:.3f}" if v is not None else "" for v in coefficient]])
-    return pl.DataFrame(rows, schema=["Lag (months)", *variables.values()], orient="row")
+        rows.append(coefficients.select(
+            pl.lit(lag, dtype=pl.Int64).alias("Lag (months)"),
+            *(pl.col(x).map_elements("{:.3f}".format, return_dtype=pl.String)
+              .fill_null("").alias(label) for x, label in variables.items()),
+        ))
+    if not rows:
+        return frame_like(pl.DataFrame(schema=["Lag (months)", *variables.values()]), panel)
+    return pl.concat(rows)

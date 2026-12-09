@@ -24,7 +24,7 @@ import polars as pl
 import statspai as sp
 
 from eap_pl import (
-    adjusted_window, assign_portfolio, daily_betas, daily_slope, get_ff_factors,
+    adjusted_window, as_eager, assign_portfolio, daily_betas, daily_slope, get_ff_factors,
     load_beta_universe, load_daily_beta_inputs, load_parquet, ptime,
 )
 ```
@@ -706,7 +706,6 @@ def mean_correlations(panel, method):
             for i, a in enumerate(beta_labels) for b in beta_labels[i + 1:]
         )
         .select(pl.exclude("month").fill_nan(None).mean())
-        .row(0, named=True)
     )
 ```
 
@@ -714,8 +713,8 @@ Below the diagonal we report Pearson correlations using the winsorized betas.
 Above the diagonal we report Spearman rank correlations using the original betas.
 
 ```{python}
-pearson = mean_correlations(clipped, "pearson")
-spearman = mean_correlations(betas, "spearman")
+pearson = mean_correlations(clipped, "pearson").row(0, named=True)
+spearman = mean_correlations(betas, "spearman").row(0, named=True)
 ```
 
 ::: {#tbl-bem8-correlations}
@@ -925,6 +924,7 @@ We use six Newey–West lags for both $t$-statistics.
 
 ```{python}
 def portfolio_fit(series, outcome):
+    series = as_eager(series)
     mean = sp.regress(f"{outcome} ~ 1", data=series, robust="hac", hac_lags=6, hac_small=True)
     capm = sp.regress(f"{outcome} ~ market", data=series, robust="hac", hac_lags=6, hac_small=True)
     return (

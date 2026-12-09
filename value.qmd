@@ -16,8 +16,8 @@ I ask how this ratio varies across stocks and whether it predicts the following 
 import polars as pl
 
 from eap_pl import (
-    bivariate_months, bivariate_panel, build_bm, build_sizes,
-    correlation_matrix, fama_macbeth_table, get_cpi, link_annual_crsp_compustat,
+    as_eager, bivariate_months, bivariate_panel, build_bm, build_sizes,
+    correlation_matrix, fama_macbeth_table, frame_like, get_cpi, link_annual_crsp_compustat,
     load_parquet, mean_cross_sections, monthly_panel, period_correlations,
     persistence, plot_factor, univariate_panel,
 )
@@ -369,7 +369,7 @@ corr = period_correlations(value_panel, measures, "month").select(pl.exclude("mo
 
 ```{python}
 #| code-fold: true
-correlation_matrix(corr.row(0, named=True), measures).rename({"Measure": ""}).eap.show_table()
+correlation_matrix(corr, measures).rename({"Measure": ""}).eap.show_table()
 ```
 
 Correlations
@@ -480,13 +480,15 @@ This asks whether the return difference between high and low book-to-market stoc
 #| code-fold: true
 
 def dependent_rows(results, control, weight, headings):
-    estimates = results.select(pl.exclude(results.columns[0])).transpose(column_names=headings)
-    return estimates.select(
+    values = as_eager(results)
+    estimates = values.select(pl.exclude(values.columns[0])).transpose(column_names=headings)
+    rows = estimates.select(
         pl.Series("Control", [control if weight == "EW" else "", ""]),
         pl.Series("Weights", [weight, ""]),
         pl.Series("Value", ["Return", "CAPM α"]),
         pl.all(),
     )
+    return frame_like(rows, results)
 
 control_columns = [f"Control {i}" for i in range(1, 6)] + ["Control Avg"]
 bm_columns = [f"BM {i}" for i in range(1, 6)] + ["BM 5–1"]

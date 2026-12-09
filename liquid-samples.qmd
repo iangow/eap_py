@@ -15,8 +15,8 @@ import polars as pl
 from plotnine_polars import aes
 
 from eap_pl import (
-    assign_portfolio, build_bm, build_momentum, build_sizes, correlation_matrix,
-    fama_macbeth_table, format_fit, get_ff_factors, hac, load_parquet,
+    as_eager, assign_portfolio, build_bm, build_momentum, build_sizes, correlation_matrix,
+    fama_macbeth_table, format_fit, frame_like, get_ff_factors, hac, load_parquet,
     load_pastor_stambaugh_2013, mean_cross_sections, monthly_panel,
     period_correlations, persistence, portfolio_months, ptime, rolling_ols, rolling_skewness, spread,
 )
@@ -46,6 +46,7 @@ monthly = (
     load_parquet("msf", "crsp")
     .filter(pl.col("date").is_between(first.dt.offset_by("-59mo"), last.dt.month_end()))
     .select("permno", "ret", date=pl.col("date").dt.month_start(), price=pl.col("altprc").abs())
+    .collect()
 )
 daily = (
     load_parquet("dsf", "crsp")
@@ -67,7 +68,7 @@ with ptime():
             build_momentum(first, last).select(*keys, "mom").lazy(),
             on=keys, how="left", validate="1:1",
         )
-        .join(monthly.select(
+        .join(monthly.lazy().select(
             "permno", "price", month="date",
             rev=pl.when(pl.col("ret").is_finite()).then(100 * pl.col("ret")),
         ), on=keys, how="left", validate="1:1")
@@ -99,7 +100,7 @@ with ptime():
                        group_by="permno", date_col="date", anchors=anchors,
                        months=1, min_obs=15).select(
         *keys, idio_vol=pl.col("rmse") * (100 * 252**0.5),
-    )
+    ).collect()
     panel = (
         formation
         .join(illiquidity, on=keys, how="left", validate="1:1")
@@ -215,7 +216,6 @@ for sample in samples.values():
     means = (
         period_correlations(sample, regressors, "month")
         .select(pl.exclude("month").mean())
-        .row(0, named=True)
     )
     correlation_matrix(means, regressors).eap.show_table()
 ```
@@ -279,7 +279,7 @@ def portfolio_tables(sample):
     rows = {"VW": [], "EW": []}
     for variable, label in sorts.items():
         members = assign_portfolio(sample.filter(pl.col(variable).is_finite()), variable, 10, "month")
-        monthly_returns = portfolio_months(members, ["portfolio"])
+        monthly_returns = as_eager(portfolio_months(members, ["portfolio"]))
         means = monthly_returns.group_by("portfolio").agg(pl.col("VW", "EW").mean()).sort("portfolio")
         factors = [name for name in ("mkt", "smb", "hml", "mom_factor")
                    if name != omitted_factors.get(variable)]
@@ -301,7 +301,7 @@ def portfolio_tables(sample):
                 **{str(group): f"{value:.2f}" for group, value in means.select("portfolio", weight).iter_rows()},
                 **results,
             })
-    return [pl.DataFrame(rows[weight]) for weight in ("VW", "EW")]
+    return [frame_like(pl.DataFrame(rows[weight]), sample) for weight in ("VW", "EW")]
 
 for table in portfolio_tables(samples["CRSP"]):
     table.eap.show_table()
@@ -343,22 +343,22 @@ I fit a separate univariate regression for each characteristic and one regressio
 
 ```{python}
 def regression_tables(sample):
-    univariate = {}
+    statistics = pl.DataFrame({"Statistic": ["Slope", "Intercept", "Adjusted R²", "n"]})
+    univariate = [frame_like(statistics, sample)]
     for term, label in regressors.items():
         fit = fama_macbeth_table(
             sample.drop_nulls(["excess", term]), [[term]], {term: label}, digits=3,
         )
-        univariate[label] = fit["(1)"]
+        univariate.append(fit.select(pl.col("(1)").alias(label)))
     terms = list(regressors)
     full_fit = fama_macbeth_table(
         sample.drop_nulls(["excess", *terms]), [terms], regressors, digits=3,
     )
-    values = dict(full_fit.iter_rows())
     headers = ["Intercept", *regressors.values(), "Adjusted R²", "n"]
-    return [
-        pl.DataFrame({"Statistic": ["Slope", "Intercept", "Adjusted R²", "n"], **univariate}),
-        pl.DataFrame({label: [values[label]] for label in headers}),
-    ]
+    multivariate = full_fit.select(
+        pl.col("(1)").filter(pl.col("Term") == label).first().alias(label) for label in headers
+    )
+    return [pl.concat(univariate, how="horizontal"), multivariate]
 
 with ptime():
     regressions = [table for sample in samples.values() for table in regression_tables(sample)]

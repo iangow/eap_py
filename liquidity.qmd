@@ -17,7 +17,7 @@ from plotnine_polars import aes
 
 from eap_pl import (
     assign_portfolio, bivariate_months, build_bm, build_momentum, build_sizes,
-    correlation_matrix, fama_macbeth_table, format_fit, get_ff_factors, hac, load_parquet,
+    correlation_matrix, fama_macbeth_table, format_fit, frame_like, get_ff_factors, hac, load_parquet,
     load_pastor_stambaugh_2013, mean_cross_sections, monthly_panel,
     period_correlations, persistence, plot_cumulative_returns, portfolio_months, ptime, spread,
 )
@@ -155,7 +155,7 @@ For Pearson correlations I winsorize each variable at the 0.5th and 99.5th perce
 controls = {"beta": "Beta", "log_cap": "Size", "bm": "`bm`", "mom": "`mom`", "rev": "`rev`"}
 variables = measures | controls
 correlations = period_correlations(panel, list(variables), "month")
-correlation_matrix(correlations.select(pl.exclude("month").mean()).row(0, named=True), variables).eap.show_table()
+correlation_matrix(correlations.select(pl.exclude("month").mean()), variables).eap.show_table()
 ```
 
 For persistence, I match the same stock across an exact calendar-month lag and average the cross-sectional correlations. I omit lags shorter than the estimation window to avoid overlap in the daily observations used to measure illiquidity.
@@ -231,7 +231,7 @@ def factor_fit(series, weight, rhs):
     sample = (
         series
         .select(pl.col("month").dt.offset_by("1mo"), weight)
-        .join(factors, on="month", how="left", validate="1:1")
+        .join(frame_like(factors, series), on="month", how="left", validate="1:1")
         .drop_nulls(weight)
         .sort("month")
     )
@@ -299,13 +299,13 @@ For each control and illiquidity sort, I estimate the spreads and alphas for bot
 #|   - Mean formation-month capitalization in millions of dollars
 
 def spread_by_control(monthly, weight):
-    groups = monthly.partition_by("control", as_dict=True)
+    groups = [monthly.filter(pl.col("control") == i) for i in range(1, 6)]
     averaged = monthly.group_by("month", "target").agg(
         pl.col(weight).mean(), pl.col("market").first(),
     )
     return {
         label: spread(group, 5, 1, "target", weight)
-        for label, group in zip(group_labels, [*(groups[i,] for i in range(1, 6)), averaged])
+        for label, group in zip(group_labels, [*groups, averaged])
     }
 
 size_sample = panel.filter(pl.all_horizontal(pl.col("cap", "illiq12").is_finite()))
