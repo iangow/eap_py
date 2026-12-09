@@ -4,7 +4,7 @@
     "href": "reference/write_eap_table.html",
     "title": "write_eap_table",
     "section": "",
-    "text": "eap_pl.write_eap_table(frame, table)\nWrite a derived stock-month table to DATA_DIR/eap.\nSorts by permno and month before writing. A successful write atomically replaces the named table.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nframe\npolars.DataFrame\nTable with permno and month columns.\nrequired\n\n\ntable\nstr\nFile stem, such as betas.\nrequired",
+    "text": "eap_pl.write_eap_table(frame, table)\nWrite a derived stock-month table to DATA_DIR/eap.\nSorts by permno and month before writing. A successful write atomically replaces the named table.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nframe\npl.DataFrame | pl.LazyFrame\nTable with permno and month columns.\nrequired\n\n\ntable\nstr\nFile stem, such as betas.\nrequired",
     "crumbs": [
       "Reference",
       "Data and Parquet",
@@ -16,7 +16,7 @@
     "href": "reference/write_eap_table.html#parameters",
     "title": "write_eap_table",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nframe\npolars.DataFrame\nTable with permno and month columns.\nrequired\n\n\ntable\nstr\nFile stem, such as betas.\nrequired",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nframe\npl.DataFrame | pl.LazyFrame\nTable with permno and month columns.\nrequired\n\n\ntable\nstr\nFile stem, such as betas.\nrequired",
     "crumbs": [
       "Reference",
       "Data and Parquet",
@@ -28,7 +28,7 @@
     "href": "reference/univariate_panel.html",
     "title": "univariate_panel",
     "section": "",
-    "text": "eap_pl.univariate_panel(\n    panel,\n    variable,\n    nyse,\n    characteristics,\n    *,\n    weight='cap',\n    quantile_method='linear',\n    characteristic_formats=None,\n)\nSummarize monthly characteristic deciles and the high-minus-low spread.\nThe sample must populate all ten deciles for the table.\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame\nStock-month data containing month, next-month excess and market in percentage points, the sort variable and weight, and exchcd for NYSE breakpoints.\nrequired\n\n\nvariable\nstr\nCharacteristic used for the sort.\nrequired\n\n\nnyse\nbool\nCompute cutoffs from NYSE stocks when true and all stocks in the sample otherwise.\nrequired\n\n\ncharacteristics\nIterable[polars.Expr]\nAdditional portfolio aggregates to average across months.\nrequired\n\n\ncharacteristic_formats\ndict[str, str] | None\nPython number formats by characteristic label, applied to the final means. Defaults to two decimal places.\nNone\n\n\nweight\nstr\nColumn containing the formation-month value weights.\n'cap'\n\n\nquantile_method\nstr\nBreakpoint estimator passed to assign_portfolio().\n'linear'\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nA formatted table of characteristics, equal- and value-weighted excess returns, and CAPM alphas, with HAC t statistics for returns and alphas.",
+    "text": "eap_pl.univariate_panel(\n    panel,\n    variable,\n    nyse,\n    characteristics,\n    *,\n    weight='cap',\n    quantile_method='linear',\n    characteristic_formats=None,\n)\nSummarize monthly characteristic deciles and the high-minus-low spread.\nThe sample must populate all ten deciles for the table.\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame or polars.LazyFrame\nStock-month data containing month, next-month excess and market in percentage points, the sort variable and weight, and exchcd for NYSE breakpoints.\nrequired\n\n\nvariable\nstr\nCharacteristic used for the sort.\nrequired\n\n\nnyse\nbool\nCompute cutoffs from NYSE stocks when true and all stocks in the sample otherwise.\nrequired\n\n\ncharacteristics\nIterable[polars.Expr]\nAdditional portfolio aggregates to average across months.\nrequired\n\n\ncharacteristic_formats\ndict[str, str] | None\nPython number formats by characteristic label, applied to the final means. Defaults to two decimal places.\nNone\n\n\nweight\nstr\nColumn containing the formation-month value weights.\n'cap'\n\n\nquantile_method\nstr\nBreakpoint estimator passed to assign_portfolio().\n'linear'\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nA formatted table of characteristics, equal- and value-weighted excess returns, and CAPM alphas, with HAC t statistics for returns and alphas.",
     "crumbs": [
       "Reference",
       "Portfolios and inference",
@@ -40,7 +40,7 @@
     "href": "reference/univariate_panel.html#parameters",
     "title": "univariate_panel",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame\nStock-month data containing month, next-month excess and market in percentage points, the sort variable and weight, and exchcd for NYSE breakpoints.\nrequired\n\n\nvariable\nstr\nCharacteristic used for the sort.\nrequired\n\n\nnyse\nbool\nCompute cutoffs from NYSE stocks when true and all stocks in the sample otherwise.\nrequired\n\n\ncharacteristics\nIterable[polars.Expr]\nAdditional portfolio aggregates to average across months.\nrequired\n\n\ncharacteristic_formats\ndict[str, str] | None\nPython number formats by characteristic label, applied to the final means. Defaults to two decimal places.\nNone\n\n\nweight\nstr\nColumn containing the formation-month value weights.\n'cap'\n\n\nquantile_method\nstr\nBreakpoint estimator passed to assign_portfolio().\n'linear'",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame or polars.LazyFrame\nStock-month data containing month, next-month excess and market in percentage points, the sort variable and weight, and exchcd for NYSE breakpoints.\nrequired\n\n\nvariable\nstr\nCharacteristic used for the sort.\nrequired\n\n\nnyse\nbool\nCompute cutoffs from NYSE stocks when true and all stocks in the sample otherwise.\nrequired\n\n\ncharacteristics\nIterable[polars.Expr]\nAdditional portfolio aggregates to average across months.\nrequired\n\n\ncharacteristic_formats\ndict[str, str] | None\nPython number formats by characteristic label, applied to the final means. Defaults to two decimal places.\nNone\n\n\nweight\nstr\nColumn containing the formation-month value weights.\n'cap'\n\n\nquantile_method\nstr\nBreakpoint estimator passed to assign_portfolio().\n'linear'",
     "crumbs": [
       "Reference",
       "Portfolios and inference",
@@ -52,7 +52,7 @@
     "href": "reference/univariate_panel.html#returns",
     "title": "univariate_panel",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nA formatted table of characteristics, equal- and value-weighted excess returns, and CAPM alphas, with HAC t statistics for returns and alphas.",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nA formatted table of characteristics, equal- and value-weighted excess returns, and CAPM alphas, with HAC t statistics for returns and alphas.",
     "crumbs": [
       "Reference",
       "Portfolios and inference",
@@ -64,7 +64,7 @@
     "href": "reference/rolling_volatility.html",
     "title": "rolling_volatility",
     "section": "",
-    "text": "rolling_volatility\neap_pl.rolling_volatility(anchors, returns, factors, windows, periods_per_year)\nEstimate annualized total and idiosyncratic volatility.\nReturn and factor dates have the same frequency and convention. Factor returns and raw stock returns are in decimals. Each model applies its minimum observation count to the dates on which its inputs are finite.",
+    "text": "rolling_volatility\neap_pl.rolling_volatility(anchors, returns, factors, windows, periods_per_year)\nEstimate annualized total and idiosyncratic volatility.\nReturn and factor dates have the same frequency and convention. Factor returns and raw stock returns are in decimals. Each model applies its minimum observation count to the dates on which its inputs are finite. The result has the same frame type and row order as anchors.",
     "crumbs": [
       "Reference",
       "Return characteristics",
@@ -76,7 +76,7 @@
     "href": "reference/rolling_ols.html",
     "title": "rolling_ols",
     "section": "",
-    "text": "eap_pl.rolling_ols(data, *, y, x, group_by, date_col, anchors, months, min_obs)\nFit rolling OLS with an intercept on a panel of numeric returns.\nEach fit includes the full formation month and the preceding months - 1 calendar months. It uses all rows with finite outcomes and predictors, with any forecast or holding period after the formation month.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\ndata\npl.DataFrame | pl.LazyFrame\nPanel with group, date, outcome, and predictor columns.\nrequired\n\n\ny\nstr\nOutcome column.\nrequired\n\n\nx\nSequence[str]\nPredictor columns in the desired output order.\nrequired\n\n\ngroup_by\nstr\nGroup column, shared by data and anchors.\nrequired\n\n\ndate_col\nstr\nDate column in data.\nrequired\n\n\nanchors\npl.DataFrame\nUnique group and month keys. The month column contains the first date of each requested formation month as a Polars Date.\nrequired\n\n\nmonths\nint\nNumber of calendar months in each window.\nrequired\n\n\nmin_obs\nint\nMinimum matched observations required per window. A fit also requires positive residual degrees of freedom.\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nIn anchor order with the keys, nobs, Intercept, the named slope columns, and rmse (the residual standard error). Fit statistics are null when the window is too small or rank deficient.",
+    "text": "eap_pl.rolling_ols(data, *, y, x, group_by, date_col, anchors, months, min_obs)\nFit rolling OLS with an intercept on a panel of numeric returns.\nEach fit includes the full formation month and the preceding months - 1 calendar months. It uses all rows with finite outcomes and predictors, with any forecast or holding period after the formation month.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\ndata\npolars.DataFrame or polars.LazyFrame\nPanel with group, date, outcome, and predictor columns.\nrequired\n\n\ny\nstr\nOutcome column.\nrequired\n\n\nx\nSequence[str]\nPredictor columns in the desired output order.\nrequired\n\n\ngroup_by\nstr\nGroup column, shared by data and anchors.\nrequired\n\n\ndate_col\nstr\nDate column in data.\nrequired\n\n\nanchors\npl.DataFrame | pl.LazyFrame\nUnique group and month keys. The month column contains the first date of each requested formation month as a Polars Date.\nrequired\n\n\nmonths\nint\nNumber of calendar months in each window.\nrequired\n\n\nmin_obs\nint\nMinimum matched observations required per window. A fit also requires positive residual degrees of freedom.\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nIn the frame type of data and in anchor order, with the keys, nobs, Intercept, the named slope columns, and rmse (the residual standard error). Fit statistics are null when the window is too small or rank deficient.",
     "crumbs": [
       "Reference",
       "Time-series regressions",
@@ -88,7 +88,7 @@
     "href": "reference/rolling_ols.html#parameters",
     "title": "rolling_ols",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\ndata\npl.DataFrame | pl.LazyFrame\nPanel with group, date, outcome, and predictor columns.\nrequired\n\n\ny\nstr\nOutcome column.\nrequired\n\n\nx\nSequence[str]\nPredictor columns in the desired output order.\nrequired\n\n\ngroup_by\nstr\nGroup column, shared by data and anchors.\nrequired\n\n\ndate_col\nstr\nDate column in data.\nrequired\n\n\nanchors\npl.DataFrame\nUnique group and month keys. The month column contains the first date of each requested formation month as a Polars Date.\nrequired\n\n\nmonths\nint\nNumber of calendar months in each window.\nrequired\n\n\nmin_obs\nint\nMinimum matched observations required per window. A fit also requires positive residual degrees of freedom.\nrequired",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\ndata\npolars.DataFrame or polars.LazyFrame\nPanel with group, date, outcome, and predictor columns.\nrequired\n\n\ny\nstr\nOutcome column.\nrequired\n\n\nx\nSequence[str]\nPredictor columns in the desired output order.\nrequired\n\n\ngroup_by\nstr\nGroup column, shared by data and anchors.\nrequired\n\n\ndate_col\nstr\nDate column in data.\nrequired\n\n\nanchors\npl.DataFrame | pl.LazyFrame\nUnique group and month keys. The month column contains the first date of each requested formation month as a Polars Date.\nrequired\n\n\nmonths\nint\nNumber of calendar months in each window.\nrequired\n\n\nmin_obs\nint\nMinimum matched observations required per window. A fit also requires positive residual degrees of freedom.\nrequired",
     "crumbs": [
       "Reference",
       "Time-series regressions",
@@ -100,7 +100,7 @@
     "href": "reference/rolling_ols.html#returns",
     "title": "rolling_ols",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nIn anchor order with the keys, nobs, Intercept, the named slope columns, and rmse (the residual standard error). Fit statistics are null when the window is too small or rank deficient.",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nIn the frame type of data and in anchor order, with the keys, nobs, Intercept, the named slope columns, and rmse (the residual standard error). Fit statistics are null when the window is too small or rank deficient.",
     "crumbs": [
       "Reference",
       "Time-series regressions",
@@ -172,7 +172,7 @@
     "href": "reference/persistence.html",
     "title": "persistence",
     "section": "",
-    "text": "eap_pl.persistence(panel, variables, lags)\nAverage cross-sectional correlations with future observations.\nMatch stocks by permno across each elapsed calendar-month lag, use winsorized Pearson correlations, and weight each formation month equally.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame\nData keyed by permno and month.\nrequired\n\n\nvariables\ndict[str, str]\nVariable columns mapped to display labels.\nrequired\n\n\nlags\nIterable[int]\nPositive lags in months.\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nOne row per lag, with correlations formatted to three decimal places.",
+    "text": "eap_pl.persistence(panel, variables, lags)\nAverage cross-sectional correlations with future observations.\nMatch stocks by permno across each elapsed calendar-month lag, use winsorized Pearson correlations, and weight each formation month equally.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame or polars.LazyFrame\nData keyed by permno and month.\nrequired\n\n\nvariables\ndict[str, str]\nVariable columns mapped to display labels.\nrequired\n\n\nlags\nIterable[int]\nPositive lags in months.\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nOne row per lag, with correlations formatted to three decimal places.",
     "crumbs": [
       "Reference",
       "Cross-sectional statistics",
@@ -184,7 +184,7 @@
     "href": "reference/persistence.html#parameters",
     "title": "persistence",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame\nData keyed by permno and month.\nrequired\n\n\nvariables\ndict[str, str]\nVariable columns mapped to display labels.\nrequired\n\n\nlags\nIterable[int]\nPositive lags in months.\nrequired",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame or polars.LazyFrame\nData keyed by permno and month.\nrequired\n\n\nvariables\ndict[str, str]\nVariable columns mapped to display labels.\nrequired\n\n\nlags\nIterable[int]\nPositive lags in months.\nrequired",
     "crumbs": [
       "Reference",
       "Cross-sectional statistics",
@@ -196,7 +196,7 @@
     "href": "reference/persistence.html#returns",
     "title": "persistence",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nOne row per lag, with correlations formatted to three decimal places.",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nOne row per lag, with correlations formatted to three decimal places.",
     "crumbs": [
       "Reference",
       "Cross-sectional statistics",
@@ -244,7 +244,7 @@
     "href": "reference/monthly_moments.html",
     "title": "monthly_moments",
     "section": "",
-    "text": "eap_pl.monthly_moments(returns, predictors, *, joint=False)\nSum daily returns and their cross-products by stock and month.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nreturns\npl.DataFrame | pl.LazyFrame\nDaily observations with permno, month, stock excess return retrf, and a complete set of market excess returns on each row.\nrequired\n\n\npredictors\nSequence[str]\nMarket return column names, including any leads or lags.\nrequired\n\n\njoint\nbool\nInclude products between different predictors for a joint regression.\nFalse\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame | polars.LazyFrame\nOne row per stock-month with the count n, column sums, and sums of each predictor squared and multiplied by retrf. Product columns use product_name().",
+    "text": "eap_pl.monthly_moments(returns, predictors, *, joint=False)\nSum daily returns and their cross-products by stock and month.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nreturns\npolars.DataFrame or polars.LazyFrame\nDaily observations with permno, month, stock excess return retrf, and a complete set of market excess returns on each row.\nrequired\n\n\npredictors\nSequence[str]\nMarket return column names, including any leads or lags.\nrequired\n\n\njoint\nbool\nInclude products between different predictors for a joint regression.\nFalse\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame | polars.LazyFrame\nOne row per stock-month with the count n, column sums, and sums of each predictor squared and multiplied by retrf. Product columns use product_name().",
     "crumbs": [
       "Reference",
       "Daily beta estimation",
@@ -256,7 +256,7 @@
     "href": "reference/monthly_moments.html#parameters",
     "title": "monthly_moments",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nreturns\npl.DataFrame | pl.LazyFrame\nDaily observations with permno, month, stock excess return retrf, and a complete set of market excess returns on each row.\nrequired\n\n\npredictors\nSequence[str]\nMarket return column names, including any leads or lags.\nrequired\n\n\njoint\nbool\nInclude products between different predictors for a joint regression.\nFalse",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nreturns\npolars.DataFrame or polars.LazyFrame\nDaily observations with permno, month, stock excess return retrf, and a complete set of market excess returns on each row.\nrequired\n\n\npredictors\nSequence[str]\nMarket return column names, including any leads or lags.\nrequired\n\n\njoint\nbool\nInclude products between different predictors for a joint regression.\nFalse",
     "crumbs": [
       "Reference",
       "Daily beta estimation",
@@ -412,7 +412,7 @@
     "href": "reference/index.html",
     "title": "Function reference",
     "section": "",
-    "text": "load_parquet\nScan a parquet table from a WRDS-style local data directory.\n\n\nload_annual_betas\nLoad the December values of the 12-month daily beta.\n\n\nload_monthly_betas\nEstimate the 12-month daily beta for each common stock and formation month.\n\n\nbuild_annual_panel\nJoin December stock characteristics to next-year excess returns.\n\n\nbuild_sizes\nBuild monthly and June-based market capitalization for the BEM sample.\n\n\nlink_annual_crsp_compustat\nLink annual CRSP securities to Compustat firms using CCM and optional CUSIPs.\n\n\nbuild_bm\nConstruct monthly book-to-market using prior-year fiscal book equity.\n\n\nbuild_book_to_market\nConstruct monthly book-to-market using prior-year fiscal book equity.\n\n\nbuild_momentum\nBuild the seven BEM momentum signals from legacy CRSP monthly returns.\n\n\nload_beta_universe\nSelect stock-month formation dates with common share codes.\n\n\nget_cpi\nRead the monthly all-items CPI-U, downloading the book sample if needed.\n\n\nget_ff_factors\nDownload and cache a vintage of Kenneth French’s US factors.\n\n\nload_ff3\nLoad the Fama–French three factors and the risk-free rate.\n\n\nload_pastor_stambaugh_2013\nLoad the December 2013 Pástor–Stambaugh liquidity data.\n\n\nload_daily_beta_inputs\nPrepare the daily factors and stock observations used to estimate beta.\n\n\nmonthly_panel\nJoin formation-month characteristics to next-month excess returns.\n\n\nmonthly_stock_returns\nLoad CRSP monthly stock returns with the book’s delisting convention.\n\n\nwrite_eap_table\nWrite a derived stock-month table to DATA_DIR/eap.\n\n\nptime\nDisplay wall-clock time for a code block in notebook-friendly markdown.\n\n\n\n\n\n\n\n\n\nmean_cross_sections\nAverage each descriptive statistic across monthly cross-sections.\n\n\nperiod_correlations\nCompute cross-sectional correlations separately for each period.\n\n\ncorrelation_matrix\nPut Pearson correlations below the diagonal and Spearman above it.\n\n\nwinsorized_corr\nCompute a Pearson correlation after pairwise finite-value filtering.\n\n\npersistence\nAverage cross-sectional correlations with future observations.\n\n\n\n\n\n\n\n\n\nrolling_ols\nFit rolling OLS with an intercept on a panel of numeric returns.\n\n\n\n\n\n\n\n\n\ndaily_betas\nEstimate ordinary, Scholes–Williams, and Dimson betas at each formation month.\n\n\nmonthly_moments\nSum daily returns and their cross-products by stock and month.\n\n\nproduct_name\nName the sum of products of two return columns as left_x_right.\n\n\nadd_anchors\nAdd formation months to the return history before rolling the sums.\n\n\nroll_moments\nSum monthly regression inputs over trailing calendar months.\n\n\ndaily_slope\nReturn the slope of retrf on market from sums of daily returns.\n\n\nrolling_daily_beta\nEstimate stock betas from daily returns over a rolling calendar window.\n\n\nadjusted_window\nCalculate twelve-month regression sums using market returns observable at formation.\n\n\n\n\n\n\n\n\n\nassign_portfolio\nAssign stocks to portfolios using group-specific breakpoints.\n\n\nportfolio_months\nAggregate equal- and value-weighted excess returns by portfolio-month.\n\n\nspread\nSubtract the low portfolio’s value from the high portfolio’s value.\n\n\nunivariate_panel\nSummarize monthly characteristic deciles and the high-minus-low spread.\n\n\nbivariate_months\nForm monthly quintile portfolios on a control and a target.\n\n\nbivariate_panel\nReport means and quintile spreads from a monthly two-way sort.\n\n\nfama_macbeth_table\nBuild a table of monthly Fama–MacBeth regressions.\n\n\nhac\nFit a StatsPAI regression with six Newey–West lags.\n\n\nformat_fit\nFormat a coefficient and its t statistic for a book table.\n\n\n\n\n\n\n\n\n\ncompound_trailing_return\nCompound gross stock returns over a trailing calendar-month window.\n\n\nrolling_skewness\nCalculate total, co- and idiosyncratic skewness in calendar windows.\n\n\nrolling_volatility\nEstimate annualized total and idiosyncratic volatility.\n\n\n\n\n\n\n\n\n\nplot_cumulative_returns\nPlot compounded and cumulative log returns in separate panels.\n\n\nplot_factor\nPlot cumulative Fama–French factor returns from July 1926 to December 2012.\n\n\n\n\n\n\n\n\n\nEAPExprNamespace.ntile\nAssign observations to n approximately equal-sized buckets.\n\n\nEAPExprNamespace.quantile\nEstimate a sample quantile within the current group.\n\n\nEAPExprNamespace.winsorize\nClip values to percentile cutoffs.\n\n\nEAPExprNamespace.truncate\nSet values outside percentile cutoffs to null.\n\n\nEAPExprNamespace.div_if_pos\nDivide by other only when the denominator is strictly positive.\n\n\n\n\n\n\n\n\n\nEAPDataFrameNamespace.show_table\nDisplay the DataFrame with Great Tables in a notebook or Quarto.\n\n\nEAPDataFrameNamespace.show_grid\nDisplay a pivoted portfolio grid with optional year headings.\n\n\nEAPDataFrameNamespace.map_by\nApply fun to each group and preserve the grouping keys.",
+    "text": "as_eager\nCollect a lazy query or reuse a DataFrame already held in memory.\n\n\nframe_like\nGive a join input or result the same frame type as the primary table.\n\n\nload_parquet\nScan a parquet table from a WRDS-style local data directory.\n\n\nload_annual_betas\nLoad the December values of the 12-month daily beta.\n\n\nload_monthly_betas\nEstimate the 12-month daily beta for each common stock and formation month.\n\n\nbuild_annual_panel\nJoin December stock characteristics to next-year excess returns.\n\n\nbuild_sizes\nBuild monthly and June-based market capitalization for the BEM sample.\n\n\nlink_annual_crsp_compustat\nLink annual CRSP securities to Compustat firms using CCM and optional CUSIPs.\n\n\nbuild_bm\nConstruct monthly book-to-market using prior-year fiscal book equity.\n\n\nbuild_book_to_market\nConstruct monthly book-to-market using prior-year fiscal book equity.\n\n\nbuild_momentum\nBuild the seven BEM momentum signals from legacy CRSP monthly returns.\n\n\nload_beta_universe\nSelect stock-month formation dates with common share codes.\n\n\nget_cpi\nRead the monthly all-items CPI-U, downloading the book sample if needed.\n\n\nget_ff_factors\nDownload and cache a vintage of Kenneth French’s US factors.\n\n\nload_ff3\nLoad the Fama–French three factors and the risk-free rate.\n\n\nload_pastor_stambaugh_2013\nLoad the December 2013 Pástor–Stambaugh liquidity data.\n\n\nload_daily_beta_inputs\nPrepare the daily factors and stock observations used to estimate beta.\n\n\nmonthly_panel\nJoin formation-month characteristics to next-month excess returns.\n\n\nmonthly_stock_returns\nLoad CRSP monthly stock returns with the book’s delisting convention.\n\n\nwrite_eap_table\nWrite a derived stock-month table to DATA_DIR/eap.\n\n\nptime\nDisplay wall-clock time for a code block in notebook-friendly markdown.\n\n\n\n\n\n\n\n\n\nmean_cross_sections\nAverage each descriptive statistic across monthly cross-sections.\n\n\nperiod_correlations\nCompute cross-sectional correlations separately for each period.\n\n\ncorrelation_matrix\nPut Pearson correlations below the diagonal and Spearman above it.\n\n\nwinsorized_corr\nCompute a Pearson correlation after pairwise finite-value filtering.\n\n\npersistence\nAverage cross-sectional correlations with future observations.\n\n\n\n\n\n\n\n\n\nrolling_ols\nFit rolling OLS with an intercept on a panel of numeric returns.\n\n\n\n\n\n\n\n\n\ndaily_betas\nEstimate ordinary, Scholes–Williams, and Dimson betas at each formation month.\n\n\nmonthly_moments\nSum daily returns and their cross-products by stock and month.\n\n\nproduct_name\nName the sum of products of two return columns as left_x_right.\n\n\nadd_anchors\nAdd formation months to the return history before rolling the sums.\n\n\nroll_moments\nSum monthly regression inputs over trailing calendar months.\n\n\ndaily_slope\nReturn the slope of retrf on market from sums of daily returns.\n\n\nrolling_daily_beta\nEstimate stock betas from daily returns over a rolling calendar window.\n\n\nadjusted_window\nCalculate twelve-month regression sums using market returns observable at formation.\n\n\n\n\n\n\n\n\n\nassign_portfolio\nAssign stocks to portfolios using group-specific breakpoints.\n\n\nportfolio_months\nAggregate equal- and value-weighted excess returns by portfolio-month.\n\n\nspread\nSubtract the low portfolio’s value from the high portfolio’s value.\n\n\nunivariate_panel\nSummarize monthly characteristic deciles and the high-minus-low spread.\n\n\nbivariate_months\nForm monthly quintile portfolios on a control and a target.\n\n\nbivariate_panel\nReport means and quintile spreads from a monthly two-way sort.\n\n\nfama_macbeth_table\nBuild a table of monthly Fama–MacBeth regressions.\n\n\nhac\nFit a StatsPAI regression with six Newey–West lags.\n\n\nformat_fit\nFormat a coefficient and its t statistic for a book table.\n\n\n\n\n\n\n\n\n\ncompound_trailing_return\nCompound gross stock returns over a trailing calendar-month window.\n\n\nrolling_skewness\nCalculate total, co- and idiosyncratic skewness in calendar windows.\n\n\nrolling_volatility\nEstimate annualized total and idiosyncratic volatility.\n\n\n\n\n\n\n\n\n\nplot_cumulative_returns\nPlot compounded and cumulative log returns in separate panels.\n\n\nplot_factor\nPlot cumulative Fama–French factor returns from July 1926 to December 2012.\n\n\n\n\n\n\n\n\n\nEAPExprNamespace.ntile\nAssign observations to n approximately equal-sized buckets.\n\n\nEAPExprNamespace.quantile\nEstimate a sample quantile within the current group.\n\n\nEAPExprNamespace.winsorize\nClip values to percentile cutoffs.\n\n\nEAPExprNamespace.truncate\nSet values outside percentile cutoffs to null.\n\n\nEAPExprNamespace.div_if_pos\nDivide by other only when the denominator is strictly positive.\n\n\n\n\n\n\n\n\n\nEAPDataFrameNamespace.show_table\nDisplay the DataFrame with Great Tables in a notebook or Quarto.\n\n\nEAPDataFrameNamespace.show_grid\nDisplay a pivoted portfolio grid with optional year headings.\n\n\nEAPDataFrameNamespace.map_by\nApply fun to each group and preserve the grouping keys.",
     "crumbs": [
       "Reference",
       "Function reference"
@@ -423,7 +423,7 @@
     "href": "reference/index.html#data-and-parquet",
     "title": "Function reference",
     "section": "",
-    "text": "load_parquet\nScan a parquet table from a WRDS-style local data directory.\n\n\nload_annual_betas\nLoad the December values of the 12-month daily beta.\n\n\nload_monthly_betas\nEstimate the 12-month daily beta for each common stock and formation month.\n\n\nbuild_annual_panel\nJoin December stock characteristics to next-year excess returns.\n\n\nbuild_sizes\nBuild monthly and June-based market capitalization for the BEM sample.\n\n\nlink_annual_crsp_compustat\nLink annual CRSP securities to Compustat firms using CCM and optional CUSIPs.\n\n\nbuild_bm\nConstruct monthly book-to-market using prior-year fiscal book equity.\n\n\nbuild_book_to_market\nConstruct monthly book-to-market using prior-year fiscal book equity.\n\n\nbuild_momentum\nBuild the seven BEM momentum signals from legacy CRSP monthly returns.\n\n\nload_beta_universe\nSelect stock-month formation dates with common share codes.\n\n\nget_cpi\nRead the monthly all-items CPI-U, downloading the book sample if needed.\n\n\nget_ff_factors\nDownload and cache a vintage of Kenneth French’s US factors.\n\n\nload_ff3\nLoad the Fama–French three factors and the risk-free rate.\n\n\nload_pastor_stambaugh_2013\nLoad the December 2013 Pástor–Stambaugh liquidity data.\n\n\nload_daily_beta_inputs\nPrepare the daily factors and stock observations used to estimate beta.\n\n\nmonthly_panel\nJoin formation-month characteristics to next-month excess returns.\n\n\nmonthly_stock_returns\nLoad CRSP monthly stock returns with the book’s delisting convention.\n\n\nwrite_eap_table\nWrite a derived stock-month table to DATA_DIR/eap.\n\n\nptime\nDisplay wall-clock time for a code block in notebook-friendly markdown.",
+    "text": "as_eager\nCollect a lazy query or reuse a DataFrame already held in memory.\n\n\nframe_like\nGive a join input or result the same frame type as the primary table.\n\n\nload_parquet\nScan a parquet table from a WRDS-style local data directory.\n\n\nload_annual_betas\nLoad the December values of the 12-month daily beta.\n\n\nload_monthly_betas\nEstimate the 12-month daily beta for each common stock and formation month.\n\n\nbuild_annual_panel\nJoin December stock characteristics to next-year excess returns.\n\n\nbuild_sizes\nBuild monthly and June-based market capitalization for the BEM sample.\n\n\nlink_annual_crsp_compustat\nLink annual CRSP securities to Compustat firms using CCM and optional CUSIPs.\n\n\nbuild_bm\nConstruct monthly book-to-market using prior-year fiscal book equity.\n\n\nbuild_book_to_market\nConstruct monthly book-to-market using prior-year fiscal book equity.\n\n\nbuild_momentum\nBuild the seven BEM momentum signals from legacy CRSP monthly returns.\n\n\nload_beta_universe\nSelect stock-month formation dates with common share codes.\n\n\nget_cpi\nRead the monthly all-items CPI-U, downloading the book sample if needed.\n\n\nget_ff_factors\nDownload and cache a vintage of Kenneth French’s US factors.\n\n\nload_ff3\nLoad the Fama–French three factors and the risk-free rate.\n\n\nload_pastor_stambaugh_2013\nLoad the December 2013 Pástor–Stambaugh liquidity data.\n\n\nload_daily_beta_inputs\nPrepare the daily factors and stock observations used to estimate beta.\n\n\nmonthly_panel\nJoin formation-month characteristics to next-month excess returns.\n\n\nmonthly_stock_returns\nLoad CRSP monthly stock returns with the book’s delisting convention.\n\n\nwrite_eap_table\nWrite a derived stock-month table to DATA_DIR/eap.\n\n\nptime\nDisplay wall-clock time for a code block in notebook-friendly markdown.",
     "crumbs": [
       "Reference",
       "Function reference"
@@ -554,231 +554,291 @@
     ]
   },
   {
-    "objectID": "reference/format_fit.html",
-    "href": "reference/format_fit.html",
-    "title": "format_fit",
+    "objectID": "reference/frame_like.html",
+    "href": "reference/frame_like.html",
+    "title": "frame_like",
     "section": "",
-    "text": "eap_pl.format_fit(fit, term, *, digits=2)\nFormat a coefficient and its t statistic for a book table.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nfit\nstatspai.EconometricResults\nFit exposing params and tvalues by term.\nrequired\n\n\nterm\nstr\nCoefficient name in the fit.\nrequired\n\n\ndigits\nint\nDecimal places for the coefficient.\n2\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\nstr\nCoefficient and parenthesized t statistic separated by an HTML line break. The t statistic uses two decimal places.",
+    "text": "eap_pl.frame_like(frame, primary)\nGive a join input or result the same frame type as the primary table.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nframe\npolars.DataFrame or polars.LazyFrame\nTable to adapt.\nrequired\n\n\nprimary\npolars.DataFrame or polars.LazyFrame\nTable whose type to follow.\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nThe rows of frame in the type of primary.",
     "crumbs": [
       "Reference",
-      "Portfolios and inference",
-      "format_fit"
+      "Data and Parquet",
+      "frame_like"
     ]
   },
   {
-    "objectID": "reference/format_fit.html#parameters",
-    "href": "reference/format_fit.html#parameters",
-    "title": "format_fit",
+    "objectID": "reference/frame_like.html#parameters",
+    "href": "reference/frame_like.html#parameters",
+    "title": "frame_like",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nfit\nstatspai.EconometricResults\nFit exposing params and tvalues by term.\nrequired\n\n\nterm\nstr\nCoefficient name in the fit.\nrequired\n\n\ndigits\nint\nDecimal places for the coefficient.\n2",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nframe\npolars.DataFrame or polars.LazyFrame\nTable to adapt.\nrequired\n\n\nprimary\npolars.DataFrame or polars.LazyFrame\nTable whose type to follow.\nrequired",
     "crumbs": [
       "Reference",
-      "Portfolios and inference",
-      "format_fit"
+      "Data and Parquet",
+      "frame_like"
     ]
   },
   {
-    "objectID": "reference/format_fit.html#returns",
-    "href": "reference/format_fit.html#returns",
-    "title": "format_fit",
+    "objectID": "reference/frame_like.html#returns",
+    "href": "reference/frame_like.html#returns",
+    "title": "frame_like",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\nstr\nCoefficient and parenthesized t statistic separated by an HTML line break. The t statistic uses two decimal places.",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nThe rows of frame in the type of primary.",
     "crumbs": [
       "Reference",
-      "Portfolios and inference",
-      "format_fit"
+      "Data and Parquet",
+      "frame_like"
     ]
   },
   {
-    "objectID": "reference/daily_slope.html",
-    "href": "reference/daily_slope.html",
-    "title": "daily_slope",
+    "objectID": "reference/fama_macbeth_table.html",
+    "href": "reference/fama_macbeth_table.html",
+    "title": "fama_macbeth_table",
     "section": "",
-    "text": "daily_slope\neap_pl.daily_slope(market)\nReturn the slope of retrf on market from sums of daily returns.",
+    "text": "eap_pl.fama_macbeth_table(panel, specifications, labels, *, digits=2)\nBuild a table of monthly Fama–MacBeth regressions.\nWinsorizes the regressors within formation months at the 0.5th and 99.5th percentiles, then uses six Newey–West lags for inference on average coefficients.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame or polars.LazyFrame\nData containing month, next-month excess in percentage points, and the regressors.\nrequired\n\n\nspecifications\nIterable[list[str]]\nRegressor columns for each model.\nrequired\n\n\nlabels\ndict[str, str]\nRegressor columns mapped to display labels in table order.\nrequired\n\n\ndigits\nint\nDecimal places for coefficients and intercepts.\n2\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nFormatted coefficients and t statistics, average adjusted R², and mean monthly sample size by model.",
+    "crumbs": [
+      "Reference",
+      "Portfolios and inference",
+      "fama_macbeth_table"
+    ]
+  },
+  {
+    "objectID": "reference/fama_macbeth_table.html#parameters",
+    "href": "reference/fama_macbeth_table.html#parameters",
+    "title": "fama_macbeth_table",
+    "section": "",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame or polars.LazyFrame\nData containing month, next-month excess in percentage points, and the regressors.\nrequired\n\n\nspecifications\nIterable[list[str]]\nRegressor columns for each model.\nrequired\n\n\nlabels\ndict[str, str]\nRegressor columns mapped to display labels in table order.\nrequired\n\n\ndigits\nint\nDecimal places for coefficients and intercepts.\n2",
+    "crumbs": [
+      "Reference",
+      "Portfolios and inference",
+      "fama_macbeth_table"
+    ]
+  },
+  {
+    "objectID": "reference/fama_macbeth_table.html#returns",
+    "href": "reference/fama_macbeth_table.html#returns",
+    "title": "fama_macbeth_table",
+    "section": "",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nFormatted coefficients and t statistics, average adjusted R², and mean monthly sample size by model.",
+    "crumbs": [
+      "Reference",
+      "Portfolios and inference",
+      "fama_macbeth_table"
+    ]
+  },
+  {
+    "objectID": "reference/daily_betas.html",
+    "href": "reference/daily_betas.html",
+    "title": "daily_betas",
+    "section": "",
+    "text": "eap_pl.daily_betas(anchors, daily_excess, daily_factors, *, windows=None)\nEstimate ordinary, Scholes–Williams, and Dimson betas at each formation month.\nProcesses up to 1,000 stocks at a time.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nanchors\npolars.DataFrame or polars.LazyFrame\nEligible permno and month pairs, with months dated on the first.\nrequired\n\n\ndaily_excess\npl.DataFrame | pl.LazyFrame\nDaily stock and market excess returns from load_daily_beta_inputs().\nrequired\n\n\ndaily_factors\npl.DataFrame | pl.LazyFrame\nTrading-day factor data from the same loader.\nrequired\n\n\nwindows\nMapping[str, tuple[int, int]] | None\nOptional mapping from each ordinary beta’s label to its window in calendar months and its minimum number of daily observations. Defaults to BEM’s one-, three-, six-, twelve-, and 24-month estimates.\nNone\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nA row for every input stock-month, in the frame type of anchors, with one column per ordinary beta and the twelve-month adjusted estimates SW and D. Missing estimates are null.",
     "crumbs": [
       "Reference",
       "Daily beta estimation",
-      "daily_slope"
+      "daily_betas"
     ]
   },
   {
-    "objectID": "reference/correlation_matrix.html",
-    "href": "reference/correlation_matrix.html",
-    "title": "correlation_matrix",
+    "objectID": "reference/daily_betas.html#parameters",
+    "href": "reference/daily_betas.html#parameters",
+    "title": "daily_betas",
     "section": "",
-    "text": "eap_pl.correlation_matrix(averages, variables)\nPut Pearson correlations below the diagonal and Spearman above it.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\naverages\nMapping[str, float]\nAverage correlations keyed by the column names produced by period_correlations().\nrequired\n\n\nvariables\ndict[str, str]\nVariable columns mapped to display labels, in the order used to compute the correlations.\nrequired\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nA labeled matrix with a blank diagonal.",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nanchors\npolars.DataFrame or polars.LazyFrame\nEligible permno and month pairs, with months dated on the first.\nrequired\n\n\ndaily_excess\npl.DataFrame | pl.LazyFrame\nDaily stock and market excess returns from load_daily_beta_inputs().\nrequired\n\n\ndaily_factors\npl.DataFrame | pl.LazyFrame\nTrading-day factor data from the same loader.\nrequired\n\n\nwindows\nMapping[str, tuple[int, int]] | None\nOptional mapping from each ordinary beta’s label to its window in calendar months and its minimum number of daily observations. Defaults to BEM’s one-, three-, six-, twelve-, and 24-month estimates.\nNone",
     "crumbs": [
       "Reference",
-      "Cross-sectional statistics",
-      "correlation_matrix"
+      "Daily beta estimation",
+      "daily_betas"
     ]
   },
   {
-    "objectID": "reference/correlation_matrix.html#parameters",
-    "href": "reference/correlation_matrix.html#parameters",
-    "title": "correlation_matrix",
+    "objectID": "reference/daily_betas.html#returns",
+    "href": "reference/daily_betas.html#returns",
+    "title": "daily_betas",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\naverages\nMapping[str, float]\nAverage correlations keyed by the column names produced by period_correlations().\nrequired\n\n\nvariables\ndict[str, str]\nVariable columns mapped to display labels, in the order used to compute the correlations.\nrequired",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nA row for every input stock-month, in the frame type of anchors, with one column per ordinary beta and the twelve-month adjusted estimates SW and D. Missing estimates are null.",
     "crumbs": [
       "Reference",
-      "Cross-sectional statistics",
-      "correlation_matrix"
+      "Daily beta estimation",
+      "daily_betas"
     ]
   },
   {
-    "objectID": "reference/correlation_matrix.html#returns",
-    "href": "reference/correlation_matrix.html#returns",
-    "title": "correlation_matrix",
+    "objectID": "reference/compound_trailing_return.html",
+    "href": "reference/compound_trailing_return.html",
+    "title": "compound_trailing_return",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nA labeled matrix with a blank diagonal.",
+    "text": "eap_pl.compound_trailing_return(returns, name, length, skip, minimum)\nCompound gross stock returns over a trailing calendar-month window.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nreturns\npolars.DataFrame or polars.LazyFrame\nRows with permno, month sorted within each stock, and decimal gross returns in gross. Use nulls for missing gross returns.\nrequired\n\n\nname\nstr\nOutput column name.\nrequired\n\n\nlength\nint\nWindow length in months.\nrequired\n\n\nskip\nint\nNumber of most recent months to exclude.\nrequired\n\n\nminimum\nint\nMinimum number of nonmissing gross returns.\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nStock-month keys and the compounded return in percentage points, with the input frame type.",
     "crumbs": [
       "Reference",
-      "Cross-sectional statistics",
-      "correlation_matrix"
+      "Return characteristics",
+      "compound_trailing_return"
     ]
   },
   {
-    "objectID": "reference/build_sizes.html",
-    "href": "reference/build_sizes.html",
-    "title": "build_sizes",
+    "objectID": "reference/compound_trailing_return.html#parameters",
+    "href": "reference/compound_trailing_return.html#parameters",
+    "title": "compound_trailing_return",
     "section": "",
-    "text": "eap_pl.build_sizes(cpi_path='data/cpi-aucns.csv')\nBuild monthly and June-based market capitalization for the BEM sample.\nReads legacy CRSP monthly stock and names records. Retains earlier December capitalizations for book-to-market and marks common-stock eligibility separately from capitalization.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\ncpi_path\nstr | Path\nLocal CPI-U CSV used to express market capitalization in December 2012 dollars.\n'data/cpi-aucns.csv'\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nQuery for stock-month keys, eligibility, exchange code, nominal and real capitalizations, and their logs.",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nreturns\npolars.DataFrame or polars.LazyFrame\nRows with permno, month sorted within each stock, and decimal gross returns in gross. Use nulls for missing gross returns.\nrequired\n\n\nname\nstr\nOutput column name.\nrequired\n\n\nlength\nint\nWindow length in months.\nrequired\n\n\nskip\nint\nNumber of most recent months to exclude.\nrequired\n\n\nminimum\nint\nMinimum number of nonmissing gross returns.\nrequired",
     "crumbs": [
       "Reference",
-      "Data and Parquet",
-      "build_sizes"
+      "Return characteristics",
+      "compound_trailing_return"
     ]
   },
   {
-    "objectID": "reference/build_sizes.html#parameters",
-    "href": "reference/build_sizes.html#parameters",
-    "title": "build_sizes",
+    "objectID": "reference/compound_trailing_return.html#returns",
+    "href": "reference/compound_trailing_return.html#returns",
+    "title": "compound_trailing_return",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\ncpi_path\nstr | Path\nLocal CPI-U CSV used to express market capitalization in December 2012 dollars.\n'data/cpi-aucns.csv'",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nStock-month keys and the compounded return in percentage points, with the input frame type.",
     "crumbs": [
       "Reference",
-      "Data and Parquet",
-      "build_sizes"
+      "Return characteristics",
+      "compound_trailing_return"
     ]
   },
   {
-    "objectID": "reference/build_sizes.html#returns",
-    "href": "reference/build_sizes.html#returns",
-    "title": "build_sizes",
+    "objectID": "reference/build_momentum.html",
+    "href": "reference/build_momentum.html",
+    "title": "build_momentum",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nQuery for stock-month keys, eligibility, exchange code, nominal and real capitalizations, and their logs.",
-    "crumbs": [
-      "Reference",
-      "Data and Parquet",
-      "build_sizes"
-    ]
-  },
-  {
-    "objectID": "reference/build_book_to_market.html",
-    "href": "reference/build_book_to_market.html",
-    "title": "build_book_to_market",
-    "section": "",
-    "text": "eap_pl.build_book_to_market(\n    sizes,\n    *,\n    ccm_date='december_31',\n    cusip_fallback='unlinked_permnos',\n    one_security_per_firm=False,\n)\nConstruct monthly book-to-market using prior-year fiscal book equity.\nUses link_annual_crsp_compustat() to identify each security’s firm. The default uses Chapter 10’s December 31 CCM link and tries historical CUSIPs for unmatched securities. Each ratio becomes available the June after the book year. The output includes signed ratios for the annual methods chapters and positive ratios for the monthly value replication.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nsizes\npl.DataFrame | pl.LazyFrame\nThe stock-month capitalization table from build_sizes().\nrequired\n\n\nccm_date\nCCMDate\nDate for checking CCM links, \"december_31\" or \"fiscal_year_end\".\n'december_31'\n\n\ncusip_fallback\nCUSIPFallback | None\nTry \"unlinked_permnos\", \"unlinked_gvkeys\", or None for CCM only. CUSIP validity is checked on the fiscal year-end.\n'unlinked_permnos'\n\n\none_security_per_firm\nbool\nFor the annual methodologies sample, select the valid CCM link with the earliest start per firm and book year, breaking ties with the lowest PERMNO. The default keeps all valid links for the monthly analyses.\nFalse\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nQuery for stock-month keys, book year, book equity, prior December market capitalization, and book-to-market measures.",
+    "text": "eap_pl.build_momentum(first=pl.date(1963, 6, 1), last=pl.date(2012, 11, 1))\nBuild the seven BEM momentum signals from legacy CRSP monthly returns.\nEach signal compounds finite returns in its calendar-month window. A signal is missing when its window has too few observed returns. The output covers rows in the CRSP monthly stock file. Join it to the formation-month universe separately.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nfirst\npolars.Expr\nFirst formation month, inclusive.\npl.date(1963, 6, 1)\n\n\nlast\npolars.Expr\nLast formation month, inclusive.\npl.date(2012, 11, 1)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nStock-month keys and seven signals in percentage points. mom, lag12, and lag6 exclude the formation month. r12m, r9m, r6m, and r3m include it.",
     "crumbs": [
       "Reference",
       "Data and Parquet",
-      "build_book_to_market"
+      "build_momentum"
     ]
   },
   {
-    "objectID": "reference/build_book_to_market.html#parameters",
-    "href": "reference/build_book_to_market.html#parameters",
-    "title": "build_book_to_market",
+    "objectID": "reference/build_momentum.html#parameters",
+    "href": "reference/build_momentum.html#parameters",
+    "title": "build_momentum",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nsizes\npl.DataFrame | pl.LazyFrame\nThe stock-month capitalization table from build_sizes().\nrequired\n\n\nccm_date\nCCMDate\nDate for checking CCM links, \"december_31\" or \"fiscal_year_end\".\n'december_31'\n\n\ncusip_fallback\nCUSIPFallback | None\nTry \"unlinked_permnos\", \"unlinked_gvkeys\", or None for CCM only. CUSIP validity is checked on the fiscal year-end.\n'unlinked_permnos'\n\n\none_security_per_firm\nbool\nFor the annual methodologies sample, select the valid CCM link with the earliest start per firm and book year, breaking ties with the lowest PERMNO. The default keeps all valid links for the monthly analyses.\nFalse",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nfirst\npolars.Expr\nFirst formation month, inclusive.\npl.date(1963, 6, 1)\n\n\nlast\npolars.Expr\nLast formation month, inclusive.\npl.date(2012, 11, 1)",
     "crumbs": [
       "Reference",
       "Data and Parquet",
-      "build_book_to_market"
+      "build_momentum"
     ]
   },
   {
-    "objectID": "reference/build_book_to_market.html#returns",
-    "href": "reference/build_book_to_market.html#returns",
-    "title": "build_book_to_market",
+    "objectID": "reference/build_momentum.html#returns",
+    "href": "reference/build_momentum.html#returns",
+    "title": "build_momentum",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nQuery for stock-month keys, book year, book equity, prior December market capitalization, and book-to-market measures.",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nStock-month keys and seven signals in percentage points. mom, lag12, and lag6 exclude the formation month. r12m, r9m, r6m, and r3m include it.",
     "crumbs": [
       "Reference",
       "Data and Parquet",
-      "build_book_to_market"
+      "build_momentum"
     ]
   },
   {
-    "objectID": "reference/build_annual_panel.html",
-    "href": "reference/build_annual_panel.html",
-    "title": "build_annual_panel",
+    "objectID": "reference/build_bm.html",
+    "href": "reference/build_bm.html",
+    "title": "build_bm",
     "section": "",
-    "text": "eap_pl.build_annual_panel(\n    start_year=1988,\n    end_year=2012,\n    *,\n    annual_betas=None,\n    vintage=None,\n    ccm_date='fiscal_year_end',\n    cusip_fallback='unlinked_permnos',\n    one_security_per_firm=True,\n)\nJoin December stock characteristics to next-year excess returns.\nThe beta sample defines the stock-year rows. Signed book-to-market uses one security per firm and book year by default, with CCM links checked at the fiscal year-end as in Chapter 4. The next-year excess return compounds available monthly CRSP returns and subtracts the compounded risk-free return, which requires all 12 months. The final formation year has no next-year return because the sample ends in that calendar year.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nstart_year\nint\nFirst formation year, inclusive.\n1988\n\n\nend_year\nint\nLast formation year and last calendar year of returns, inclusive.\n2012\n\n\nannual_betas\npl.DataFrame | pl.LazyFrame | None\nOptional December estimates to reuse from load_annual_betas(). Supply every stock-year needed for the panel.\nNone\n\n\nvintage\nstr | int | None\nFrench archive vintage in YYYYMM format for daily beta estimation and the monthly risk-free rate, or None for WRDS.\nNone\n\n\nccm_date\nCCMDate\nCCM link date passed to build_bm(): \"fiscal_year_end\" or \"december_31\".\n'fiscal_year_end'\n\n\ncusip_fallback\nCUSIPFallback | None\nPass \"unlinked_permnos\", \"unlinked_gvkeys\", or None (CCM only) to build_bm().\n'unlinked_permnos'\n\n\none_security_per_firm\nbool\nPass False to keep all linked share classes.\nTrue\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nStock-year observations with permno, year, Beta, market capitalization in millions (MktCap), its log (Size), signed book-to-market (BM), and next-year excess return in percentage points (excess).",
+    "text": "eap_pl.build_bm(\n    sizes,\n    *,\n    ccm_date='december_31',\n    cusip_fallback='unlinked_permnos',\n    one_security_per_firm=False,\n)\nConstruct monthly book-to-market using prior-year fiscal book equity.\nUses link_annual_crsp_compustat() to identify each security’s firm. The default uses Chapter 10’s December 31 CCM link and tries historical CUSIPs for unmatched securities. Each ratio becomes available the June after the book year. The output includes signed ratios for the annual methods chapters and positive ratios for the monthly value replication.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nsizes\npolars.DataFrame or polars.LazyFrame\nThe stock-month capitalization table from build_sizes().\nrequired\n\n\nccm_date\nCCMDate\nDate for checking CCM links, \"december_31\" or \"fiscal_year_end\".\n'december_31'\n\n\ncusip_fallback\nCUSIPFallback | None\nTry \"unlinked_permnos\", \"unlinked_gvkeys\", or None for CCM only. CUSIP validity is checked on the fiscal year-end.\n'unlinked_permnos'\n\n\none_security_per_firm\nbool\nFor the annual methodologies sample, select the valid CCM link with the earliest start per firm and book year, breaking ties with the lowest PERMNO. The default keeps all valid links for the monthly analyses.\nFalse\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nStock-month keys, book year, book equity, prior December market capitalization, and book-to-market measures. The result has the same frame type as sizes.",
     "crumbs": [
       "Reference",
       "Data and Parquet",
-      "build_annual_panel"
+      "build_bm"
     ]
   },
   {
-    "objectID": "reference/build_annual_panel.html#parameters",
-    "href": "reference/build_annual_panel.html#parameters",
-    "title": "build_annual_panel",
+    "objectID": "reference/build_bm.html#parameters",
+    "href": "reference/build_bm.html#parameters",
+    "title": "build_bm",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nstart_year\nint\nFirst formation year, inclusive.\n1988\n\n\nend_year\nint\nLast formation year and last calendar year of returns, inclusive.\n2012\n\n\nannual_betas\npl.DataFrame | pl.LazyFrame | None\nOptional December estimates to reuse from load_annual_betas(). Supply every stock-year needed for the panel.\nNone\n\n\nvintage\nstr | int | None\nFrench archive vintage in YYYYMM format for daily beta estimation and the monthly risk-free rate, or None for WRDS.\nNone\n\n\nccm_date\nCCMDate\nCCM link date passed to build_bm(): \"fiscal_year_end\" or \"december_31\".\n'fiscal_year_end'\n\n\ncusip_fallback\nCUSIPFallback | None\nPass \"unlinked_permnos\", \"unlinked_gvkeys\", or None (CCM only) to build_bm().\n'unlinked_permnos'\n\n\none_security_per_firm\nbool\nPass False to keep all linked share classes.\nTrue",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nsizes\npolars.DataFrame or polars.LazyFrame\nThe stock-month capitalization table from build_sizes().\nrequired\n\n\nccm_date\nCCMDate\nDate for checking CCM links, \"december_31\" or \"fiscal_year_end\".\n'december_31'\n\n\ncusip_fallback\nCUSIPFallback | None\nTry \"unlinked_permnos\", \"unlinked_gvkeys\", or None for CCM only. CUSIP validity is checked on the fiscal year-end.\n'unlinked_permnos'\n\n\none_security_per_firm\nbool\nFor the annual methodologies sample, select the valid CCM link with the earliest start per firm and book year, breaking ties with the lowest PERMNO. The default keeps all valid links for the monthly analyses.\nFalse",
     "crumbs": [
       "Reference",
       "Data and Parquet",
-      "build_annual_panel"
+      "build_bm"
     ]
   },
   {
-    "objectID": "reference/build_annual_panel.html#returns",
-    "href": "reference/build_annual_panel.html#returns",
-    "title": "build_annual_panel",
+    "objectID": "reference/build_bm.html#returns",
+    "href": "reference/build_bm.html#returns",
+    "title": "build_bm",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nStock-year observations with permno, year, Beta, market capitalization in millions (MktCap), its log (Size), signed book-to-market (BM), and next-year excess return in percentage points (excess).",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nStock-month keys, book year, book equity, prior December market capitalization, and book-to-market measures. The result has the same frame type as sizes.",
     "crumbs": [
       "Reference",
       "Data and Parquet",
-      "build_annual_panel"
+      "build_bm"
     ]
   },
   {
-    "objectID": "reference/bivariate_months.html",
-    "href": "reference/bivariate_months.html",
-    "title": "bivariate_months",
+    "objectID": "reference/bivariate_panel.html",
+    "href": "reference/bivariate_panel.html",
+    "title": "bivariate_panel",
     "section": "",
-    "text": "eap_pl.bivariate_months(\n    panel,\n    control,\n    variable,\n    *,\n    nyse,\n    dependent,\n    quantile_method='linear',\n)\nForm monthly quintile portfolios on a control and a target.\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame\nStock-month data containing month, next-month excess and market in percentage points, cap, the sort variables, and exchcd for NYSE breakpoints.\nrequired\n\n\ncontrol\nstr\nCharacteristic used to form the control groups.\nrequired\n\n\nvariable\nstr\nTarget characteristic.\nrequired\n\n\nnyse\nbool\nCompute cutoffs from NYSE stocks when true and all stocks in the sample otherwise.\nrequired\n\n\ndependent\nbool\nSet target cutoffs within each control quintile when true and within the entire monthly sample otherwise.\nrequired\n\n\nquantile_method\nstr\nBreakpoint estimator passed to assign_portfolio() for both sorts.\n'linear'\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nOne row per month and occupied control-target cell, with equal-weighted (EW) and value-weighted (VW) returns and the market excess return (market).",
+    "text": "eap_pl.bivariate_panel(monthly, value, *, independent, spread_only=False)\nReport means and quintile spreads from a monthly two-way sort.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nmonthly\npolars.DataFrame or polars.LazyFrame\nMonthly cell returns from bivariate_months().\nrequired\n\n\nvalue\nstr\nReturn column, usually EW or VW.\nrequired\n\n\nindependent\nbool\nInclude averages and spreads in both sort dimensions for independently sorted portfolios.\nrequired\n\n\nspread_only\nbool\nReturn two abbreviated tables covering target portfolios averaged across controls and target spreads by control.\nFalse\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\nFrameT | tuple[FrameT, FrameT]\nA formatted panel of means and spreads, or two abbreviated panels when spread_only is true. Each has the same frame type as monthly.",
     "crumbs": [
       "Reference",
       "Portfolios and inference",
-      "bivariate_months"
+      "bivariate_panel"
     ]
   },
   {
-    "objectID": "reference/bivariate_months.html#parameters",
-    "href": "reference/bivariate_months.html#parameters",
-    "title": "bivariate_months",
+    "objectID": "reference/bivariate_panel.html#parameters",
+    "href": "reference/bivariate_panel.html#parameters",
+    "title": "bivariate_panel",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame\nStock-month data containing month, next-month excess and market in percentage points, cap, the sort variables, and exchcd for NYSE breakpoints.\nrequired\n\n\ncontrol\nstr\nCharacteristic used to form the control groups.\nrequired\n\n\nvariable\nstr\nTarget characteristic.\nrequired\n\n\nnyse\nbool\nCompute cutoffs from NYSE stocks when true and all stocks in the sample otherwise.\nrequired\n\n\ndependent\nbool\nSet target cutoffs within each control quintile when true and within the entire monthly sample otherwise.\nrequired\n\n\nquantile_method\nstr\nBreakpoint estimator passed to assign_portfolio() for both sorts.\n'linear'",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nmonthly\npolars.DataFrame or polars.LazyFrame\nMonthly cell returns from bivariate_months().\nrequired\n\n\nvalue\nstr\nReturn column, usually EW or VW.\nrequired\n\n\nindependent\nbool\nInclude averages and spreads in both sort dimensions for independently sorted portfolios.\nrequired\n\n\nspread_only\nbool\nReturn two abbreviated tables covering target portfolios averaged across controls and target spreads by control.\nFalse",
     "crumbs": [
       "Reference",
       "Portfolios and inference",
-      "bivariate_months"
+      "bivariate_panel"
     ]
   },
   {
-    "objectID": "reference/bivariate_months.html#returns",
-    "href": "reference/bivariate_months.html#returns",
-    "title": "bivariate_months",
+    "objectID": "reference/bivariate_panel.html#returns",
+    "href": "reference/bivariate_panel.html#returns",
+    "title": "bivariate_panel",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nOne row per month and occupied control-target cell, with equal-weighted (EW) and value-weighted (VW) returns and the market excess return (market).",
+    "text": "Name\nType\nDescription\n\n\n\n\n\nFrameT | tuple[FrameT, FrameT]\nA formatted panel of means and spreads, or two abbreviated panels when spread_only is true. Each has the same frame type as monthly.",
     "crumbs": [
       "Reference",
       "Portfolios and inference",
-      "bivariate_months"
+      "bivariate_panel"
+    ]
+  },
+  {
+    "objectID": "reference/assign_portfolio.html",
+    "href": "reference/assign_portfolio.html",
+    "title": "assign_portfolio",
+    "section": "",
+    "text": "eap_pl.assign_portfolio(\n    data,\n    variable,\n    bins,\n    group,\n    *,\n    nyse=False,\n    label='portfolio',\n    assign_ties='lower',\n    quantile_method='linear',\n)\nAssign stocks to portfolios using group-specific breakpoints.\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\ndata\npolars.DataFrame or polars.LazyFrame\nStocks to sort.\nrequired\n\n\nvariable\nstr\nColumn containing the sort values.\nrequired\n\n\nbins\nint or polars.DataFrame or polars.LazyFrame\nNumber of equally spaced quantile portfolios, or a table with one row per group. Supply the group keys and the interior breakpoint columns in ascending order.\nrequired\n\n\ngroup\nstr or list[str]\nColumns identifying the cross-section.\nrequired\n\n\nnyse\nbool\nUse only observations with exchcd == 1 to calculate quantiles. Applies when bins is an integer.\nFalse\n\n\nlabel\nstr\nName of the portfolio column.\n'portfolio'\n\n\nassign_ties\nstr\nWhere to place a stock exactly on a breakpoint. Use “lower” (the default), “upper”, or “both”. With repeated breakpoints, “both” assigns the stock to every interval that contains it.\n'lower'\n\n\nquantile_method\nstr\nHow to calculate breakpoints when bins is an integer. Defaults to \"linear\" (R type 7). See EAPExprNamespace.quantile() for the StatsPAI and NumPy method names.\n'linear'\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nInput rows with 1-based portfolio numbers. Missing sort values or breakpoints give a null assignment. With “both”, a stock may produce several rows. The frame type follows data, including when bins is a table.",
+    "crumbs": [
+      "Reference",
+      "Portfolios and inference",
+      "assign_portfolio"
+    ]
+  },
+  {
+    "objectID": "reference/assign_portfolio.html#parameters",
+    "href": "reference/assign_portfolio.html#parameters",
+    "title": "assign_portfolio",
+    "section": "",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\ndata\npolars.DataFrame or polars.LazyFrame\nStocks to sort.\nrequired\n\n\nvariable\nstr\nColumn containing the sort values.\nrequired\n\n\nbins\nint or polars.DataFrame or polars.LazyFrame\nNumber of equally spaced quantile portfolios, or a table with one row per group. Supply the group keys and the interior breakpoint columns in ascending order.\nrequired\n\n\ngroup\nstr or list[str]\nColumns identifying the cross-section.\nrequired\n\n\nnyse\nbool\nUse only observations with exchcd == 1 to calculate quantiles. Applies when bins is an integer.\nFalse\n\n\nlabel\nstr\nName of the portfolio column.\n'portfolio'\n\n\nassign_ties\nstr\nWhere to place a stock exactly on a breakpoint. Use “lower” (the default), “upper”, or “both”. With repeated breakpoints, “both” assigns the stock to every interval that contains it.\n'lower'\n\n\nquantile_method\nstr\nHow to calculate breakpoints when bins is an integer. Defaults to \"linear\" (R type 7). See EAPExprNamespace.quantile() for the StatsPAI and NumPy method names.\n'linear'",
+    "crumbs": [
+      "Reference",
+      "Portfolios and inference",
+      "assign_portfolio"
+    ]
+  },
+  {
+    "objectID": "reference/assign_portfolio.html#returns",
+    "href": "reference/assign_portfolio.html#returns",
+    "title": "assign_portfolio",
+    "section": "",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nInput rows with 1-based portfolio numbers. Missing sort values or breakpoints give a null assignment. With “both”, a stock may produce several rows. The frame type follows data, including when bins is a table.",
+    "crumbs": [
+      "Reference",
+      "Portfolios and inference",
+      "assign_portfolio"
     ]
   },
   {
@@ -786,7 +846,7 @@
     "href": "reference/adjusted_window.html",
     "title": "adjusted_window",
     "section": "",
-    "text": "eap_pl.adjusted_window(returns, anchors, predictors, lead, *, joint=False)\nCalculate twelve-month regression sums using market returns observable at formation.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nreturns\npl.DataFrame\nDaily observations from load_daily_beta_inputs(), including days_left, the number of later trading days in each month.\nrequired\n\n\nanchors\npl.DataFrame\nEligible permno and month pairs.\nrequired\n\n\npredictors\nSequence[str]\nMarket return columns for the regressions.\nrequired\n\n\nlead\nint\nLongest market lead in trading days (one for Scholes–Williams or five for Dimson).\nrequired\n\n\njoint\nbool\nInclude cross-products between predictors for a joint regression.\nFalse\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nRegression sums for formation dates with at least 200 observations after excluding the last lead trading days of the formation month.",
+    "text": "eap_pl.adjusted_window(returns, anchors, predictors, lead, *, joint=False)\nCalculate twelve-month regression sums using market returns observable at formation.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nreturns\npolars.DataFrame or polars.LazyFrame\nDaily observations from load_daily_beta_inputs(), including days_left, the number of later trading days in each month.\nrequired\n\n\nanchors\npl.DataFrame | pl.LazyFrame\nEligible permno and month pairs.\nrequired\n\n\npredictors\nSequence[str]\nMarket return columns for the regressions.\nrequired\n\n\nlead\nint\nLongest market lead in trading days (one for Scholes–Williams or five for Dimson).\nrequired\n\n\njoint\nbool\nInclude cross-products between predictors for a joint regression.\nFalse\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nRegression sums for formation dates with at least 200 observations after excluding the last lead trading days of the formation month. The result has the same frame type as returns.",
     "crumbs": [
       "Reference",
       "Daily beta estimation",
@@ -798,7 +858,7 @@
     "href": "reference/adjusted_window.html#parameters",
     "title": "adjusted_window",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nreturns\npl.DataFrame\nDaily observations from load_daily_beta_inputs(), including days_left, the number of later trading days in each month.\nrequired\n\n\nanchors\npl.DataFrame\nEligible permno and month pairs.\nrequired\n\n\npredictors\nSequence[str]\nMarket return columns for the regressions.\nrequired\n\n\nlead\nint\nLongest market lead in trading days (one for Scholes–Williams or five for Dimson).\nrequired\n\n\njoint\nbool\nInclude cross-products between predictors for a joint regression.\nFalse",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nreturns\npolars.DataFrame or polars.LazyFrame\nDaily observations from load_daily_beta_inputs(), including days_left, the number of later trading days in each month.\nrequired\n\n\nanchors\npl.DataFrame | pl.LazyFrame\nEligible permno and month pairs.\nrequired\n\n\npredictors\nSequence[str]\nMarket return columns for the regressions.\nrequired\n\n\nlead\nint\nLongest market lead in trading days (one for Scholes–Williams or five for Dimson).\nrequired\n\n\njoint\nbool\nInclude cross-products between predictors for a joint regression.\nFalse",
     "crumbs": [
       "Reference",
       "Daily beta estimation",
@@ -810,7 +870,7 @@
     "href": "reference/adjusted_window.html#returns",
     "title": "adjusted_window",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nRegression sums for formation dates with at least 200 observations after excluding the last lead trading days of the formation month.",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nRegression sums for formation dates with at least 200 observations after excluding the last lead trading days of the formation month. The result has the same frame type as returns.",
     "crumbs": [
       "Reference",
       "Daily beta estimation",
@@ -942,7 +1002,7 @@
     "href": "index.html",
     "title": "eap_pl",
     "section": "",
-    "text": "eap_pl provides the shared Polars calculations used in Empirical Asset Pricing: A Python Reader’s Companion. The function reference lists the expected columns, return units, and output for each helper."
+    "text": "eap_pl provides the shared Polars calculations used in Empirical Asset Pricing: A Python Reader’s Companion. The function reference lists the expected columns, return units, and output for each helper.\nTable transformations accept a Polars DataFrame or LazyFrame and return the same type as the primary table argument. For example, the stocks determine the result type for a portfolio sort even when the supplied breakpoints have a different frame type. Rolling beta, skewness, and volatility estimates follow the formation dates supplied as anchors, and rolling_ols() follows its return panel, data."
   },
   {
     "objectID": "index.html#installation",
@@ -1023,7 +1083,7 @@
     "href": "reference/add_anchors.html",
     "title": "add_anchors",
     "section": "",
-    "text": "add_anchors\neap_pl.add_anchors(monthly, anchors)\nAdd formation months to the return history before rolling the sums.\nSupply monthly sums from monthly_moments() and formation dates with columns permno and month, each unique by stock and month. The result retains dates from either input, sorted by stock and month.",
+    "text": "add_anchors\neap_pl.add_anchors(monthly, anchors)\nAdd formation months to the return history before rolling the sums.\nSupply monthly sums from monthly_moments() and formation dates with columns permno and month, each unique by stock and month. The result retains dates from either input, sorted by stock and month, with the frame type of monthly.",
     "crumbs": [
       "Reference",
       "Daily beta estimation",
@@ -1031,255 +1091,267 @@
     ]
   },
   {
-    "objectID": "reference/assign_portfolio.html",
-    "href": "reference/assign_portfolio.html",
-    "title": "assign_portfolio",
+    "objectID": "reference/as_eager.html",
+    "href": "reference/as_eager.html",
+    "title": "as_eager",
     "section": "",
-    "text": "eap_pl.assign_portfolio(\n    data,\n    variable,\n    bins,\n    group,\n    *,\n    nyse=False,\n    label='portfolio',\n    assign_ties='lower',\n    quantile_method='linear',\n)\nAssign stocks to portfolios using group-specific breakpoints.\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\ndata\npolars.DataFrame or polars.LazyFrame\nStocks to sort.\nrequired\n\n\nvariable\nstr\nColumn containing the sort values.\nrequired\n\n\nbins\nint or polars.DataFrame\nNumber of equally spaced quantile portfolios, or a table with one row per group. Supply the group keys and the interior breakpoint columns in ascending order.\nrequired\n\n\ngroup\nstr or list[str]\nColumns identifying the cross-section.\nrequired\n\n\nnyse\nbool\nUse only observations with exchcd == 1 to calculate quantiles. Applies when bins is an integer.\nFalse\n\n\nlabel\nstr\nName of the portfolio column.\n'portfolio'\n\n\nassign_ties\nstr\nWhere to place a stock exactly on a breakpoint. Use “lower” (the default), “upper”, or “both”. With repeated breakpoints, “both” assigns the stock to every interval that contains it.\n'lower'\n\n\nquantile_method\nstr\nHow to calculate breakpoints when bins is an integer. Defaults to \"linear\" (R type 7). See EAPExprNamespace.quantile() for the StatsPAI and NumPy method names.\n'linear'\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nInput rows with 1-based portfolio numbers. Missing sort values or breakpoints give a null assignment. With “both”, a stock may produce several rows.",
-    "crumbs": [
-      "Reference",
-      "Portfolios and inference",
-      "assign_portfolio"
-    ]
-  },
-  {
-    "objectID": "reference/assign_portfolio.html#parameters",
-    "href": "reference/assign_portfolio.html#parameters",
-    "title": "assign_portfolio",
-    "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\ndata\npolars.DataFrame or polars.LazyFrame\nStocks to sort.\nrequired\n\n\nvariable\nstr\nColumn containing the sort values.\nrequired\n\n\nbins\nint or polars.DataFrame\nNumber of equally spaced quantile portfolios, or a table with one row per group. Supply the group keys and the interior breakpoint columns in ascending order.\nrequired\n\n\ngroup\nstr or list[str]\nColumns identifying the cross-section.\nrequired\n\n\nnyse\nbool\nUse only observations with exchcd == 1 to calculate quantiles. Applies when bins is an integer.\nFalse\n\n\nlabel\nstr\nName of the portfolio column.\n'portfolio'\n\n\nassign_ties\nstr\nWhere to place a stock exactly on a breakpoint. Use “lower” (the default), “upper”, or “both”. With repeated breakpoints, “both” assigns the stock to every interval that contains it.\n'lower'\n\n\nquantile_method\nstr\nHow to calculate breakpoints when bins is an integer. Defaults to \"linear\" (R type 7). See EAPExprNamespace.quantile() for the StatsPAI and NumPy method names.\n'linear'",
-    "crumbs": [
-      "Reference",
-      "Portfolios and inference",
-      "assign_portfolio"
-    ]
-  },
-  {
-    "objectID": "reference/assign_portfolio.html#returns",
-    "href": "reference/assign_portfolio.html#returns",
-    "title": "assign_portfolio",
-    "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nInput rows with 1-based portfolio numbers. Missing sort values or breakpoints give a null assignment. With “both”, a stock may produce several rows.",
-    "crumbs": [
-      "Reference",
-      "Portfolios and inference",
-      "assign_portfolio"
-    ]
-  },
-  {
-    "objectID": "reference/bivariate_panel.html",
-    "href": "reference/bivariate_panel.html",
-    "title": "bivariate_panel",
-    "section": "",
-    "text": "eap_pl.bivariate_panel(monthly, value, *, independent, spread_only=False)\nReport means and quintile spreads from a monthly two-way sort.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nmonthly\npolars.DataFrame\nMonthly cell returns from bivariate_months().\nrequired\n\n\nvalue\nstr\nReturn column, usually EW or VW.\nrequired\n\n\nindependent\nbool\nInclude averages and spreads in both sort dimensions for independently sorted portfolios.\nrequired\n\n\nspread_only\nbool\nReturn two abbreviated tables covering target portfolios averaged across controls and target spreads by control.\nFalse\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or tuple[polars.DataFrame, polars.DataFrame]\nA formatted panel of means and spreads, or two abbreviated panels when spread_only is true.",
-    "crumbs": [
-      "Reference",
-      "Portfolios and inference",
-      "bivariate_panel"
-    ]
-  },
-  {
-    "objectID": "reference/bivariate_panel.html#parameters",
-    "href": "reference/bivariate_panel.html#parameters",
-    "title": "bivariate_panel",
-    "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nmonthly\npolars.DataFrame\nMonthly cell returns from bivariate_months().\nrequired\n\n\nvalue\nstr\nReturn column, usually EW or VW.\nrequired\n\n\nindependent\nbool\nInclude averages and spreads in both sort dimensions for independently sorted portfolios.\nrequired\n\n\nspread_only\nbool\nReturn two abbreviated tables covering target portfolios averaged across controls and target spreads by control.\nFalse",
-    "crumbs": [
-      "Reference",
-      "Portfolios and inference",
-      "bivariate_panel"
-    ]
-  },
-  {
-    "objectID": "reference/bivariate_panel.html#returns",
-    "href": "reference/bivariate_panel.html#returns",
-    "title": "bivariate_panel",
-    "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or tuple[polars.DataFrame, polars.DataFrame]\nA formatted panel of means and spreads, or two abbreviated panels when spread_only is true.",
-    "crumbs": [
-      "Reference",
-      "Portfolios and inference",
-      "bivariate_panel"
-    ]
-  },
-  {
-    "objectID": "reference/build_bm.html",
-    "href": "reference/build_bm.html",
-    "title": "build_bm",
-    "section": "",
-    "text": "eap_pl.build_bm(\n    sizes,\n    *,\n    ccm_date='december_31',\n    cusip_fallback='unlinked_permnos',\n    one_security_per_firm=False,\n)\nConstruct monthly book-to-market using prior-year fiscal book equity.\nUses link_annual_crsp_compustat() to identify each security’s firm. The default uses Chapter 10’s December 31 CCM link and tries historical CUSIPs for unmatched securities. Each ratio becomes available the June after the book year. The output includes signed ratios for the annual methods chapters and positive ratios for the monthly value replication.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nsizes\npl.DataFrame | pl.LazyFrame\nThe stock-month capitalization table from build_sizes().\nrequired\n\n\nccm_date\nCCMDate\nDate for checking CCM links, \"december_31\" or \"fiscal_year_end\".\n'december_31'\n\n\ncusip_fallback\nCUSIPFallback | None\nTry \"unlinked_permnos\", \"unlinked_gvkeys\", or None for CCM only. CUSIP validity is checked on the fiscal year-end.\n'unlinked_permnos'\n\n\none_security_per_firm\nbool\nFor the annual methodologies sample, select the valid CCM link with the earliest start per firm and book year, breaking ties with the lowest PERMNO. The default keeps all valid links for the monthly analyses.\nFalse\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nQuery for stock-month keys, book year, book equity, prior December market capitalization, and book-to-market measures.",
+    "text": "eap_pl.as_eager(frame)\nCollect a lazy query or reuse a DataFrame already held in memory.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nframe\npl.DataFrame | pl.LazyFrame\nThe table needed for an operation such as a regression fit.\nrequired\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nThe observations in frame.",
     "crumbs": [
       "Reference",
       "Data and Parquet",
-      "build_bm"
+      "as_eager"
     ]
   },
   {
-    "objectID": "reference/build_bm.html#parameters",
-    "href": "reference/build_bm.html#parameters",
-    "title": "build_bm",
+    "objectID": "reference/as_eager.html#parameters",
+    "href": "reference/as_eager.html#parameters",
+    "title": "as_eager",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nsizes\npl.DataFrame | pl.LazyFrame\nThe stock-month capitalization table from build_sizes().\nrequired\n\n\nccm_date\nCCMDate\nDate for checking CCM links, \"december_31\" or \"fiscal_year_end\".\n'december_31'\n\n\ncusip_fallback\nCUSIPFallback | None\nTry \"unlinked_permnos\", \"unlinked_gvkeys\", or None for CCM only. CUSIP validity is checked on the fiscal year-end.\n'unlinked_permnos'\n\n\none_security_per_firm\nbool\nFor the annual methodologies sample, select the valid CCM link with the earliest start per firm and book year, breaking ties with the lowest PERMNO. The default keeps all valid links for the monthly analyses.\nFalse",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nframe\npl.DataFrame | pl.LazyFrame\nThe table needed for an operation such as a regression fit.\nrequired",
     "crumbs": [
       "Reference",
       "Data and Parquet",
-      "build_bm"
+      "as_eager"
     ]
   },
   {
-    "objectID": "reference/build_bm.html#returns",
-    "href": "reference/build_bm.html#returns",
-    "title": "build_bm",
+    "objectID": "reference/as_eager.html#returns",
+    "href": "reference/as_eager.html#returns",
+    "title": "as_eager",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nQuery for stock-month keys, book year, book equity, prior December market capitalization, and book-to-market measures.",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nThe observations in frame.",
     "crumbs": [
       "Reference",
       "Data and Parquet",
-      "build_bm"
+      "as_eager"
     ]
   },
   {
-    "objectID": "reference/build_momentum.html",
-    "href": "reference/build_momentum.html",
-    "title": "build_momentum",
+    "objectID": "reference/bivariate_months.html",
+    "href": "reference/bivariate_months.html",
+    "title": "bivariate_months",
     "section": "",
-    "text": "eap_pl.build_momentum(first=pl.date(1963, 6, 1), last=pl.date(2012, 11, 1))\nBuild the seven BEM momentum signals from legacy CRSP monthly returns.\nEach signal compounds finite returns in its calendar-month window. A signal is missing when its window has too few observed returns. The output covers rows in the CRSP monthly stock file. Join it to the formation-month universe separately.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nfirst\npolars.Expr\nFirst formation month, inclusive.\npl.date(1963, 6, 1)\n\n\nlast\npolars.Expr\nLast formation month, inclusive.\npl.date(2012, 11, 1)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nStock-month keys and seven signals in percentage points. mom, lag12, and lag6 exclude the formation month. r12m, r9m, r6m, and r3m include it.",
+    "text": "eap_pl.bivariate_months(\n    panel,\n    control,\n    variable,\n    *,\n    nyse,\n    dependent,\n    quantile_method='linear',\n)\nForm monthly quintile portfolios on a control and a target.\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame or polars.LazyFrame\nStock-month data containing month, next-month excess and market in percentage points, cap, the sort variables, and exchcd for NYSE breakpoints.\nrequired\n\n\ncontrol\nstr\nCharacteristic used to form the control groups.\nrequired\n\n\nvariable\nstr\nTarget characteristic.\nrequired\n\n\nnyse\nbool\nCompute cutoffs from NYSE stocks when true and all stocks in the sample otherwise.\nrequired\n\n\ndependent\nbool\nSet target cutoffs within each control quintile when true and within the entire monthly sample otherwise.\nrequired\n\n\nquantile_method\nstr\nBreakpoint estimator passed to assign_portfolio() for both sorts.\n'linear'\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nOne row per month and occupied control-target cell, with equal-weighted (EW) and value-weighted (VW) returns and the market excess return (market).",
+    "crumbs": [
+      "Reference",
+      "Portfolios and inference",
+      "bivariate_months"
+    ]
+  },
+  {
+    "objectID": "reference/bivariate_months.html#parameters",
+    "href": "reference/bivariate_months.html#parameters",
+    "title": "bivariate_months",
+    "section": "",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame or polars.LazyFrame\nStock-month data containing month, next-month excess and market in percentage points, cap, the sort variables, and exchcd for NYSE breakpoints.\nrequired\n\n\ncontrol\nstr\nCharacteristic used to form the control groups.\nrequired\n\n\nvariable\nstr\nTarget characteristic.\nrequired\n\n\nnyse\nbool\nCompute cutoffs from NYSE stocks when true and all stocks in the sample otherwise.\nrequired\n\n\ndependent\nbool\nSet target cutoffs within each control quintile when true and within the entire monthly sample otherwise.\nrequired\n\n\nquantile_method\nstr\nBreakpoint estimator passed to assign_portfolio() for both sorts.\n'linear'",
+    "crumbs": [
+      "Reference",
+      "Portfolios and inference",
+      "bivariate_months"
+    ]
+  },
+  {
+    "objectID": "reference/bivariate_months.html#returns",
+    "href": "reference/bivariate_months.html#returns",
+    "title": "bivariate_months",
+    "section": "",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nOne row per month and occupied control-target cell, with equal-weighted (EW) and value-weighted (VW) returns and the market excess return (market).",
+    "crumbs": [
+      "Reference",
+      "Portfolios and inference",
+      "bivariate_months"
+    ]
+  },
+  {
+    "objectID": "reference/build_annual_panel.html",
+    "href": "reference/build_annual_panel.html",
+    "title": "build_annual_panel",
+    "section": "",
+    "text": "eap_pl.build_annual_panel(\n    start_year=1988,\n    end_year=2012,\n    *,\n    annual_betas=None,\n    vintage=None,\n    ccm_date='fiscal_year_end',\n    cusip_fallback='unlinked_permnos',\n    one_security_per_firm=True,\n)\nJoin December stock characteristics to next-year excess returns.\nThe beta sample defines the stock-year rows. Signed book-to-market uses one security per firm and book year by default, with CCM links checked at the fiscal year-end as in Chapter 4. The next-year excess return compounds available monthly CRSP returns and subtracts the compounded risk-free return, which requires all 12 months. The final formation year has no next-year return because the sample ends in that calendar year.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nstart_year\nint\nFirst formation year, inclusive.\n1988\n\n\nend_year\nint\nLast formation year and last calendar year of returns, inclusive.\n2012\n\n\nannual_betas\npl.DataFrame | pl.LazyFrame | None\nOptional December estimates to reuse from load_annual_betas(). Supply every stock-year needed for the panel.\nNone\n\n\nvintage\nstr | int | None\nFrench archive vintage in YYYYMM format for daily beta estimation and the monthly risk-free rate, or None for WRDS.\nNone\n\n\nccm_date\nCCMDate\nCCM link date passed to build_bm(): \"fiscal_year_end\" or \"december_31\".\n'fiscal_year_end'\n\n\ncusip_fallback\nCUSIPFallback | None\nPass \"unlinked_permnos\", \"unlinked_gvkeys\", or None (CCM only) to build_bm().\n'unlinked_permnos'\n\n\none_security_per_firm\nbool\nPass False to keep all linked share classes.\nTrue\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nStock-year observations with permno, year, Beta, market capitalization in millions (MktCap), its log (Size), signed book-to-market (BM), and next-year excess return in percentage points (excess). The result has the same frame type as annual_betas and defaults to a DataFrame when omitted.",
     "crumbs": [
       "Reference",
       "Data and Parquet",
-      "build_momentum"
+      "build_annual_panel"
     ]
   },
   {
-    "objectID": "reference/build_momentum.html#parameters",
-    "href": "reference/build_momentum.html#parameters",
-    "title": "build_momentum",
+    "objectID": "reference/build_annual_panel.html#parameters",
+    "href": "reference/build_annual_panel.html#parameters",
+    "title": "build_annual_panel",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nfirst\npolars.Expr\nFirst formation month, inclusive.\npl.date(1963, 6, 1)\n\n\nlast\npolars.Expr\nLast formation month, inclusive.\npl.date(2012, 11, 1)",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nstart_year\nint\nFirst formation year, inclusive.\n1988\n\n\nend_year\nint\nLast formation year and last calendar year of returns, inclusive.\n2012\n\n\nannual_betas\npl.DataFrame | pl.LazyFrame | None\nOptional December estimates to reuse from load_annual_betas(). Supply every stock-year needed for the panel.\nNone\n\n\nvintage\nstr | int | None\nFrench archive vintage in YYYYMM format for daily beta estimation and the monthly risk-free rate, or None for WRDS.\nNone\n\n\nccm_date\nCCMDate\nCCM link date passed to build_bm(): \"fiscal_year_end\" or \"december_31\".\n'fiscal_year_end'\n\n\ncusip_fallback\nCUSIPFallback | None\nPass \"unlinked_permnos\", \"unlinked_gvkeys\", or None (CCM only) to build_bm().\n'unlinked_permnos'\n\n\none_security_per_firm\nbool\nPass False to keep all linked share classes.\nTrue",
     "crumbs": [
       "Reference",
       "Data and Parquet",
-      "build_momentum"
+      "build_annual_panel"
     ]
   },
   {
-    "objectID": "reference/build_momentum.html#returns",
-    "href": "reference/build_momentum.html#returns",
-    "title": "build_momentum",
+    "objectID": "reference/build_annual_panel.html#returns",
+    "href": "reference/build_annual_panel.html#returns",
+    "title": "build_annual_panel",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nStock-month keys and seven signals in percentage points. mom, lag12, and lag6 exclude the formation month. r12m, r9m, r6m, and r3m include it.",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nStock-year observations with permno, year, Beta, market capitalization in millions (MktCap), its log (Size), signed book-to-market (BM), and next-year excess return in percentage points (excess). The result has the same frame type as annual_betas and defaults to a DataFrame when omitted.",
     "crumbs": [
       "Reference",
       "Data and Parquet",
-      "build_momentum"
+      "build_annual_panel"
     ]
   },
   {
-    "objectID": "reference/compound_trailing_return.html",
-    "href": "reference/compound_trailing_return.html",
-    "title": "compound_trailing_return",
+    "objectID": "reference/build_book_to_market.html",
+    "href": "reference/build_book_to_market.html",
+    "title": "build_book_to_market",
     "section": "",
-    "text": "eap_pl.compound_trailing_return(returns, name, length, skip, minimum)\nCompound gross stock returns over a trailing calendar-month window.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nreturns\npolars.DataFrame or polars.LazyFrame\nRows with permno, month sorted within each stock, and decimal gross returns in gross. Use nulls for missing gross returns.\nrequired\n\n\nname\nstr\nOutput column name.\nrequired\n\n\nlength\nint\nWindow length in months.\nrequired\n\n\nskip\nint\nNumber of most recent months to exclude.\nrequired\n\n\nminimum\nint\nMinimum number of nonmissing gross returns.\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nStock-month keys and the compounded return in percentage points, with the input frame type.",
+    "text": "eap_pl.build_book_to_market(\n    sizes,\n    *,\n    ccm_date='december_31',\n    cusip_fallback='unlinked_permnos',\n    one_security_per_firm=False,\n)\nConstruct monthly book-to-market using prior-year fiscal book equity.\nUses link_annual_crsp_compustat() to identify each security’s firm. The default uses Chapter 10’s December 31 CCM link and tries historical CUSIPs for unmatched securities. Each ratio becomes available the June after the book year. The output includes signed ratios for the annual methods chapters and positive ratios for the monthly value replication.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nsizes\npolars.DataFrame or polars.LazyFrame\nThe stock-month capitalization table from build_sizes().\nrequired\n\n\nccm_date\nCCMDate\nDate for checking CCM links, \"december_31\" or \"fiscal_year_end\".\n'december_31'\n\n\ncusip_fallback\nCUSIPFallback | None\nTry \"unlinked_permnos\", \"unlinked_gvkeys\", or None for CCM only. CUSIP validity is checked on the fiscal year-end.\n'unlinked_permnos'\n\n\none_security_per_firm\nbool\nFor the annual methodologies sample, select the valid CCM link with the earliest start per firm and book year, breaking ties with the lowest PERMNO. The default keeps all valid links for the monthly analyses.\nFalse\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nStock-month keys, book year, book equity, prior December market capitalization, and book-to-market measures. The result has the same frame type as sizes.",
     "crumbs": [
       "Reference",
-      "Return characteristics",
-      "compound_trailing_return"
+      "Data and Parquet",
+      "build_book_to_market"
     ]
   },
   {
-    "objectID": "reference/compound_trailing_return.html#parameters",
-    "href": "reference/compound_trailing_return.html#parameters",
-    "title": "compound_trailing_return",
+    "objectID": "reference/build_book_to_market.html#parameters",
+    "href": "reference/build_book_to_market.html#parameters",
+    "title": "build_book_to_market",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nreturns\npolars.DataFrame or polars.LazyFrame\nRows with permno, month sorted within each stock, and decimal gross returns in gross. Use nulls for missing gross returns.\nrequired\n\n\nname\nstr\nOutput column name.\nrequired\n\n\nlength\nint\nWindow length in months.\nrequired\n\n\nskip\nint\nNumber of most recent months to exclude.\nrequired\n\n\nminimum\nint\nMinimum number of nonmissing gross returns.\nrequired",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nsizes\npolars.DataFrame or polars.LazyFrame\nThe stock-month capitalization table from build_sizes().\nrequired\n\n\nccm_date\nCCMDate\nDate for checking CCM links, \"december_31\" or \"fiscal_year_end\".\n'december_31'\n\n\ncusip_fallback\nCUSIPFallback | None\nTry \"unlinked_permnos\", \"unlinked_gvkeys\", or None for CCM only. CUSIP validity is checked on the fiscal year-end.\n'unlinked_permnos'\n\n\none_security_per_firm\nbool\nFor the annual methodologies sample, select the valid CCM link with the earliest start per firm and book year, breaking ties with the lowest PERMNO. The default keeps all valid links for the monthly analyses.\nFalse",
     "crumbs": [
       "Reference",
-      "Return characteristics",
-      "compound_trailing_return"
+      "Data and Parquet",
+      "build_book_to_market"
     ]
   },
   {
-    "objectID": "reference/compound_trailing_return.html#returns",
-    "href": "reference/compound_trailing_return.html#returns",
-    "title": "compound_trailing_return",
+    "objectID": "reference/build_book_to_market.html#returns",
+    "href": "reference/build_book_to_market.html#returns",
+    "title": "build_book_to_market",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nStock-month keys and the compounded return in percentage points, with the input frame type.",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nStock-month keys, book year, book equity, prior December market capitalization, and book-to-market measures. The result has the same frame type as sizes.",
     "crumbs": [
       "Reference",
-      "Return characteristics",
-      "compound_trailing_return"
+      "Data and Parquet",
+      "build_book_to_market"
     ]
   },
   {
-    "objectID": "reference/daily_betas.html",
-    "href": "reference/daily_betas.html",
-    "title": "daily_betas",
+    "objectID": "reference/build_sizes.html",
+    "href": "reference/build_sizes.html",
+    "title": "build_sizes",
     "section": "",
-    "text": "eap_pl.daily_betas(anchors, daily_excess, daily_factors, *, windows=None)\nEstimate ordinary, Scholes–Williams, and Dimson betas at each formation month.\nProcesses up to 1,000 stocks at a time.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nanchors\npl.DataFrame\nEligible permno and month pairs, with months dated on the first.\nrequired\n\n\ndaily_excess\npl.LazyFrame\nDaily stock and market excess returns from load_daily_beta_inputs().\nrequired\n\n\ndaily_factors\npl.DataFrame\nTrading-day factor data from the same loader.\nrequired\n\n\nwindows\nMapping[str, tuple[int, int]] | None\nOptional mapping from each ordinary beta’s label to its window in calendar months and its minimum number of daily observations. Defaults to BEM’s one-, three-, six-, twelve-, and 24-month estimates.\nNone\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nA row for every input stock-month with one column per ordinary beta and the twelve-month adjusted estimates SW and D. Missing estimates are null.",
+    "text": "eap_pl.build_sizes(cpi_path='data/cpi-aucns.csv')\nBuild monthly and June-based market capitalization for the BEM sample.\nReads legacy CRSP monthly stock and names records. Retains earlier December capitalizations for book-to-market and marks common-stock eligibility separately from capitalization.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\ncpi_path\nstr | Path\nLocal CPI-U CSV used to express market capitalization in December 2012 dollars.\n'data/cpi-aucns.csv'\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nQuery for stock-month keys, eligibility, exchange code, nominal and real capitalizations, and their logs.",
+    "crumbs": [
+      "Reference",
+      "Data and Parquet",
+      "build_sizes"
+    ]
+  },
+  {
+    "objectID": "reference/build_sizes.html#parameters",
+    "href": "reference/build_sizes.html#parameters",
+    "title": "build_sizes",
+    "section": "",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\ncpi_path\nstr | Path\nLocal CPI-U CSV used to express market capitalization in December 2012 dollars.\n'data/cpi-aucns.csv'",
+    "crumbs": [
+      "Reference",
+      "Data and Parquet",
+      "build_sizes"
+    ]
+  },
+  {
+    "objectID": "reference/build_sizes.html#returns",
+    "href": "reference/build_sizes.html#returns",
+    "title": "build_sizes",
+    "section": "",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nQuery for stock-month keys, eligibility, exchange code, nominal and real capitalizations, and their logs.",
+    "crumbs": [
+      "Reference",
+      "Data and Parquet",
+      "build_sizes"
+    ]
+  },
+  {
+    "objectID": "reference/correlation_matrix.html",
+    "href": "reference/correlation_matrix.html",
+    "title": "correlation_matrix",
+    "section": "",
+    "text": "eap_pl.correlation_matrix(averages, variables)\nPut Pearson correlations below the diagonal and Spearman above it.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\naverages\npolars.DataFrame or polars.LazyFrame or Mapping\nA one-row table of averages using the column names produced by period_correlations(). A mapping from those names to their averages is also accepted.\nrequired\n\n\nvariables\ndict[str, str]\nVariable columns mapped to display labels, in the order used to compute the correlations.\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nA labeled matrix with a blank diagonal. A table retains its frame type. A mapping produces a DataFrame.",
+    "crumbs": [
+      "Reference",
+      "Cross-sectional statistics",
+      "correlation_matrix"
+    ]
+  },
+  {
+    "objectID": "reference/correlation_matrix.html#parameters",
+    "href": "reference/correlation_matrix.html#parameters",
+    "title": "correlation_matrix",
+    "section": "",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\naverages\npolars.DataFrame or polars.LazyFrame or Mapping\nA one-row table of averages using the column names produced by period_correlations(). A mapping from those names to their averages is also accepted.\nrequired\n\n\nvariables\ndict[str, str]\nVariable columns mapped to display labels, in the order used to compute the correlations.\nrequired",
+    "crumbs": [
+      "Reference",
+      "Cross-sectional statistics",
+      "correlation_matrix"
+    ]
+  },
+  {
+    "objectID": "reference/correlation_matrix.html#returns",
+    "href": "reference/correlation_matrix.html#returns",
+    "title": "correlation_matrix",
+    "section": "",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nA labeled matrix with a blank diagonal. A table retains its frame type. A mapping produces a DataFrame.",
+    "crumbs": [
+      "Reference",
+      "Cross-sectional statistics",
+      "correlation_matrix"
+    ]
+  },
+  {
+    "objectID": "reference/daily_slope.html",
+    "href": "reference/daily_slope.html",
+    "title": "daily_slope",
+    "section": "",
+    "text": "daily_slope\neap_pl.daily_slope(market)\nReturn the slope of retrf on market from sums of daily returns.",
     "crumbs": [
       "Reference",
       "Daily beta estimation",
-      "daily_betas"
+      "daily_slope"
     ]
   },
   {
-    "objectID": "reference/daily_betas.html#parameters",
-    "href": "reference/daily_betas.html#parameters",
-    "title": "daily_betas",
+    "objectID": "reference/format_fit.html",
+    "href": "reference/format_fit.html",
+    "title": "format_fit",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nanchors\npl.DataFrame\nEligible permno and month pairs, with months dated on the first.\nrequired\n\n\ndaily_excess\npl.LazyFrame\nDaily stock and market excess returns from load_daily_beta_inputs().\nrequired\n\n\ndaily_factors\npl.DataFrame\nTrading-day factor data from the same loader.\nrequired\n\n\nwindows\nMapping[str, tuple[int, int]] | None\nOptional mapping from each ordinary beta’s label to its window in calendar months and its minimum number of daily observations. Defaults to BEM’s one-, three-, six-, twelve-, and 24-month estimates.\nNone",
-    "crumbs": [
-      "Reference",
-      "Daily beta estimation",
-      "daily_betas"
-    ]
-  },
-  {
-    "objectID": "reference/daily_betas.html#returns",
-    "href": "reference/daily_betas.html#returns",
-    "title": "daily_betas",
-    "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nA row for every input stock-month with one column per ordinary beta and the twelve-month adjusted estimates SW and D. Missing estimates are null.",
-    "crumbs": [
-      "Reference",
-      "Daily beta estimation",
-      "daily_betas"
-    ]
-  },
-  {
-    "objectID": "reference/fama_macbeth_table.html",
-    "href": "reference/fama_macbeth_table.html",
-    "title": "fama_macbeth_table",
-    "section": "",
-    "text": "eap_pl.fama_macbeth_table(panel, specifications, labels, *, digits=2)\nBuild a table of monthly Fama–MacBeth regressions.\nWinsorizes the regressors within formation months at the 0.5th and 99.5th percentiles, then uses six Newey–West lags for inference on average coefficients.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame\nData containing month, next-month excess in percentage points, and the regressors.\nrequired\n\n\nspecifications\nIterable[list[str]]\nRegressor columns for each model.\nrequired\n\n\nlabels\ndict[str, str]\nRegressor columns mapped to display labels in table order.\nrequired\n\n\ndigits\nint\nDecimal places for coefficients and intercepts.\n2\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nFormatted coefficients and t statistics, average adjusted R², and mean monthly sample size by model.",
+    "text": "eap_pl.format_fit(fit, term, *, digits=2)\nFormat a coefficient and its t statistic for a book table.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nfit\nstatspai.EconometricResults\nFit exposing params and tvalues by term.\nrequired\n\n\nterm\nstr\nCoefficient name in the fit.\nrequired\n\n\ndigits\nint\nDecimal places for the coefficient.\n2\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\nstr\nCoefficient and parenthesized t statistic separated by an HTML line break. The t statistic uses two decimal places.",
     "crumbs": [
       "Reference",
       "Portfolios and inference",
-      "fama_macbeth_table"
+      "format_fit"
     ]
   },
   {
-    "objectID": "reference/fama_macbeth_table.html#parameters",
-    "href": "reference/fama_macbeth_table.html#parameters",
-    "title": "fama_macbeth_table",
+    "objectID": "reference/format_fit.html#parameters",
+    "href": "reference/format_fit.html#parameters",
+    "title": "format_fit",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame\nData containing month, next-month excess in percentage points, and the regressors.\nrequired\n\n\nspecifications\nIterable[list[str]]\nRegressor columns for each model.\nrequired\n\n\nlabels\ndict[str, str]\nRegressor columns mapped to display labels in table order.\nrequired\n\n\ndigits\nint\nDecimal places for coefficients and intercepts.\n2",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nfit\nstatspai.EconometricResults\nFit exposing params and tvalues by term.\nrequired\n\n\nterm\nstr\nCoefficient name in the fit.\nrequired\n\n\ndigits\nint\nDecimal places for the coefficient.\n2",
     "crumbs": [
       "Reference",
       "Portfolios and inference",
-      "fama_macbeth_table"
+      "format_fit"
     ]
   },
   {
-    "objectID": "reference/fama_macbeth_table.html#returns",
-    "href": "reference/fama_macbeth_table.html#returns",
-    "title": "fama_macbeth_table",
+    "objectID": "reference/format_fit.html#returns",
+    "href": "reference/format_fit.html#returns",
+    "title": "format_fit",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nFormatted coefficients and t statistics, average adjusted R², and mean monthly sample size by model.",
+    "text": "Name\nType\nDescription\n\n\n\n\n\nstr\nCoefficient and parenthesized t statistic separated by an HTML line break. The t statistic uses two decimal places.",
     "crumbs": [
       "Reference",
       "Portfolios and inference",
-      "fama_macbeth_table"
+      "format_fit"
     ]
   },
   {
@@ -1323,7 +1395,7 @@
     "href": "reference/hac.html",
     "title": "hac",
     "section": "",
-    "text": "eap_pl.hac(formula, data)\nFit a StatsPAI regression with six Newey–West lags.\nThe regression uses the small-sample correction. Supply the rows in time order.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nformula\nstr\nStatsPAI regression formula.\nrequired\n\n\ndata\npolars.DataFrame\nRegression sample in time order.\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\nstatspai.EconometricResults\nFitted coefficients, HAC standard errors, and test statistics.",
+    "text": "eap_pl.hac(formula, data)\nFit a StatsPAI regression with six Newey–West lags.\nThe regression uses the small-sample correction. Supply the rows in time order.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nformula\nstr\nStatsPAI regression formula.\nrequired\n\n\ndata\npl.DataFrame | pl.LazyFrame\nRegression sample in time order.\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\nstatspai.EconometricResults\nFitted coefficients, HAC standard errors, and test statistics.",
     "crumbs": [
       "Reference",
       "Portfolios and inference",
@@ -1335,7 +1407,7 @@
     "href": "reference/hac.html#parameters",
     "title": "hac",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nformula\nstr\nStatsPAI regression formula.\nrequired\n\n\ndata\npolars.DataFrame\nRegression sample in time order.\nrequired",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nformula\nstr\nStatsPAI regression formula.\nrequired\n\n\ndata\npl.DataFrame | pl.LazyFrame\nRegression sample in time order.\nrequired",
     "crumbs": [
       "Reference",
       "Portfolios and inference",
@@ -1359,7 +1431,7 @@
     "href": "reference/link_annual_crsp_compustat.html",
     "title": "link_annual_crsp_compustat",
     "section": "",
-    "text": "eap_pl.link_annual_crsp_compustat(\n    securities,\n    fundamentals,\n    *,\n    ccm_date='december_31',\n    cusip_fallback='unlinked_permnos',\n    one_security_per_firm=False,\n)\nLink annual CRSP securities to Compustat firms using CCM and optional CUSIPs.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nsecurities\npl.DataFrame | pl.LazyFrame\nDecember CRSP sample with columns permno and year. December 31 CCM lookups start from this sample. Fiscal-year-end lookups start from the supplied firms and restrict the final matches to these security-years.\nrequired\n\n\nfundamentals\npl.DataFrame | pl.LazyFrame\nAnnual Compustat observations with gvkey and datadate, already selected to one fiscal year-end per firm and calendar year. CUSIP matching also requires cusip (eight or nine characters).\nrequired\n\n\nccm_date\nCCMDate\nUse the CCM link on December 31 (\"december_31\") or on the firm’s fiscal year-end (\"fiscal_year_end\"). A December CCM link identifies the issuer even when its accounts are missing.\n'december_31'\n\n\ncusip_fallback\nCUSIPFallback | None\n\"unlinked_permnos\" fills only security-years with no valid CCM link. \"unlinked_gvkeys\" tries firm-years without a CCM link and requires a unique CUSIP-matched security per firm-year. A conflict between two firms for one security-year drops that security-year. Use None for CCM alone. Both CUSIP methods check the historical security identifier on the fiscal year-end.\n'unlinked_permnos'\n\n\none_security_per_firm\nbool\nSelect the CCM security with the earliest link start per firm-year, breaking ties by lowest PERMNO. A firm-year without a CCM link may contribute one unambiguous CUSIP match.\nFalse\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nOne row per matched input permno and year, with gvkey and link_source (\"ccm\" or \"cusip\"). Ambiguous security-years are omitted.",
+    "text": "eap_pl.link_annual_crsp_compustat(\n    securities,\n    fundamentals,\n    *,\n    ccm_date='december_31',\n    cusip_fallback='unlinked_permnos',\n    one_security_per_firm=False,\n)\nLink annual CRSP securities to Compustat firms using CCM and optional CUSIPs.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nsecurities\npolars.DataFrame or polars.LazyFrame\nDecember CRSP sample with columns permno and year. December 31 CCM lookups start from this sample. Fiscal-year-end lookups start from the supplied firms and restrict the final matches to these security-years.\nrequired\n\n\nfundamentals\npl.DataFrame | pl.LazyFrame\nAnnual Compustat observations with gvkey and datadate, already selected to one fiscal year-end per firm and calendar year. CUSIP matching also requires cusip (eight or nine characters).\nrequired\n\n\nccm_date\nCCMDate\nUse the CCM link on December 31 (\"december_31\") or on the firm’s fiscal year-end (\"fiscal_year_end\"). A December CCM link identifies the issuer even when its accounts are missing.\n'december_31'\n\n\ncusip_fallback\nCUSIPFallback | None\n\"unlinked_permnos\" fills only security-years with no valid CCM link. \"unlinked_gvkeys\" tries firm-years without a CCM link and requires a unique CUSIP-matched security per firm-year. A conflict between two firms for one security-year drops that security-year. Use None for CCM alone. Both CUSIP methods check the historical security identifier on the fiscal year-end.\n'unlinked_permnos'\n\n\none_security_per_firm\nbool\nSelect the CCM security with the earliest link start per firm-year, breaking ties by lowest PERMNO. A firm-year without a CCM link may contribute one unambiguous CUSIP match.\nFalse\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nOne row per matched input permno and year, with gvkey and link_source (\"ccm\" or \"cusip\"). Ambiguous security-years are omitted. The result has the same frame type as securities.",
     "crumbs": [
       "Reference",
       "Data and Parquet",
@@ -1371,7 +1443,7 @@
     "href": "reference/link_annual_crsp_compustat.html#parameters",
     "title": "link_annual_crsp_compustat",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nsecurities\npl.DataFrame | pl.LazyFrame\nDecember CRSP sample with columns permno and year. December 31 CCM lookups start from this sample. Fiscal-year-end lookups start from the supplied firms and restrict the final matches to these security-years.\nrequired\n\n\nfundamentals\npl.DataFrame | pl.LazyFrame\nAnnual Compustat observations with gvkey and datadate, already selected to one fiscal year-end per firm and calendar year. CUSIP matching also requires cusip (eight or nine characters).\nrequired\n\n\nccm_date\nCCMDate\nUse the CCM link on December 31 (\"december_31\") or on the firm’s fiscal year-end (\"fiscal_year_end\"). A December CCM link identifies the issuer even when its accounts are missing.\n'december_31'\n\n\ncusip_fallback\nCUSIPFallback | None\n\"unlinked_permnos\" fills only security-years with no valid CCM link. \"unlinked_gvkeys\" tries firm-years without a CCM link and requires a unique CUSIP-matched security per firm-year. A conflict between two firms for one security-year drops that security-year. Use None for CCM alone. Both CUSIP methods check the historical security identifier on the fiscal year-end.\n'unlinked_permnos'\n\n\none_security_per_firm\nbool\nSelect the CCM security with the earliest link start per firm-year, breaking ties by lowest PERMNO. A firm-year without a CCM link may contribute one unambiguous CUSIP match.\nFalse",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nsecurities\npolars.DataFrame or polars.LazyFrame\nDecember CRSP sample with columns permno and year. December 31 CCM lookups start from this sample. Fiscal-year-end lookups start from the supplied firms and restrict the final matches to these security-years.\nrequired\n\n\nfundamentals\npl.DataFrame | pl.LazyFrame\nAnnual Compustat observations with gvkey and datadate, already selected to one fiscal year-end per firm and calendar year. CUSIP matching also requires cusip (eight or nine characters).\nrequired\n\n\nccm_date\nCCMDate\nUse the CCM link on December 31 (\"december_31\") or on the firm’s fiscal year-end (\"fiscal_year_end\"). A December CCM link identifies the issuer even when its accounts are missing.\n'december_31'\n\n\ncusip_fallback\nCUSIPFallback | None\n\"unlinked_permnos\" fills only security-years with no valid CCM link. \"unlinked_gvkeys\" tries firm-years without a CCM link and requires a unique CUSIP-matched security per firm-year. A conflict between two firms for one security-year drops that security-year. Use None for CCM alone. Both CUSIP methods check the historical security identifier on the fiscal year-end.\n'unlinked_permnos'\n\n\none_security_per_firm\nbool\nSelect the CCM security with the earliest link start per firm-year, breaking ties by lowest PERMNO. A firm-year without a CCM link may contribute one unambiguous CUSIP match.\nFalse",
     "crumbs": [
       "Reference",
       "Data and Parquet",
@@ -1383,7 +1455,7 @@
     "href": "reference/link_annual_crsp_compustat.html#returns",
     "title": "link_annual_crsp_compustat",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nOne row per matched input permno and year, with gvkey and link_source (\"ccm\" or \"cusip\"). Ambiguous security-years are omitted.",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nOne row per matched input permno and year, with gvkey and link_source (\"ccm\" or \"cusip\"). Ambiguous security-years are omitted. The result has the same frame type as securities.",
     "crumbs": [
       "Reference",
       "Data and Parquet",
@@ -1479,7 +1551,7 @@
     "href": "reference/mean_cross_sections.html",
     "title": "mean_cross_sections",
     "section": "",
-    "text": "eap_pl.mean_cross_sections(panel, variables)\nAverage each descriptive statistic across monthly cross-sections.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame\nStock-month data with a month column.\nrequired\n\n\nvariables\ndict[str, str]\nVariable columns mapped to row labels.\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nA row per variable, with the average of each month’s mean, standard deviation, skewness, excess kurtosis, quantiles, extrema, and non-null count (rounded).",
+    "text": "eap_pl.mean_cross_sections(panel, variables)\nAverage each descriptive statistic across monthly cross-sections.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame or polars.LazyFrame\nStock-month data with a month column.\nrequired\n\n\nvariables\ndict[str, str]\nVariable columns mapped to row labels.\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nA row per variable, with the average of each month’s mean, standard deviation, skewness, excess kurtosis, quantiles, extrema, and non-null count (rounded).",
     "crumbs": [
       "Reference",
       "Cross-sectional statistics",
@@ -1491,7 +1563,7 @@
     "href": "reference/mean_cross_sections.html#parameters",
     "title": "mean_cross_sections",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame\nStock-month data with a month column.\nrequired\n\n\nvariables\ndict[str, str]\nVariable columns mapped to row labels.\nrequired",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame or polars.LazyFrame\nStock-month data with a month column.\nrequired\n\n\nvariables\ndict[str, str]\nVariable columns mapped to row labels.\nrequired",
     "crumbs": [
       "Reference",
       "Cross-sectional statistics",
@@ -1503,7 +1575,7 @@
     "href": "reference/mean_cross_sections.html#returns",
     "title": "mean_cross_sections",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nA row per variable, with the average of each month’s mean, standard deviation, skewness, excess kurtosis, quantiles, extrema, and non-null count (rounded).",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nA row per variable, with the average of each month’s mean, standard deviation, skewness, excess kurtosis, quantiles, extrema, and non-null count (rounded).",
     "crumbs": [
       "Reference",
       "Cross-sectional statistics",
@@ -1515,7 +1587,7 @@
     "href": "reference/monthly_panel.html",
     "title": "monthly_panel",
     "section": "",
-    "text": "eap_pl.monthly_panel(sizes, first, last, *, monthly_factors=None, vintage=None)\nJoin formation-month characteristics to next-month excess returns.\nEstimates beta on demand and reads crsp/msf and crsp/msedelist from the local Parquet repository. By default, it also reads ff/factors_monthly. On a delisting, the recorded delisting return replaces the usual stock return. Missing delisting returns use −30% for poor performance and −100% otherwise.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nsizes\npolars.DataFrame or polars.LazyFrame\nCharacteristics keyed by permno and the first day of the formation month.\nrequired\n\n\nfirst\npolars.Expr\nFirst formation month, such as pl.date(1963, 6, 1).\nrequired\n\n\nlast\npolars.Expr\nLast formation month, inclusive.\nrequired\n\n\nmonthly_factors\npolars.DataFrame or polars.LazyFrame\nMonthly factor table with date, mktrf, and rf in decimal units. Overrides the monthly series selected by vintage.\nNone\n\n\nvintage\nstr | int | None\nFrench archive vintage in YYYYMM format for daily beta inputs and the monthly factors, or None for WRDS.\nNone\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nQuery with one row per beta observation, including the 12-month daily beta, the supplied characteristics, and next-month excess and market in percentage points.",
+    "text": "eap_pl.monthly_panel(sizes, first, last, *, monthly_factors=None, vintage=None)\nJoin formation-month characteristics to next-month excess returns.\nEstimates beta on demand and reads crsp/msf and crsp/msedelist from the local Parquet repository. By default, it also reads ff/factors_monthly. On a delisting, the recorded delisting return replaces the usual stock return. Missing delisting returns use −30% for poor performance and −100% otherwise.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nsizes\npolars.DataFrame or polars.LazyFrame\nCharacteristics keyed by permno and the first day of the formation month.\nrequired\n\n\nfirst\npolars.Expr\nFirst formation month, such as pl.date(1963, 6, 1).\nrequired\n\n\nlast\npolars.Expr\nLast formation month, inclusive.\nrequired\n\n\nmonthly_factors\npolars.DataFrame or polars.LazyFrame\nMonthly factor table with date, mktrf, and rf in decimal units. Overrides the monthly series selected by vintage.\nNone\n\n\nvintage\nstr | int | None\nFrench archive vintage in YYYYMM format for daily beta inputs and the monthly factors, or None for WRDS.\nNone\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nOne row per beta observation, including the 12-month daily beta, the supplied characteristics, and next-month excess and market in percentage points. The result has the same frame type as sizes.",
     "crumbs": [
       "Reference",
       "Data and Parquet",
@@ -1539,7 +1611,7 @@
     "href": "reference/monthly_panel.html#returns",
     "title": "monthly_panel",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.LazyFrame\nQuery with one row per beta observation, including the 12-month daily beta, the supplied characteristics, and next-month excess and market in percentage points.",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nOne row per beta observation, including the 12-month daily beta, the supplied characteristics, and next-month excess and market in percentage points. The result has the same frame type as sizes.",
     "crumbs": [
       "Reference",
       "Data and Parquet",
@@ -1551,7 +1623,7 @@
     "href": "reference/period_correlations.html",
     "title": "period_correlations",
     "section": "",
-    "text": "eap_pl.period_correlations(panel, variables, period)\nCompute cross-sectional correlations separately for each period.\nPearson correlations use winsorized values. Spearman correlations use ranks of the original values. Both use pairwise finite observations.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame\nCross-sections stacked across periods.\nrequired\n\n\nvariables\nIterable[str]\nVariable columns in display order.\nrequired\n\n\nperiod\nstr\nPeriod column, such as month or year.\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nOne row per period, with Pearson and Spearman columns for each pair.",
+    "text": "eap_pl.period_correlations(panel, variables, period)\nCompute cross-sectional correlations separately for each period.\nPearson correlations use winsorized values. Spearman correlations use ranks of the original values. Both use pairwise finite observations.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame or polars.LazyFrame\nCross-sections stacked across periods.\nrequired\n\n\nvariables\nIterable[str]\nVariable columns in display order.\nrequired\n\n\nperiod\nstr\nPeriod column, such as month or year.\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nOne row per period, with Pearson and Spearman columns for each pair.",
     "crumbs": [
       "Reference",
       "Cross-sectional statistics",
@@ -1563,7 +1635,7 @@
     "href": "reference/period_correlations.html#parameters",
     "title": "period_correlations",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame\nCross-sections stacked across periods.\nrequired\n\n\nvariables\nIterable[str]\nVariable columns in display order.\nrequired\n\n\nperiod\nstr\nPeriod column, such as month or year.\nrequired",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\npanel\npolars.DataFrame or polars.LazyFrame\nCross-sections stacked across periods.\nrequired\n\n\nvariables\nIterable[str]\nVariable columns in display order.\nrequired\n\n\nperiod\nstr\nPeriod column, such as month or year.\nrequired",
     "crumbs": [
       "Reference",
       "Cross-sectional statistics",
@@ -1575,7 +1647,7 @@
     "href": "reference/period_correlations.html#returns",
     "title": "period_correlations",
     "section": "",
-    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame\nOne row per period, with Pearson and Spearman columns for each pair.",
+    "text": "Name\nType\nDescription\n\n\n\n\n\npolars.DataFrame or polars.LazyFrame\nOne row per period, with Pearson and Spearman columns for each pair.",
     "crumbs": [
       "Reference",
       "Cross-sectional statistics",
@@ -1587,7 +1659,7 @@
     "href": "reference/plot_cumulative_returns.html",
     "title": "plot_cumulative_returns",
     "section": "",
-    "text": "eap_pl.plot_cumulative_returns(returns, y_label='Cumulative return')\nPlot compounded and cumulative log returns in separate panels.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nreturns\npolars.DataFrame\nData with date, compounded, and cumulative_log columns. Supply returns as fractions.\nrequired\n\n\ny_label\nstr\nVertical axis label.\n'Cumulative return'\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\nplotnine_polars.ggplot\nA plot with percentage axis labels.",
+    "text": "eap_pl.plot_cumulative_returns(returns, y_label='Cumulative return')\nPlot compounded and cumulative log returns in separate panels.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nreturns\npl.DataFrame | pl.LazyFrame\nData with date, compounded, and cumulative_log columns. Supply returns as fractions.\nrequired\n\n\ny_label\nstr\nVertical axis label.\n'Cumulative return'\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\nplotnine_polars.ggplot\nA plot with percentage axis labels.",
     "crumbs": [
       "Reference",
       "Plots",
@@ -1599,7 +1671,7 @@
     "href": "reference/plot_cumulative_returns.html#parameters",
     "title": "plot_cumulative_returns",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nreturns\npolars.DataFrame\nData with date, compounded, and cumulative_log columns. Supply returns as fractions.\nrequired\n\n\ny_label\nstr\nVertical axis label.\n'Cumulative return'",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nreturns\npl.DataFrame | pl.LazyFrame\nData with date, compounded, and cumulative_log columns. Supply returns as fractions.\nrequired\n\n\ny_label\nstr\nVertical axis label.\n'Cumulative return'",
     "crumbs": [
       "Reference",
       "Plots",
@@ -1671,7 +1743,7 @@
     "href": "reference/rolling_daily_beta.html",
     "title": "rolling_daily_beta",
     "section": "",
-    "text": "eap_pl.rolling_daily_beta(monthly, months, minimum, label)\nEstimate stock betas from daily returns over a rolling calendar window.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nmonthly\npl.DataFrame | pl.LazyFrame\nSorted stock-month sums from add_anchors(), including the sums for stock excess return retrf and market return mkt_5.\nrequired\n\n\nmonths\nint\nNumber of calendar months in the window, including the current month.\nrequired\n\n\nminimum\nint\nMinimum number of daily observations required in the window.\nrequired\n\n\nlabel\nstr\nName of the output beta column.\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame | polars.LazyFrame\npermno, month, and the beta estimate. The estimate is null when the observation count is below minimum or the market variance is zero.",
+    "text": "eap_pl.rolling_daily_beta(monthly, months, minimum, label)\nEstimate stock betas from daily returns over a rolling calendar window.\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\nDefault\n\n\n\n\nmonthly\npolars.DataFrame or polars.LazyFrame\nSorted stock-month sums from add_anchors(), including the sums for stock excess return retrf and market return mkt_5.\nrequired\n\n\nmonths\nint\nNumber of calendar months in the window, including the current month.\nrequired\n\n\nminimum\nint\nMinimum number of daily observations required in the window.\nrequired\n\n\nlabel\nstr\nName of the output beta column.\nrequired\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nName\nType\nDescription\n\n\n\n\n\npolars.DataFrame | polars.LazyFrame\npermno, month, and the beta estimate. The estimate is null when the observation count is below minimum or the market variance is zero.",
     "crumbs": [
       "Reference",
       "Daily beta estimation",
@@ -1683,7 +1755,7 @@
     "href": "reference/rolling_daily_beta.html#parameters",
     "title": "rolling_daily_beta",
     "section": "",
-    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nmonthly\npl.DataFrame | pl.LazyFrame\nSorted stock-month sums from add_anchors(), including the sums for stock excess return retrf and market return mkt_5.\nrequired\n\n\nmonths\nint\nNumber of calendar months in the window, including the current month.\nrequired\n\n\nminimum\nint\nMinimum number of daily observations required in the window.\nrequired\n\n\nlabel\nstr\nName of the output beta column.\nrequired",
+    "text": "Name\nType\nDescription\nDefault\n\n\n\n\nmonthly\npolars.DataFrame or polars.LazyFrame\nSorted stock-month sums from add_anchors(), including the sums for stock excess return retrf and market return mkt_5.\nrequired\n\n\nmonths\nint\nNumber of calendar months in the window, including the current month.\nrequired\n\n\nminimum\nint\nMinimum number of daily observations required in the window.\nrequired\n\n\nlabel\nstr\nName of the output beta column.\nrequired",
     "crumbs": [
       "Reference",
       "Daily beta estimation",
@@ -1707,7 +1779,7 @@
     "href": "reference/rolling_skewness.html",
     "title": "rolling_skewness",
     "section": "",
-    "text": "rolling_skewness\neap_pl.rolling_skewness(anchors, returns, factors, windows)\nCalculate total, co- and idiosyncratic skewness in calendar windows.\nAnchors have unique PERMNO and month-start dates. The stock return query has PERMNO, date and decimal return, and the factor frame has unique dates and decimal market, SMB, HML and risk-free returns. Use the same frequency and date convention for both inputs. Window definitions map labels to calendar-month lengths and minimum observation counts.",
+    "text": "rolling_skewness\neap_pl.rolling_skewness(anchors, returns, factors, windows)\nCalculate total, co- and idiosyncratic skewness in calendar windows.\nAnchors have unique PERMNO and month-start dates. The stock return query has PERMNO, date and decimal return, and the factor frame has unique dates and decimal market, SMB, HML and risk-free returns. Use the same frequency and date convention for both inputs. Window definitions map labels to calendar-month lengths and minimum observation counts. The result has the same frame type and row order as anchors.",
     "crumbs": [
       "Reference",
       "Return characteristics",

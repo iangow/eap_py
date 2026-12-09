@@ -187,6 +187,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../reference/as_eager.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">as_eager</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/frame_like.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">frame_like</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../reference/load_parquet.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">load_parquet</span></a>
   </div>
@@ -630,19 +642,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td>anchors</td>
-<td>pl.DataFrame</td>
+<td>polars.DataFrame or polars.LazyFrame</td>
 <td>Eligible <code>permno</code> and <code>month</code> pairs, with months dated on the first.</td>
 <td><em>required</em></td>
 </tr>
 <tr class="even">
 <td>daily_excess</td>
-<td>pl.LazyFrame</td>
+<td>pl.DataFrame | pl.LazyFrame</td>
 <td>Daily stock and market excess returns from <code>load_daily_beta_inputs()</code>.</td>
 <td><em>required</em></td>
 </tr>
 <tr class="odd">
 <td>daily_factors</td>
-<td>pl.DataFrame</td>
+<td>pl.DataFrame | pl.LazyFrame</td>
 <td>Trading-day factor data from the same loader.</td>
 <td><em>required</em></td>
 </tr>
@@ -659,9 +671,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="doc-section doc-section-returns anchored" data-anchor-id="returns">Returns</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 4%">
-<col style="width: 10%">
-<col style="width: 85%">
+<col style="width: 3%">
+<col style="width: 16%">
+<col style="width: 80%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -673,8 +685,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td></td>
-<td>polars.DataFrame</td>
-<td>A row for every input stock-month with one column per ordinary beta and the twelve-month adjusted estimates <code>SW</code> and <code>D</code>. Missing estimates are null.</td>
+<td>polars.DataFrame or polars.LazyFrame</td>
+<td>A row for every input stock-month, in the frame type of <code>anchors</code>, with one column per ordinary beta and the twelve-month adjusted estimates <code>SW</code> and <code>D</code>. Missing estimates are null.</td>
 </tr>
 </tbody>
 </table>

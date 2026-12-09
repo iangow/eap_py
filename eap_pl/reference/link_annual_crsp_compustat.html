@@ -161,7 +161,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../reference/load_parquet.html">Data and Parquet</a></li><li class="breadcrumb-item"><a href="../reference/link_annual_crsp_compustat.html">link_annual_crsp_compustat</a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../reference/as_eager.html">Data and Parquet</a></li><li class="breadcrumb-item"><a href="../reference/link_annual_crsp_compustat.html">link_annual_crsp_compustat</a></li></ol></nav>
         <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
     </div>
@@ -185,6 +185,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text" id="quarto-sidebar-section-1-label">Data and Parquet</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
       </div>
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/as_eager.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">as_eager</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/frame_like.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">frame_like</span></a>
+  </div>
+</li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../reference/load_parquet.html" class="sidebar-item-text sidebar-link">
@@ -600,7 +612,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content" tabindex="-1"><header id="title-block-header" class="quarto-title-block"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../reference/load_parquet.html">Data and Parquet</a></li><li class="breadcrumb-item"><a href="../reference/link_annual_crsp_compustat.html">link_annual_crsp_compustat</a></li></ol></nav></header>
+<main class="content" id="quarto-document-content" tabindex="-1"><header id="title-block-header" class="quarto-title-block"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../reference/as_eager.html">Data and Parquet</a></li><li class="breadcrumb-item"><a href="../reference/link_annual_crsp_compustat.html">link_annual_crsp_compustat</a></li></ol></nav></header>
 
 
 
@@ -621,8 +633,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <table class="caption-top table">
 <colgroup>
 <col style="width: 5%">
-<col style="width: 6%">
-<col style="width: 83%">
+<col style="width: 8%">
+<col style="width: 81%">
 <col style="width: 4%">
 </colgroup>
 <thead>
@@ -636,7 +648,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td>securities</td>
-<td>pl.DataFrame | pl.LazyFrame</td>
+<td>polars.DataFrame or polars.LazyFrame</td>
 <td>December CRSP sample with columns <code>permno</code> and <code>year</code>. December 31 CCM lookups start from this sample. Fiscal-year-end lookups start from the supplied firms and restrict the final matches to these security-years.</td>
 <td><em>required</em></td>
 </tr>
@@ -671,9 +683,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="doc-section doc-section-returns anchored" data-anchor-id="returns">Returns</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 4%">
-<col style="width: 10%">
-<col style="width: 84%">
+<col style="width: 3%">
+<col style="width: 15%">
+<col style="width: 80%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -685,8 +697,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td></td>
-<td>polars.LazyFrame</td>
-<td>One row per matched input <code>permno</code> and <code>year</code>, with <code>gvkey</code> and <code>link_source</code> (<code>"ccm"</code> or <code>"cusip"</code>). Ambiguous security-years are omitted.</td>
+<td>polars.DataFrame or polars.LazyFrame</td>
+<td>One row per matched input <code>permno</code> and <code>year</code>, with <code>gvkey</code> and <code>link_source</code> (<code>"ccm"</code> or <code>"cusip"</code>). Ambiguous security-years are omitted. The result has the same frame type as <code>securities</code>.</td>
 </tr>
 </tbody>
 </table>
