@@ -1,0 +1,52 @@
+from datetime import date
+from unittest import TestCase
+from unittest.mock import patch
+
+import polars as pl
+from polars.testing import assert_frame_equal
+
+from eap_pl import build_annual_panel, monthly_panel
+
+
+class TestPanelFrames(TestCase):
+    def setUp(self):
+        self.sizes = pl.DataFrame({
+            "permno": [10], "month": [date(2001, 12, 1)], "cap": [1.0], "log_cap": [0.0],
+        })
+        self.factors = pl.DataFrame({"date": [date(2002, 1, 1)], "mktrf": [0.02], "rf": [0.01]})
+
+    def test_monthly_panel_follows_sizes(self):
+        betas = self.sizes.select("permno", "month", beta=pl.lit(1.0))
+        returns = self.factors.select("date").rename({"date": "month"}).with_columns(
+            permno=pl.lit(10, dtype=pl.Int64), ret=pl.lit(0.03),
+        )
+        self.enterContext(patch("eap_pl._data.load_monthly_betas", return_value=betas))
+        self.enterContext(patch("eap_pl._data.monthly_stock_returns", return_value=returns.lazy()))
+        month = pl.date(2001, 12, 1)
+        expected = monthly_panel(self.sizes, month, month, monthly_factors=self.factors)
+        self.assertAlmostEqual(expected["excess"].item(), 2.0)
+        for sizes in (self.sizes, self.sizes.lazy()):
+            for factors in (self.factors, self.factors.lazy()):
+                with self.subTest(sizes=type(sizes), factors=type(factors)):
+                    result = monthly_panel(sizes, month, month, monthly_factors=factors)
+                    self.assertIsInstance(result, type(sizes))
+                    assert_frame_equal(result.lazy().collect(), expected)
+
+    def test_annual_panel_follows_betas_and_defaults_to_eager(self):
+        betas = self.sizes.select("permno", year=pl.col("month").dt.year(), Beta=pl.lit(1.0))
+        book = self.sizes.select("permno", "month", bm_raw=pl.lit(0.5))
+        returns = self.sizes.select("permno", date="month", ret=pl.lit(0.03))
+        for loader, table in [
+            ("build_sizes", self.sizes), ("build_bm", book), ("load_annual_betas", betas),
+            ("load_parquet", returns), ("load_ff3", self.factors),
+        ]:
+            self.enterContext(patch(f"eap_pl._data.{loader}", return_value=table.lazy()))
+
+        expected = build_annual_panel(2001, 2002)
+        self.assertIsInstance(expected, pl.DataFrame)
+        self.assertEqual(expected["BM"].item(), 0.5)
+        for source in (betas, betas.lazy()):
+            with self.subTest(betas=type(source)):
+                result = build_annual_panel(2001, 2002, annual_betas=source)
+                self.assertIsInstance(result, type(source))
+                assert_frame_equal(result.lazy().collect(), expected)

@@ -3,8 +3,9 @@ from unittest import TestCase
 from unittest.mock import patch
 
 import polars as pl
+from polars.testing import assert_frame_equal
 
-from eap_pl import link_annual_crsp_compustat
+from eap_pl import build_bm, link_annual_crsp_compustat
 
 
 class TestAnnualLinks(TestCase):
@@ -34,9 +35,35 @@ class TestAnnualLinks(TestCase):
         ))
 
     def matches(self, **options):
-        rows = link_annual_crsp_compustat(self.securities, self.firms, **options).collect()
+        rows = link_annual_crsp_compustat(self.securities, self.firms, **options)
         self.assertEqual(rows.select("permno", "year").n_unique(), rows.height)
         return {permno: (firm, source) for permno, _, firm, source in rows.iter_rows()}
+
+    def test_links_follow_securities_frame_type(self):
+        expected = link_annual_crsp_compustat(self.securities, self.firms).sort("permno")
+        for securities in (self.securities, self.securities.lazy()):
+            for firms in (self.firms, self.firms.lazy()):
+                with self.subTest(securities=type(securities), firms=type(firms)):
+                    result = link_annual_crsp_compustat(securities, firms)
+                    self.assertIsInstance(result, type(securities))
+                    assert_frame_equal(result.lazy().sort("permno").collect(), expected)
+
+    def test_book_to_market_follows_sizes_frame_type(self):
+        sizes = self.securities.select(
+            pl.col("permno").cast(pl.Int32), month=pl.date(2001, 12, 1), cap=pl.lit(10.0),
+        )
+        funda = self.firms.with_columns(
+            indfmt=pl.lit("INDL"), datafmt=pl.lit("STD"), consol=pl.lit("C"), popsrc=pl.lit("D"),
+            seq=pl.lit(5.0), txdb=pl.lit(0), itcb=pl.lit(0),
+            pstkrv=pl.lit(0), pstkl=pl.lit(0), pstk=pl.lit(0),
+        )
+        with patch("eap_pl._characteristics.load_parquet", return_value=funda.lazy()):
+            eager = build_bm(sizes)
+            lazy = build_bm(sizes.lazy())
+        self.assertIsInstance(eager, pl.DataFrame)
+        self.assertIsInstance(lazy, pl.LazyFrame)
+        self.assertEqual(eager["bm"].unique().to_list(), [0.5])
+        assert_frame_equal(eager.sort("permno", "month"), lazy.sort("permno", "month").collect())
 
     def test_fallback_direction_and_share_classes(self):
         matches = self.matches()

@@ -7,6 +7,7 @@ import polars as pl
 from era_pl import load_parquet
 
 from ._cpi import get_cpi
+from ._frames import FrameT, collect_like
 from ._linking import CCMDate, CUSIPFallback, link_annual_crsp_compustat
 
 
@@ -89,12 +90,12 @@ def build_sizes(cpi_path: str | Path = "data/cpi-aucns.csv") -> pl.LazyFrame:
 
 
 def build_bm(
-    sizes: pl.DataFrame | pl.LazyFrame,
+    sizes: FrameT,
     *,
     ccm_date: CCMDate = "december_31",
     cusip_fallback: CUSIPFallback | None = "unlinked_permnos",
     one_security_per_firm: bool = False,
-) -> pl.LazyFrame:
+) -> FrameT:
     """Construct monthly book-to-market using prior-year fiscal book equity.
 
     Uses `link_annual_crsp_compustat()` to identify each security's firm.
@@ -105,7 +106,8 @@ def build_bm(
     positive ratios for the monthly value replication.
 
     Args:
-        sizes: The stock-month capitalization table from `build_sizes()`.
+        sizes (polars.DataFrame or polars.LazyFrame): The stock-month
+            capitalization table from `build_sizes()`.
         ccm_date: Date for checking CCM links, `"december_31"` or `"fiscal_year_end"`.
         cusip_fallback: Try `"unlinked_permnos"`, `"unlinked_gvkeys"`, or
             `None` for CCM only. CUSIP validity is checked on the fiscal year-end.
@@ -115,8 +117,9 @@ def build_bm(
             links for the monthly analyses.
 
     Returns:
-        (polars.LazyFrame): Query for stock-month keys, book year, book equity,
-            prior December market capitalization, and book-to-market measures.
+        (polars.DataFrame or polars.LazyFrame): Stock-month keys, book year,
+            book equity, prior December market capitalization, and book-to-market
+            measures. The result has the same frame type as `sizes`.
     """
     last = pl.date(2012, 11, 1)
     keys = ["permno", "month"]
@@ -177,7 +180,7 @@ def build_bm(
         .select(*keys, book_year="year", be="be", me="me", bm_raw="bm_raw",
                 bm="bm", log_bm=pl.col("bm").log())
     )
-    return book_to_market
+    return collect_like(book_to_market, sizes)
 
 
 build_book_to_market = build_bm

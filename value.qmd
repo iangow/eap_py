@@ -194,6 +194,7 @@ Among the December observations for 1962–2011, CCM links 259,681 security-year
 These counts include matches for which book equity or market equity is missing.
 The two inputs to `link_annual_crsp_compustat()` are `securities`, the December sample identified by `permno` and `year`, and `fundamentals`, the Compustat records selected to one fiscal year-end per `gvkey` and calendar year.
 The function returns one row per matched security-year, with the firm's `gvkey` and a `link_source` of `"ccm"` or `"cusip"` (see the [function reference](eap_pl/reference/link_annual_crsp_compustat.html)).
+Either input can be a `DataFrame` or a `LazyFrame`, and the result has the same type as `securities`.
 
 ```python
 annual_links = link_annual_crsp_compustat(securities=december_cap, fundamentals=funda)
@@ -242,12 +243,16 @@ Calling `link_annual_crsp_compustat()` directly uses the Chapter 10 defaults.
 | `one_security_per_firm` | `False` | `True` |
 
 The following call uses the Chapter 10 defaults.
-For a comparison that changes only the CUSIP step, `build_bm(all_sizes, cusip_fallback=None)` uses the same December 31 links and share-class treatment.
+I collect the capitalizations once because I use them again to construct the monthly sample.
+Passing this `DataFrame` to `build_bm()` returns a `DataFrame`.
+To keep the calculation lazy, pass `build_sizes()` directly to `build_bm()`.
 
 ```{python}
 all_sizes = build_sizes().collect()
-book_to_market = build_bm(all_sizes).collect()
+book_to_market = build_bm(all_sizes)
 ```
+
+For a comparison that changes only the CUSIP step, `build_bm(all_sizes, cusip_fallback=None)` uses the same December 31 links and share-class treatment.
 
 BEM's monthly sample runs from June 1963 through November 2012.
 I use the June 2014 factor vintage and join the monthly data by `permno` and `month`.
@@ -291,8 +296,7 @@ I join the book-to-market data to the monthly panel by stock and formation month
 ```{python}
 panel = (
     monthly_panel(sizes, first, last, vintage=vintage)
-    .join(book_to_market.lazy(), on=keys, how="left", validate="1:1")
-    .collect()
+    .join(book_to_market, on=keys, how="left", validate="1:1")
 )
 ```
 

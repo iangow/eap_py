@@ -5,6 +5,7 @@ from typing import Literal
 import polars as pl
 from era_pl import load_parquet
 
+from ._frames import FrameT, collect_like
 
 CCMDate = Literal["december_31", "fiscal_year_end"]
 CUSIPFallback = Literal["unlinked_permnos", "unlinked_gvkeys"]
@@ -49,17 +50,18 @@ def _match_unlinked_permnos(security_years, valid_links, cusip_links):
 
 
 def link_annual_crsp_compustat(
-    securities: pl.DataFrame | pl.LazyFrame,
+    securities: FrameT,
     fundamentals: pl.DataFrame | pl.LazyFrame,
     *,
     ccm_date: CCMDate = "december_31",
     cusip_fallback: CUSIPFallback | None = "unlinked_permnos",
     one_security_per_firm: bool = False,
-) -> pl.LazyFrame:
+) -> FrameT:
     """Link annual CRSP securities to Compustat firms using CCM and optional CUSIPs.
 
     Args:
-        securities: December CRSP sample with columns `permno` and `year`.
+        securities (polars.DataFrame or polars.LazyFrame): December CRSP
+            sample with columns `permno` and `year`.
             December 31 CCM lookups start from this sample. Fiscal-year-end
             lookups start from the supplied firms and restrict the final
             matches to these security-years.
@@ -80,9 +82,9 @@ def link_annual_crsp_compustat(
             without a CCM link may contribute one unambiguous CUSIP match.
 
     Returns:
-        (polars.LazyFrame): One row per matched input `permno` and `year`,
+        (polars.DataFrame or polars.LazyFrame): One row per matched input `permno` and `year`,
             with `gvkey` and `link_source` (`"ccm"` or `"cusip"`). Ambiguous
-            security-years are omitted.
+            security-years are omitted. The result has the same frame type as `securities`.
     """
     if ccm_date not in ("december_31", "fiscal_year_end"):
         raise ValueError("ccm_date must be 'december_31' or 'fiscal_year_end'")
@@ -116,7 +118,8 @@ def link_annual_crsp_compustat(
             )
         matches = pl.concat([matches, cusip_matches.with_columns(link_source=pl.lit("cusip"))])
 
-    return (
+    annual_links = (
         matches.filter(pl.len().over(*annual_keys) == 1)
         .join(security_years, on=annual_keys, how="semi")
     )
+    return collect_like(annual_links, securities)

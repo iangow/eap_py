@@ -4,6 +4,7 @@ import os
 from importlib.resources import files
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from typing import overload
 
 import polars as pl
 
@@ -11,8 +12,9 @@ from era_pl import load_parquet
 
 from ._beta import load_annual_betas, load_monthly_betas
 from ._characteristics import build_bm, build_sizes
-from ._linking import CCMDate, CUSIPFallback
+from ._frames import FrameT, collect_like
 from ._french import load_ff3
+from ._linking import CCMDate, CUSIPFallback
 
 KEYS = ["permno", "month"]
 
@@ -40,6 +42,22 @@ def load_pastor_stambaugh_2013() -> pl.DataFrame:
     return data.with_columns(date=(pl.col("date") + "01").str.to_date("%Y%m%d"))
 
 
+@overload
+def build_annual_panel(
+    start_year: int = ..., end_year: int = ..., *, annual_betas: None = None,
+    vintage: str | int | None = ..., ccm_date: CCMDate = ...,
+    cusip_fallback: CUSIPFallback | None = ..., one_security_per_firm: bool = ...,
+) -> pl.DataFrame: ...
+
+
+@overload
+def build_annual_panel(
+    start_year: int = ..., end_year: int = ..., *, annual_betas: FrameT,
+    vintage: str | int | None = ..., ccm_date: CCMDate = ...,
+    cusip_fallback: CUSIPFallback | None = ..., one_security_per_firm: bool = ...,
+) -> FrameT: ...
+
+
 def build_annual_panel(
     start_year: int = 1988,
     end_year: int = 2012,
@@ -49,7 +67,7 @@ def build_annual_panel(
     ccm_date: CCMDate = "fiscal_year_end",
     cusip_fallback: CUSIPFallback | None = "unlinked_permnos",
     one_security_per_firm: bool = True,
-) -> pl.DataFrame:
+) -> pl.DataFrame | pl.LazyFrame:
     """Join December stock characteristics to next-year excess returns.
 
     The beta sample defines the stock-year rows. Signed book-to-market uses
@@ -74,16 +92,19 @@ def build_annual_panel(
         one_security_per_firm: Pass False to keep all linked share classes.
 
     Returns:
-        (polars.DataFrame): Stock-year observations with `permno`, `year`,
+        (polars.DataFrame or polars.LazyFrame): Stock-year observations with `permno`, `year`,
             `Beta`, market capitalization in millions (`MktCap`), its log
             (`Size`), signed book-to-market (`BM`), and next-year excess
-            return in percentage points (`excess`).
+            return in percentage points (`excess`). The result has the same
+            frame type as `annual_betas` and defaults to a DataFrame when omitted.
     """
     if start_year > end_year:
         raise ValueError("start_year must be less than or equal to end_year")
     if annual_betas is None:
-        annual_betas = load_annual_betas(start_year, end_year, vintage=vintage)
-    betas = annual_betas.lazy().filter(pl.col("year").is_between(start_year, end_year))
+        betas = load_annual_betas(start_year, end_year, vintage=vintage)
+    else:
+        betas = annual_betas.lazy()
+    betas = betas.filter(pl.col("year").is_between(start_year, end_year))
     keys = ["permno", "year"]
     sizes = build_sizes()
     capitalizations = (
@@ -125,12 +146,12 @@ def build_annual_panel(
             excess=100 * (pl.col("gross_stock") - pl.col("gross_rf")),
         )
     )
-    return (
+    panel = (
         betas.join(capitalizations, on=keys, how="left", validate="1:1")
         .join(book_to_market, on=keys, how="left", validate="1:1")
         .join(next_year, on=keys, how="left", validate="1:1")
-        .collect()
     )
+    return panel if isinstance(annual_betas, pl.LazyFrame) else panel.collect()
 
 
 def monthly_stock_returns(first, last) -> pl.LazyFrame:
@@ -168,8 +189,10 @@ def monthly_stock_returns(first, last) -> pl.LazyFrame:
 
 
 def monthly_panel(
-    sizes, first, last, *, monthly_factors=None, vintage: str | int | None = None,
-) -> pl.LazyFrame:
+    sizes: FrameT, first, last, *,
+    monthly_factors: pl.DataFrame | pl.LazyFrame | None = None,
+    vintage: str | int | None = None,
+) -> FrameT:
     """Join formation-month characteristics to next-month excess returns.
 
     Estimates beta on demand and reads `crsp/msf` and `crsp/msedelist` from
@@ -190,9 +213,10 @@ def monthly_panel(
             and the monthly factors, or None for WRDS.
 
     Returns:
-        (polars.LazyFrame): Query with one row per beta observation, including
-            the 12-month daily `beta`, the supplied characteristics, and
-            next-month `excess` and `market` in percentage points.
+        (polars.DataFrame or polars.LazyFrame): One row per beta observation,
+            including the 12-month daily `beta`, the supplied characteristics,
+            and next-month `excess` and `market` in percentage points.
+            The result has the same frame type as `sizes`.
     """
     betas = load_monthly_betas(first, last, vintage=vintage)
     returns = monthly_stock_returns(first.dt.offset_by("1mo"), last.dt.offset_by("1mo")).rename(
@@ -204,7 +228,7 @@ def monthly_panel(
         holding=pl.col("date").dt.month_start(),
         market=100 * pl.col("mktrf"), rf=pl.col("rf"),
     )
-    return (
+    panel = (
         betas.lazy()
         .join(sizes.lazy(), on=KEYS, how="left", validate="1:1")
         .with_columns(holding=pl.col("month").dt.offset_by("1mo"))
@@ -213,6 +237,7 @@ def monthly_panel(
         .with_columns(excess=100 * (pl.col("ret") - pl.col("rf")))
         .drop("ret", "rf", "holding")
     )
+    return collect_like(panel, sizes)
 
 
 def write_eap_table(frame, table):
