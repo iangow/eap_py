@@ -173,6 +173,7 @@ def spread(monthly, high, low, key, value):
 
 def univariate_panel(
     panel, variable, nyse, characteristics, *, weight="cap", quantile_method="linear",
+    characteristic_formats=None,
 ):
     """Summarize monthly characteristic deciles and the high-minus-low spread.
 
@@ -187,6 +188,9 @@ def univariate_panel(
             stocks in the sample otherwise.
         characteristics (Iterable[polars.Expr]): Additional portfolio
             aggregates to average across months.
+        characteristic_formats (dict[str, str] | None): Python number formats
+            by characteristic label, applied to the final means. Defaults to
+            two decimal places.
         weight (str): Column containing the formation-month value weights.
         quantile_method (str): Breakpoint estimator passed to
             [`assign_portfolio()`](assign_portfolio.html).
@@ -203,8 +207,10 @@ def univariate_panel(
     monthly = portfolio_months(members, ["portfolio"], characteristics, weight=weight)
     by_portfolio = monthly.partition_by("portfolio", as_dict=True)
     rows = []
+    formats = characteristic_formats or {}
     for metric in monthly.select(pl.exclude("month", "portfolio", "market", "EW", "VW")).columns:
-        rows.append([metric, *[f"{by_portfolio[i,][metric].mean():.2f}" for i in range(1, 11)], ""])
+        means = [by_portfolio[i,][metric].mean() for i in range(1, 11)]
+        rows.append([metric, *[format(x, formats.get(metric, ".2f")) for x in means], ""])
     for weight in ("EW", "VW"):
         high_minus_low = spread(monthly, 10, 1, "portfolio", weight)
         series = [by_portfolio[i,] for i in range(1, 11)] + [high_minus_low]
