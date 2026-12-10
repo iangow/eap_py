@@ -2,6 +2,8 @@
 
 Put each sentence on its own source line in Markdown and Quarto prose.
 Use blank lines to separate paragraphs.
+Embed hyperlinks in the words of the sentence that the source supports.
+Use straight quotation marks and apostrophes in the source and let the renderer supply typographic quotes.
 
 # Polars functions
 

@@ -1,5 +1,6 @@
 """Construct the stock-month size and book-to-market inputs."""
 
+from collections.abc import Sequence
 from pathlib import Path
 
 import polars as pl
@@ -8,7 +9,7 @@ from era_pl import load_parquet
 
 from ._cpi import get_cpi
 from ._frames import FrameT, frame_like
-from ._linking import CCMDate, CUSIPFallback, link_annual_crsp_compustat
+from ._linking import DEFAULT_LINKTYPES, CCMDates, CUSIPFallback, link_annual_crsp_compustat
 
 
 def build_sizes(cpi_path: str | Path = "data/cpi-aucns.csv") -> pl.LazyFrame:
@@ -92,15 +93,17 @@ def build_sizes(cpi_path: str | Path = "data/cpi-aucns.csv") -> pl.LazyFrame:
 def build_bm(
     sizes: FrameT,
     *,
-    ccm_date: CCMDate = "december_31",
+    linktypes: Sequence[str] = DEFAULT_LINKTYPES,
+    ccm_date: CCMDates = "december",
     cusip_fallback: CUSIPFallback | None = "unlinked_permnos",
     one_security_per_firm: bool = False,
 ) -> FrameT:
     """Construct monthly book-to-market using prior-year fiscal book equity.
 
     Uses `link_annual_crsp_compustat()` to identify each security's firm.
-    The default uses Chapter 10's December 31 CCM link and tries historical
-    CUSIPs for unmatched securities.
+    The default checks CCM on the date of the December price and tries historical CUSIPs for
+    unmatched securities. Chapter 10 passes `linktypes=("LC", "LU", "LS", "LN")`,
+    `ccm_date=["fiscal_year_end", "december"]`, and `cusip_fallback=None` for its tables.
     Each ratio becomes available the June after the book year.
     The output includes signed ratios for the annual methods chapters and
     positive ratios for the monthly value replication.
@@ -108,7 +111,11 @@ def build_bm(
     Args:
         sizes (polars.DataFrame or polars.LazyFrame): The stock-month
             capitalization table from `build_sizes()`.
-        ccm_date: Date for checking CCM links, `"december_31"` or `"fiscal_year_end"`.
+        linktypes: CCM link-history codes. Pass `["LC", "LU"]` to omit
+            the security-specific LS links included by default.
+        ccm_date: Check CCM on the December CRSP price date (`"december"`)
+            or the fiscal year-end (`"fiscal_year_end"`). Pass both in a list to require
+            the same security–firm pair at both dates.
         cusip_fallback: Try `"unlinked_permnos"`, `"unlinked_gvkeys"`, or
             `None` for CCM only. CUSIP validity is checked on the fiscal year-end.
         one_security_per_firm: For the annual methodologies sample, select
@@ -149,7 +156,7 @@ def build_bm(
     )
     annual_keys = ["permno", "year"]
     annual_links = link_annual_crsp_compustat(
-        december_cap, funda, ccm_date=ccm_date, cusip_fallback=cusip_fallback,
+        december_cap, funda, linktypes=linktypes, ccm_date=ccm_date, cusip_fallback=cusip_fallback,
         one_security_per_firm=one_security_per_firm,
     )
     book = (

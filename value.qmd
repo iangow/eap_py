@@ -27,7 +27,7 @@ from eap_pl import (
 #| include: false
 
 from eap_pl.excerpts import show_code
-from eap_pl._linking import _dated_ccm_links, _historical_cusip_links, _match_unlinked_permnos
+from eap_pl._linking import _ccm_links_on_dates, _dated_ccm_links, _historical_cusip_links, _match_unlinked_permnos
 ```
 
 ## Calculating Book-to-Market Ratio {#calculate-book-to-market}
@@ -42,8 +42,12 @@ For preferred stock, BEM use redemption value (`pstkrv`) if available, then liqu
 They use zero if all three preferred stock fields are missing, and likewise set a missing investment tax credit to zero.
 Book equity is missing if either `seq` or `txdb` is missing.
 
-BEM use industrial-format records (`indfmt = "INDL"`) with standard data format (`datafmt = "STD"`).
-The fiscal year-end is recorded in `datadate`.
+BEM use industrial-format records (`indfmt == "INDL"`) with standard data format (`datafmt == "STD"`).^[
+    The code below also selects consolidated statements (`consol == "C"`) from the domestic population (`popsrc == "D"`), completing the [standard Compustat keyset discussed in *Empirical Research in Accounting*](https://iangow.github.io/era_pl_book/fin-state.html#tbl-std).
+]
+I take the calendar year for book equity from Compustat's month-end date (`datadate`).^[
+    For [Apple's 2004 fiscal year](https://iangow.github.io/era_pl_book/pead.html#sec-fyear), `datadate` is September 30, while the actual fiscal year-end (`apdedate`) is Saturday, September 25.
+]
 
 ```{python}
 #| echo: false
@@ -54,6 +58,7 @@ show_code(build_bm, "funda")
 
 For market equity, BEM use the security's market capitalization on the last trading day of December.
 In @sec-size-replication, I calculated this by multiplying the absolute value of `altprc` by shares outstanding (`shrout`) in `crsp.msf`.
+The date of that price is `altprcdt`, which can precede the last trading day of December.
 CRSP reports shares in thousands, so dividing the product by 1,000 puts market equity in the same units as book equity, millions of dollars.
 I take the December observations from that calculation.
 
@@ -73,17 +78,17 @@ For example, a firm with a January 2006 fiscal year-end contributes January book
 
 ### Matching CRSP Securities to Compustat Firms {#sec-value-matching}
 
-Book equity belongs to a firm, identified by `gvkey` in `comp.funda`.
-December market equity belongs to a security, identified by `permno` in `crsp.msf`.
-To calculate book-to-market for each December observation, BEM match the security to the firm whose accounts supply its book equity.
+BEM calculate book equity from the financial statements of the reporting entity identified by `gvkey` in `comp.funda`.
+They measure December market equity for the individual security identified by `permno` in `crsp.msf`.
+To calculate book-to-market for each December observation, BEM therefore need a link between the security and the reporting entity.
 
-BEM use the link-used table in the CRSP/Compustat Merged (CCM) database, `crsp.ccmxpf_lnkused` [-@bali2016, pp. 180–181].
+BEM use `crsp.ccmxpf_lnkused` from in the CRSP/Compustat Merged (CCM) database [-@bali2016, pp. 180–181].
 Each direct link (`usedflag` equal to 1) pairs a Compustat firm (`ugvkey`) with a CRSP security (`upermno`) for the period from `ulinkdt` through `ulinkenddt`.
 A missing end date means the link was still in effect when CRSP compiled the table.
 BEM keep links that CRSP verified through research (`ulinktype` equal to `LC`) and links that CRSP established by matching CUSIPs without further research (`LU`).
 Applying BEM's rules and keeping rows with a recorded `upermno` gives the following query.
 
-```python
+```{python}
 links = (
     load_parquet("ccmxpf_lnkused", "crsp")
     .filter(
@@ -96,10 +101,53 @@ links = (
 )
 ```
 
-I use the link history table, `crsp.ccmxpf_lnkhist`, which WRDS recommends for most purposes.[^value-ccm]
-Here the link type is called `linktype`, and every `LC` or `LU` row in these data has a security identifier (`lpermno`).
-Keeping those two types gives exactly the same 33,877 rows of `links` as BEM's query, including the start and end dates.
-This includes secondary share classes with a qualifying link.[^value-linktype]
+Unlike BEM, I use the link history table, `crsp.ccmxpf_lnkhist`, which WRDS recommends for most purposes.^[
+    In 2014, WRDS [purportedly](https://wrds-www.wharton.upenn.edu/pages/wrds-research/macros/wrds-macros-cvccmlnksas/) stopped building `crsp.ccmxpf_linktable` with a macro that combined the two CRSP tables.
+    It instead recommended `crsp.ccmxpf_lnkhist` for most purposes.
+    However, in practice, CRSP continues to build and [document](https://wrds-www.wharton.upenn.edu/documents/402/CRSP-Compustat_Merged_Database_Data_Guide_9efDcmD.pdf#page=25) `crsp.ccmxpf_lnkused`.
+]
+In this table, link type is called `linktype`, and every `LC` or `LU` row in these data has a security identifier (`lpermno`).
+I first set `linktypes` to BEM's two codes and rebuild `links` from the link history.
+
+```{python}
+linktypes = ["LC", "LU"]
+links = (
+    load_parquet("ccmxpf_lnkhist", "crsp")
+    .filter(pl.col("linktype").is_in(linktypes))
+    .select("gvkey", permno="lpermno",
+            start="linkdt", end="linkenddt")
+)
+```
+
+This gives exactly the same 33,877 rows as the preceding query, including the start and end dates.
+
+Following @GowDing2024, I also accept `LS`, a link valid for the specified security (i.e., `permno`).^[
+    The Polars edition of @GowDing2024 uses `linkprim` to select a firm's primary security.
+    For examples of the link types and a comparison with CUSIP matching, see [Chapter 7, "Linking databases"](https://iangow.github.io/era_pl_book/identifiers.html#sec-ccm).
+]
+To illustrate when `LS` is useful, consider the  Apollo Group, which had two Nasdaq stocks under the same `permco` (`13457`) in December 2003.
+CCM links Apollo Education Group Class A (APOL, `permno` `81138`) to `gvkey` `031122` under `LU` and University of Phoenix Online (UOPX, `permno` `88649`) to `gvkey` `140261` under `LS`.
+[Apollo issued UOPX](https://www.sec.gov/Archives/edgar/data/929887/000095015303002409/p68490exv13.htm) to track the performance of its online education business and reported separate financial statements for that business.
+The `LS` link pairs UOPX's December market equity with the online business's book equity of \$282.704 million.
+
+I also accept `LN` for this chapter.
+With `LN`, CRSP identifies a primary link for the issue but lacks the Compustat price it would otherwise [compare with its own price series](https://wrds-www.wharton.upenn.edu/documents/398/CRSP_-_Compustat_Merged_Database_CCM.pdf#page=10) to verify the match.
+I can still calculate book-to-market because I use the December price from `crsp.msf`.
+For example, CCM links Bross Utilities Service (`permno` `19503`, `gvkey` `002430`) under `LN` through December 30, 1976, and under `LC` from the next day.
+
+I exclude `LX`, which [links a Compustat issue trading on an exchange outside CRSP's coverage](https://wrds-www.wharton.upenn.edu/documents/402/CRSP-Compustat_Merged_Database_Data_Guide_9efDcmD.pdf#page=9) to a CRSP security.
+I keep a security-year only if the accepted CCM links that pass the date check identify a single `gvkey` for its `permno`.
+Admitting `LX` yields no additional stock-months with usable book-to-market and introduces competing matches for some securities.
+For example, in each book year from 1995 through 1997, CCM links General Scanning (`permno` `82261`) to `gvkey` `061337` under `LC` and to `gvkey` `061356` under `LX`.
+If I accepted both link types, I would drop those three security-years because each has two distinct `gvkey` values, removing 33 otherwise usable stock-months from @tbl-bem10-summary.
+
+I use these four link types in the Chapter 10 calculations.
+
+```{python}
+linktypes = ("LC", "LU", "LS", "LN")
+```
+
+The matching function applies this choice to the link history.
 
 ```{python}
 #| echo: false
@@ -109,10 +157,17 @@ show_code(link_annual_crsp_compustat, "links")
 ```
 
 The argument `ccm_date` determines when the CCM link must be valid.
-Setting `ccm_date="fiscal_year_end"` implements BEM's lookup of the CRSP security linked to each Compustat `gvkey` on its reporting date, `datadate` [-@bali2016, p. 180].
-I use `ccm_date="december_31"` because the denominator measures the security's market equity at the end of December.
-For each December `permno`, I look up the firm linked to that security on December 31 of the book year.
-Both settings include the first and last dates of the link and treat a missing `end` as open-ended.
+BEM look up the security linked to each Compustat `gvkey` on its fiscal year-end, `datadate` [-@bali2016, p. 180].
+The setting `ccm_date="fiscal_year_end"` implements that lookup.
+The setting `ccm_date="december"` looks up the reporting entity linked to each `permno` on `altprcdt`, the date of the price used for December market equity in `crsp.msf`.
+For the tables in this chapter, I require the same (`permno`, `gvkey`) pair on both dates so that each side of the ratio has a link to the same reporting entity.
+
+```{python}
+ccm_date = ["fiscal_year_end", "december"]
+```
+
+Each lookup includes the first and last dates of a link and treats a missing `end` as open-ended.
+The December lookup requires an observed, nonzero `altprc` and its price date.
 
 ```{python}
 #| echo: false
@@ -121,10 +176,52 @@ Both settings include the first and last dates of the link and treat a missing `
 show_code(_dated_ccm_links)
 ```
 
-In 14 security-years, two different firms report under successive CCM links to the same `permno`.
-December 31 identifies one firm in all 14 cases.
-For example, in 1987 the link for `permno` `75228` changed from `gvkey` `005969` to `014446` on December 11, so I use the latter firm's book equity of \$33.247 million.
-The December firm can supply that year's accounts even if the security first linked to the firm after its fiscal year-end.
+In 14 security-years, two reporting entities have fiscal year-ends at which CCM links them to the same `permno`.
+The fiscal-year-end rule drops these ambiguous matches.
+In each case, only one of the two pairs also holds on the December price date.
+For example, CRSP's December 1988 quote for `permno` `25698` is dated Friday, December 30, the last day of its CCM link to Compuscan (`gvkey` `003298`).
+The link to Enercon Data (`gvkey` `022270`) began on Saturday, December 31.^[The name in `crsp.msenames` remained Compuscan through February 1, 1989, the date of an [Enercon Data Form 8-K listed in the SEC News Digest](https://www.sec.gov/news/digest/1989/dig022289.pdf#page=7).]
+Compuscan's May book equity of \$1.562 million gives BM of 0.58 using its May market equity of \$2.678 million, or 1.26 using its December market equity of \$1.243 million.
+The security delisted before the first portfolio formation at the end of June 1989.
+
+I keep the candidate pairs that pass both lookups, then check whether each security-year has a single `gvkey`.
+The same pair can qualify under different accepted link types at the two dates.
+[Gow and Ding compare links at two dates](https://iangow.github.io/era_pl_book/identifiers.html#applying-the-link-table) when matching a firm's accounts to a stock return at its earnings announcement.
+
+```{python}
+#| echo: false
+#| output: asis
+
+show_code(_ccm_links_on_dates)
+```
+
+In six security-years, the two single-date rules each select a unique but different `gvkey`.
+Either single-date rule would include these securities for a total of 66 stock-months in @tbl-bem10-summary.
+For example, in 2008 the fiscal-year-end rule links `permno` `77186` to E Com Ventures (`gvkey` `024776`), giving BM of 0.74.
+In August, [E Com combined with Model Reorg](https://www.sec.gov/Archives/edgar/data/880460/000119312509143787/d10k.htm), the accounting acquirer, and the combined company was named Perfumania Holdings.
+The December rule uses the accounting predecessor's book equity under `gvkey` `183421`, giving BM of 1.87 with the same December market equity.
+Requiring both dates excludes the observation because each January balance sheet covers only one side of the August merger, whereas December market equity prices the combined business.^[Another example is Software Etc. Stores in 1994.
+The fiscal-year-end rule pairs its January accounts with the December 30 market equity of NeoStar, which [Software Etc. and Babbage's formed by merging in December](https://www.sec.gov/Archives/edgar/data/1059341/000092838501500564/d10ka.txt).
+CCM changed the `gvkey` for `permno` `77531` from `025195` to `031215` on December 19.]
+
+The two-date check can also recover an observation that the fiscal-year-end rule drops as ambiguous.
+For `permno` `85208` in 2006, Schick Technologies reported in March and [Sirona's September balance sheet included Schick's assets and liabilities following their June merger](https://www.sec.gov/Archives/edgar/data/1014507/000104746907009842/a2181478z10-k.htm).
+Only Sirona's link holds at both its September fiscal year-end and the December price date, pairing its book equity of \$731.337 million with December market equity of \$2,104.572 million for BM of 0.35.
+Across the sample, the two-date check drops 25 security-years (277 stock-months) and recovers eight (96 stock-months) relative to the fiscal-year-end rule.
+Average monthly coverage is 3,407 stocks with the fiscal-year-end rule, 3,459 with the December rule, and 3,407 with both dates.
+
+Even when the same link holds at both dates, a firm can issue or repurchase shares, acquire a business, or sell one between its fiscal year-end and December.
+For example, CCM links Procter & Gamble (`permno` `18163`) to the same `gvkey` (`008762`) at its June 2005 fiscal year-end and at its December price date.
+In October, [P&G issued 962 million shares to acquire Gillette](https://www.sec.gov/Archives/edgar/data/80424/000095015206007291/l21828ae10vk.htm).
+June book equity of \$18.888 billion divided by June market equity of \$131.584 billion gives BM of 0.144.
+The chapter's measure is 0.095 because its denominator is the December market equity of the combined business (\$198.839 billion), while its numerator is P&G's book equity before the acquisition.
+
+Home Depot illustrates what can happen when shares are repurchased.
+Its January 2007 book equity of \$26.446 billion included HD Supply, which [Home Depot sold in August, using the proceeds and cash on hand to repurchase 289 million shares](https://www.sec.gov/Archives/edgar/data/354950/000110465907085623/a07-30127_110q.htm).
+CCM links the same security (`permno` `66181`) to the same reporting entity (`gvkey` `005680`) throughout this period.
+Between the January and December month-ends, CRSP's share count fell from 2.041 billion to 1.688 billion and its price fell from \$40.74 to \$26.94.
+Dividing January book equity by January market equity gives BM of 0.318, while dividing it by December market equity gives 0.582.
+Both companies pass the two-date check, even though the shares outstanding and the businesses those shares represent changed between the two measurements.
 
 The argument `one_security_per_firm` determines how a firm with several linked share classes enters the sample.
 With `one_security_per_firm=False`, I keep each qualifying share class and divide the same firm's book equity by each class's own December market equity.
@@ -134,21 +231,21 @@ With `one_security_per_firm=True`, the function selects the security whose valid
 #| echo: false
 #| output: asis
 
-show_code(link_annual_crsp_compustat, "annual_keys", "valid_links", "selected_links", "ccm_matches")
+show_code(link_annual_crsp_compustat, "dates", "annual_keys", "valid_links", "selected_links", "ccm_matches")
 ```
 
-BEM say they try CUSIPs for “entries in our sample that are not matched” by CCM [-@bali2016, p. 181].
+BEM say they try CUSIPs for "entries in our sample that are not matched" by CCM [-@bali2016, p. 181].
 Their sample consists of U.S. common stocks in CRSP, and their stated aim is to match as many of those stocks as possible to Compustat.
-The argument `cusip_fallback` determines which observations enter the CUSIP match.
+The argument `cusip_fallback` lets the reader compare three procedures.
 
-- I use `"unlinked_permnos"` here because each December stock needs a `gvkey` to obtain book equity.
-  I keep the CCM match wherever one exists and try CUSIPs only for the remaining security-years, accepting a match when it identifies a single Compustat firm.
+- `None` uses CCM alone, as in the tables below.
+- `"unlinked_permnos"` starts from the December stocks that still need a `gvkey` to obtain book equity.
+  The function keeps every CCM match and tries CUSIPs for the remaining security-years, accepting a match when it identifies a single Compustat firm.
 - `"unlinked_gvkeys"` makes sense for a study that starts with firm financial statements in `comp.funda` and adds stock returns from CRSP.
   The gaps to fill are then firm-years that still need a `permno`, so the function tries CUSIPs for those firm-years and requires a single matching security for each.
   If the combined matches assign two firms to the same security-year, the function drops that security-year.
-- `None` uses CCM alone and skips the CUSIP match.
 
-With `"unlinked_permnos"`, if CCM identifies the December firm but its accounts are missing, I leave book equity missing.
+With `"unlinked_permnos"`, a security-year with a qualifying CCM link is ineligible for the fallback even if its book equity is missing.
 With multiple share classes allowed, a firm that already supplies book equity for one security can supply it for another through a CUSIP match.
 With `one_security_per_firm=True`, either CUSIP method keeps only firm-years without a CCM link and with a single qualifying security.
 
@@ -162,8 +259,9 @@ show_code(_match_unlinked_permnos, "unlinked")
 BEM match the first eight characters of `cusip` in `comp.funda` to `ncusip`, the historical CUSIP in CRSP's stock names data.
 The first six characters identify the issuer, the next two identify the issue, and the ninth is a check digit.
 BEM require the fiscal year-end to fall between `namedt` and `nameendt`, inclusive, so the CUSIP identifies the security on that date.
-The CUSIP check uses this fiscal year-end under either setting of `ccm_date`.
-I take `ncusip` from CRSP's monthly names table, `crsp.msenames`.[^value-names]
+The optional CUSIP check uses the fiscal year-end for every setting of `ccm_date`.
+I take `ncusip` from CRSP's monthly names table, `crsp.msenames`.^[BEM used the daily names table, `crsp.dsenames`.
+The two sources give the same matches in this sample.]
 
 ```{python}
 #| echo: false
@@ -183,21 +281,147 @@ show_code(_match_unlinked_permnos, "cusip_matches")
 ```
 
 GeoResources illustrates why the direction of the second pass matters.
-On December 31, 2006, CCM linked `permno` `38755` to `gvkey` `005129`, for which book equity was \$12.174 million.
+At its December 31, 2006 fiscal year-end, CCM linked `gvkey` `005129`, for which book equity was \$12.174 million, to `permno` `38755`.
 Another GeoResources record in `comp.funda`, with `gvkey` `177206`, had no valid CCM link and its book equity was missing.
 Its `cusip` nevertheless began with `37247610`, the historical `ncusip` for the same security.
 Starting from unlinked Compustat firms would produce a second candidate for `permno` `38755`.
 Starting from unlinked CRSP securities preserves the CCM match.
 Dividing book equity by December market equity of \$24.287 million gives a ratio of 0.50 for June 2007 through May 2008.
 
-Among the December observations for 1962–2011, CCM links 259,681 security-years to a firm with an annual record in `comp.funda`, and the CUSIP match adds another 5,460.
-These counts include matches for which book equity or market equity is missing.
+To compare the fallback with the two-date CCM match, I count security-years with a price in the December record because that price supplies the denominator for BM.
+With BEM's `LC` and `LU` links, the CUSIP fallback adds 4,622 such security-years.
+For 3,806 of these, an `LS` link identifies the same `gvkey` directly, and for another 93 an `LN` link does so.
+Using all four link types, CCM matches 258,762 priced December security-years in 1962–2011 to a firm with an annual record in `comp.funda`.
+The CUSIP fallback would add 723 security-years with a price.^[CUSIPs also match 2,173 security-years with no usable price date in the December record.]
+Of the 723 priced observations, 75 have only an `LX` link at fiscal year-end and 13 have only an `LD` link on at least one of the two dates.
+CRSP uses [`LD` for a duplicate link](https://wrds-www.wharton.upenn.edu/documents/402/CRSP-Compustat_Merged_Database_Data_Guide_9efDcmD.pdf#page=11) when it prefers another Compustat record for the security.
+Setting these aside leaves two kinds of CUSIP match.
+
+First, [seven distinct (`permno`, `gvkey`) pairs](#cusip-pairs-absent-from-ccm), covering 24 security-years, are absent from the entire history of `crsp.ccmxpf_lnkhist`.
+Three of the seven pairs would add a total of 110 stock-months across 594 formation months.
+I have asked CRSP about possible omissions in its historical links.
+
+Second, the other 611 security-years would extend a CCM link or fill a gap between its recorded intervals.
+An earlier start looks reasonable for Rush Enterprises, which [reports that its Class A shares traded in 2002](https://www.sec.gov/Archives/edgar/data/1012019/000110465903005176/j8903_10k.htm), before the CCM link begins.
+For Applied Biometrics in 2000, the December 12 price falls on the last day of the CCM link, but the December 31 accounts come from a business that had already [ceased operations and adopted liquidation accounting](https://www.sec.gov/Archives/edgar/data/816568/000089710100001097/0001.txt).
+The fiscal-year-end CUSIP match would also bring back the premerger E Com Ventures accounts for Perfumania in 2008.
+CRSP uses listing dates, name changes, and the history of Compustat coverage to [establish when a link is valid](https://wrds-www.wharton.upenn.edu/documents/402/CRSP-Compustat_Merged_Database_Data_Guide_9efDcmD.pdf#page=9).
+I would want evidence for the particular security and date before extending one of those intervals, so I use CCM alone for the Chapter 10 tables.
+
+::: {#cusip-match-counts .callout-note collapse="true"}
+## What do the additional CUSIP matches identify?
+
+I looked up each exact (`permno`, `gvkey`) pair in the full history of `crsp.ccmxpf_lnkhist`, including dates outside the book sample and all values of `linktype`.
+I also checked the pairs against `crsp.ccmxpf_linktable` and `crsp.ccmxpf_lnkused`.
+All three tables carry the WRDS update date of February 6, 2026, and contain the same 383 of the 390 candidate pairs with a December price.
+The table groups the CUSIP additions by the pair's CCM status on the date it fails the chapter's link check, considering all link types.
+If the pair fails on both dates, I use its status at fiscal year-end.
+The pairs column counts distinct (`permno`, `gvkey`) pairs within each row.
+The last column counts observations that enter @tbl-bem10-summary with positive BM.
+
+| CCM status | Pairs | Security-years | Stock-months |
+|:---|---:|---:|---:|
+| Before the first interval | 278 | 528 | 4,727 |
+| Between intervals | 25 | 28 | 206 |
+| After the last interval | 46 | 55 | 193 |
+| Linked under `LX` | 28 | 75 | 0 |
+| Linked under `LD` | 9 | 13 | 97 |
+| Pair absent from CCM | 7 | 24 | 110 |
+| **Total** | **390** | **723** | **5,333** |
+
+Three pairs appear in two rows because their CCM status differs across book years, so the total counts those pairs only once.
+Of the 723 additional security-years, 459 contribute at least one stock-month to the summary statistics.
+
+All 75 `LX` security-years have a U.S. exchange code in `crsp.msenames` at fiscal year-end (17 NYSE, 11 AMEX, and 47 Nasdaq).
+The monthly sample requires `shrcd` equal to 10 or 11, whereas every available formation-month name record for these securities has `shrcd` equal to 12, the code for [common shares of a company incorporated outside the United States](https://www.crsp.org/wp-content/uploads/ShareCode.html).
+Consequently, even the 64 security-years with positive book-to-market contribute no stock-months.
+
+The underlying records for the following security-years illustrate why the effective dates matter.
+
+- **Rush Enterprises, 2002** (`89455`, `063000`).
+  CCM's link to Class A starts on February 28, 2003, but [Rush reports](https://www.sec.gov/Archives/edgar/data/1012019/000110465903005176/j8903_10k.htm) that it issued the class in July 2002 and that it traded as RUSHA.
+  The reported year-end shareholders' equity of \$79.695 million also agrees with `seq` in `comp.funda`.
+  The evidence supports using the earlier date for this class.
+- **Fieldcrest Mills, 1985** (`42745`, `004635`).
+  CRSP names the issuer Fieldcrest Mills and records a December 31 price, while Compustat names the firm Fieldcrest Cannon.
+  [Fieldcrest Mills acquired Cannon Mills in 1986](https://www.lib.ncsu.edu/findingaids/mc00350/summary), the year CCM's link begins.
+  The corporate history explains the difference in names and supports issuer continuity.
+- **American Italian Pasta, 2006** (`85411`, `065570`).
+  CCM's link covers the September fiscal year-end and ends on December 19, the date of CRSP's last price for December, before the [NYSE suspended trading the next day](https://www.sec.gov/files/litigation/complaints/2008/comp20715_webster.pdf).
+  The [fiscal 2006 Form 10-K](https://www.sec.gov/Archives/edgar/data/849667/000092290708000506/form10k_062308.htm) reports the same \$160.336 million of shareholders' equity as `comp.funda`, but it was signed in June 2008, after all twelve formation months to which the calculation assigns these accounts.
+  Both the price date and the availability of the accounts matter here.
+- **Macromedia, 2005** (`79991`, `029381`).
+  The CUSIP identifies the firm at its March fiscal year-end, but [Adobe converted its outstanding shares on December 3](https://www.sec.gov/Archives/edgar/data/796343/000110465905059604/a05-21249_18k.htm).
+  CRSP's December alternate price is dated December 2.
+  CCM links the security to Macromedia on December 2, but the security contributes no stock-months after the acquisition.
+
+:::
+
+::: {#cusip-pairs-absent-from-ccm .callout-note collapse="true"}
+## CUSIP matches absent from CCM
+
+For each security below, the historical CUSIP in `crsp.msenames` at fiscal year-end identifies a single firm (`gvkey`) and issue (`iid`) in `comp.security`.
+In the February 6, 2026 WRDS vintage, none of the seven pairs appears in `crsp.ccmxpf_lnkhist`, `crsp.ccmxpf_linktable`, or `crsp.ccmxpf_lnkused`, even when I search all dates and link types.
+The table gives the fiscal year-ends matched by the optional CUSIP procedure and the stock-months each pair would add to @tbl-bem10-summary.
+
+| Security | `permno` | `gvkey` | `iid` | Eight-character CUSIP | Fiscal year-ends | Stock-months |
+|:---|:---|:---|:---|:---|:---|---:|
+| DiversiFoods | `30278` | `003998` | `01` | `25536510` | Dec 1983–1984 | 15 |
+| Western Oil Shale | `82369` | `011411` | `01` | `95906110` | Dec 1972–1979 | 86 |
+| Art Explosion | `15107` | `001775` | `01` | `04288210` | Mar 1984–1985 | 9 |
+| Buckingham Motor Imports | `19634` | `002453` | `01` | `11841310` | Apr 1978 | 0 |
+| Canadian International Power, Class A | `44142` | `002691` | `01C` | `13615930` | Dec 1975–1976 | 0 |
+| FP Industries | `87760` | `012923` | `01` | `30256510` | Jan 1985 | 0 |
+| Semiconductor Manufacturing International, ADS | `90076` | `158741` | `90` | `81663N20` | Dec 2004–2011 | 0 |
+
+- **DiversiFoods.** On December 31, 1984, CRSP and Compustat agree on both the share price (\$9.75) and shares outstanding (33.713 million).
+  An [October 1984 Schedule 13D summary](https://www.sec.gov/news/digest/1984/dig102984.pdf#page=3) and the [record of Pillsbury's subsequent tender offer](https://www.sec.gov/news/digest/1985/dig072385.pdf#page=6) identify the common stock by the same CUSIP.
+  The chapter's two-date CCM rule also leaves December 1983 open to a CUSIP match, although the evidence at that date is mixed.
+  CRSP changed the name on `permno` `30278` from Godfather's Pizza to DiversiFoods on December 30, 1983, but CCM links it to Godfather's Pizza (`gvkey` `005199`) through June 29, 1984.
+  Both databases report 33.521 million shares for December 1983, but CRSP reports a price of \$17.125 and Compustat reports \$21.00.
+- **Western Oil Shale.** CRSP's name and CUSIP history begins on December 14, 1972, the day after CCM's record for this firm with no linked security ends.
+  December shares outstanding agree in seven of the eight years.
+  Both databases report 3.525 million shares in December 1978, consistent with an [April 1979 Schedule 13D reporting that a group held 1,303,750 common shares, or 37%](https://www.sec.gov/news/digest/1979/dig050279.pdf#page=5).
+- **Art Explosion.** Both databases report 1.863 million shares at each March fiscal year-end.
+  CRSP's name and CUSIP history begins on July 18, 1983, the day after CCM's record with no linked security ends.
+  A [1985 Schedule 13D summary](https://www.sec.gov/news/digest/1985/dig111885.pdf#page=4) identifies the company's common stock.
+- **Buckingham Motor Imports.** Both databases report 629,000 shares in April 1978, and the [SEC records the company's registration of an offering of 250,000 common shares](https://www.sec.gov/news/digest/1976/dig092176.pdf#page=6).
+  CRSP records the delisting on December 15, 1978, before the April accounts could enter the first portfolio in June 1979.
+- **Canadian International Power.** In August 1975, CRSP changed the CUSIP from `13615910` to `13615930`, which Compustat assigns to the Class A convertible shares.
+  The [SEC approved the American Stock Exchange's application to delist the Class A common stock](https://www.sec.gov/news/digest/1977/dig120577.pdf#page=2).
+  The class descriptions support the match, although the December 1975 share counts differ (5.470 million in CRSP and 5.811 million in Compustat).
+  Book equity is missing in both years.
+- **FP Industries.** At the January 1985 fiscal year-end, CRSP names the issuer F P Investments and records the CUSIP that Compustat assigns to FP Industries.
+  In August, CRSP began using the name F P Industries for the same `permno`.
+  Book equity is missing from the January accounts used here.
+- **Semiconductor Manufacturing International.** The [2004 Form 20-F](https://www.sec.gov/Archives/edgar/data/1267482/000119312505132481/d20f.htm) identifies the NYSE security as an American depositary share (ADS), then representing 50 ordinary shares.
+  [Citi lists the depositary receipt under CUSIP `81663N206`](https://depositaryreceipts.citi.com/adr/guides/pgm_d.aspx?cusip=81663N206&pageId=16&subpageID=104&typeDisplay=A), and CRSP and Compustat agree on its December price in all eight years.
+  Its CRSP share code (`shrcd` equal to 31) excludes it from the common-stock sample.
+
+:::
+
+```{=html}
+<script>
+function openLinkedCusipMatches() {
+  const callout = document.getElementById("cusip-pairs-absent-from-ccm");
+  if (location.hash === "#" + callout.id) {
+    callout.querySelector(".callout-header[aria-expanded='false']")?.click();
+  }
+}
+document.addEventListener("DOMContentLoaded", openLinkedCusipMatches);
+window.addEventListener("hashchange", openLinkedCusipMatches);
+</script>
+```
+
 The two inputs to `link_annual_crsp_compustat()` are `securities`, the December sample identified by `permno` and `year`, and `fundamentals`, the Compustat records selected to one fiscal year-end per `gvkey` and calendar year.
 The function returns one row per matched security-year, with the firm's `gvkey` and a `link_source` of `"ccm"` or `"cusip"` (see the [function reference](eap_pl/reference/link_annual_crsp_compustat.html)).
 Either input can be a `DataFrame` or a `LazyFrame`, and the result has the same type as `securities`.
 
 ```python
-annual_links = link_annual_crsp_compustat(securities=december_cap, fundamentals=funda)
+annual_links = link_annual_crsp_compustat(
+    securities=december_cap, fundamentals=funda,
+    linktypes=linktypes, ccm_date=ccm_date, cusip_fallback=None,
+)
 ```
 
 I join the annual links to `funda` by `gvkey` and book year and keep the security-years with finite book equity (`be`).
@@ -232,29 +456,33 @@ The annual sample in @sec-summary-characteristics uses one security per firm and
 show_code(build_bm, "book_to_market")
 ```
 
-The monthly analysis here and the annual persistence analysis in @sec-bem-persistence use the same matching function with different defaults.
-`build_annual_panel()` passes the three matching arguments to `build_bm()`, which passes them to `link_annual_crsp_compustat()`.
-Calling `link_annual_crsp_compustat()` directly uses the Chapter 10 defaults.
+The monthly analysis here and the annual persistence analysis in @sec-bem-persistence use the same matching function with different settings.
+`build_annual_panel()` passes the four matching arguments to `build_bm()`, which passes them to `link_annual_crsp_compustat()`.
 
 | Argument | Chapter 10 (`build_bm()`) | Chapter 4 (`build_annual_panel()`) |
 |:---|:---|:---|
-| `ccm_date` | `"december_31"` | `"fiscal_year_end"` |
-| `cusip_fallback` | `"unlinked_permnos"` | `"unlinked_permnos"` |
+| `linktypes` | `("LC", "LU", "LS", "LN")` | `("LC", "LU", "LS")` |
+| `ccm_date` | `["fiscal_year_end", "december"]` | `"fiscal_year_end"` |
+| `cusip_fallback` | `None` | `"unlinked_permnos"` |
 | `one_security_per_firm` | `False` | `True` |
 
-The following call uses the Chapter 10 defaults.
+The following call uses only the CCM matches for the Chapter 10 tables.
 I collect the capitalizations once because I use them again to construct the monthly sample.
 Passing this `DataFrame` to `build_bm()` returns a `DataFrame`.
 To keep the calculation lazy, pass `build_sizes()` directly to `build_bm()`.
 
 ```{python}
 all_sizes = build_sizes().collect()
-book_to_market = build_bm(all_sizes)
+book_to_market = build_bm(
+    all_sizes, linktypes=linktypes, ccm_date=ccm_date, cusip_fallback=None,
+)
 ```
 
-For a comparison that changes only the CUSIP step, `build_bm(all_sizes, cusip_fallback=None)` uses the same December 31 links and share-class treatment.
+To compare the two procedures using the same four CCM link types, change `cusip_fallback` in this call to `"unlinked_permnos"`.^[The CUSIP fallback would raise the average monthly count in @tbl-bem10-summary from 3,407 to 3,416, with mean BM rounding to 0.94 in both cases.
+At the precision shown, the only change in @tbl-bem10-correlations is the Pearson correlation between beta and size (0.29 to 0.30).
+All eight slopes on BM or ln BM in @tbl-bem10-fm agree to two decimals.]
 
-BEM's monthly sample runs from June 1963 through November 2012.
+BEM's monthly sample runs from June 1963 through November 2012.\
 I use the June 2014 factor vintage and join the monthly data by `permno` and `month`.
 
 ```{python}
@@ -263,15 +491,6 @@ last = pl.date(2012, 11, 1)
 vintage = "201406"
 keys = ["permno", "month"]
 ```
-
-[^value-ccm]: In 2014 WRDS discontinued the macro that combined the two CRSP tables to produce `crsp.ccmxpf_linktable`, as it explains in its [deprecation notice](https://wrds-www.wharton.upenn.edu/pages/wrds-research/macros/wrds-macros-cvccmlnksas/).
-    CRSP illustrates how to use `crsp.ccmxpf_lnkused` to find the successive Compustat firms linked to a given security in its [CCM database guide, p. 25](https://www.crsp.org/wp-content/uploads/guides/CRSP_Compustat_Merged_Database_Guide.pdf#page=25).
-
-[^value-linktype]: The Polars edition of @GowDing2024 also considers `LS` (a link valid only for the specified security) and uses `linkprim` to select a firm's primary security.
-    For examples of the link types and a comparison with CUSIP matching, see [Chapter 7, “Linking databases”](https://iangow.github.io/era_pl_book/identifiers.html#sec-ccm).
-
-[^value-names]: BEM used the daily names table, `crsp.dsenames`.
-    The two sources give the same matches in this sample.
 
 ```{python}
 #| include: false
@@ -469,7 +688,7 @@ Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean exce
 
 :::
 
-With all-stock breakpoints, the high-minus-low spread is 1.34% per month with equal weights and 0.57% with value weights.
+With all-stock breakpoints, the high-minus-low spread is 1.34% per month with equal weights and 0.56% with value weights.
 
 ### Bivariate Portfolio Analysis {#control-for-beta-or-size}
 

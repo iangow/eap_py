@@ -1,6 +1,7 @@
 """Packaged data, local Parquet tables, and legacy CRSP panels."""
 
 import os
+from collections.abc import Sequence
 from importlib.resources import files
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -14,7 +15,7 @@ from ._beta import _monthly_beta_query, load_annual_betas
 from ._characteristics import build_bm, build_sizes
 from ._frames import FrameT, frame_like
 from ._french import load_ff3
-from ._linking import CCMDate, CUSIPFallback
+from ._linking import DEFAULT_LINKTYPES, CCMDates, CUSIPFallback
 
 KEYS = ["permno", "month"]
 
@@ -45,7 +46,7 @@ def load_pastor_stambaugh_2013() -> pl.DataFrame:
 @overload
 def build_annual_panel(
     start_year: int = ..., end_year: int = ..., *, annual_betas: None = None,
-    vintage: str | int | None = ..., ccm_date: CCMDate = ...,
+    vintage: str | int | None = ..., linktypes: Sequence[str] = ..., ccm_date: CCMDates = ...,
     cusip_fallback: CUSIPFallback | None = ..., one_security_per_firm: bool = ...,
 ) -> pl.DataFrame: ...
 
@@ -53,7 +54,7 @@ def build_annual_panel(
 @overload
 def build_annual_panel(
     start_year: int = ..., end_year: int = ..., *, annual_betas: FrameT,
-    vintage: str | int | None = ..., ccm_date: CCMDate = ...,
+    vintage: str | int | None = ..., linktypes: Sequence[str] = ..., ccm_date: CCMDates = ...,
     cusip_fallback: CUSIPFallback | None = ..., one_security_per_firm: bool = ...,
 ) -> FrameT: ...
 
@@ -64,7 +65,8 @@ def build_annual_panel(
     *,
     annual_betas: pl.DataFrame | pl.LazyFrame | None = None,
     vintage: str | int | None = None,
-    ccm_date: CCMDate = "fiscal_year_end",
+    linktypes: Sequence[str] = DEFAULT_LINKTYPES,
+    ccm_date: CCMDates = "fiscal_year_end",
     cusip_fallback: CUSIPFallback | None = "unlinked_permnos",
     one_security_per_firm: bool = True,
 ) -> pl.DataFrame | pl.LazyFrame:
@@ -85,8 +87,10 @@ def build_annual_panel(
             `load_annual_betas()`. Supply every stock-year needed for the panel.
         vintage: French archive vintage in YYYYMM format for daily beta
             estimation and the monthly risk-free rate, or None for WRDS.
-        ccm_date: CCM link date passed to `build_bm()`: `"fiscal_year_end"`
-            or `"december_31"`.
+        linktypes: CCM link-history codes. Pass `["LC", "LU"]` to omit
+            the security-specific LS links included by default.
+        ccm_date: CCM link date passed to `build_bm()`. Use `"fiscal_year_end"`,
+            `"december"` (CRSP price date), or both in a list.
         cusip_fallback: Pass `"unlinked_permnos"`, `"unlinked_gvkeys"`, or
             `None` (CCM only) to `build_bm()`.
         one_security_per_firm: Pass False to keep all linked share classes.
@@ -114,7 +118,7 @@ def build_annual_panel(
         .filter(pl.col("year").is_between(start_year, end_year))
     )
     book_to_market = (
-        build_bm(sizes, ccm_date=ccm_date, cusip_fallback=cusip_fallback,
+        build_bm(sizes, linktypes=linktypes, ccm_date=ccm_date, cusip_fallback=cusip_fallback,
                  one_security_per_firm=one_security_per_firm)
         .filter(pl.col("month").dt.month() == 12)
         .select("permno", year=pl.col("month").dt.year(), BM="bm_raw")

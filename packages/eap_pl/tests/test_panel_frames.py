@@ -41,8 +41,9 @@ class TestPanelFrames(TestCase):
         betas = self.sizes.select("permno", year=pl.col("month").dt.year(), Beta=pl.lit(1.0))
         book = self.sizes.select("permno", "month", bm_raw=pl.lit(0.5))
         returns = self.sizes.select("permno", date="month", ret=pl.lit(0.03))
+        build = self.enterContext(patch("eap_pl._data.build_bm", return_value=book.lazy()))
         for loader, table in [
-            ("build_sizes", self.sizes), ("build_bm", book), ("load_annual_betas", betas),
+            ("build_sizes", self.sizes), ("load_annual_betas", betas),
             ("load_parquet", returns), ("load_ff3", self.factors),
         ]:
             self.enterContext(patch(f"eap_pl._data.{loader}", return_value=table.lazy()))
@@ -52,6 +53,7 @@ class TestPanelFrames(TestCase):
         self.assertEqual(expected["BM"].item(), 0.5)
         for source in (betas, betas.lazy()):
             with self.subTest(betas=type(source)):
-                result = build_annual_panel(2001, 2002, annual_betas=source)
+                result = build_annual_panel(2001, 2002, annual_betas=source, linktypes=["LC", "LU"])
+                self.assertEqual(build.call_args.kwargs["linktypes"], ["LC", "LU"])
                 self.assertIsInstance(result, type(source))
                 assert_frame_equal(result.lazy().collect(), expected)

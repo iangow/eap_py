@@ -1,5 +1,6 @@
 """Annual CRSP–Compustat links for the book's security and firm samples."""
 
+from collections.abc import Sequence
 from typing import Literal
 
 import polars as pl
@@ -7,13 +8,20 @@ from era_pl import load_parquet
 
 from ._frames import FrameT, frame_like
 
-CCMDate = Literal["december_31", "fiscal_year_end"]
+DEFAULT_LINKTYPES = ("LC", "LU", "LS")
+CCMDate = Literal["december", "fiscal_year_end"]
+CCMDates = CCMDate | Sequence[CCMDate]
 CUSIPFallback = Literal["unlinked_permnos", "unlinked_gvkeys"]
 
 
 def _dated_ccm_links(security_years, firm_years, links, ccm_date):
-    if ccm_date == "december_31":
-        dated = security_years.with_columns(link_date=pl.date(pl.col("year"), 12, 31))
+    if ccm_date == "december":
+        prices = (
+            load_parquet("msf", "crsp")
+            .filter(pl.col("date").dt.month() == 12, pl.col("altprc") != 0)
+            .select("permno", year=pl.col("date").dt.year(), link_date="altprcdt")
+        )
+        dated = security_years.join(prices, on=["permno", "year"])
         join_key = "permno"
     else:
         dated = firm_years.select("gvkey", "year", link_date="datadate").unique()
@@ -24,6 +32,15 @@ def _dated_ccm_links(security_years, firm_years, links, ccm_date):
         .filter(pl.col("link_date") >= pl.col("start"),
                 (pl.col("link_date") <= pl.col("end")) | pl.col("end").is_null())
     )
+
+
+def _ccm_links_on_dates(security_years, firm_years, links, dates):
+    if len(dates) == 1:
+        return _dated_ccm_links(security_years, firm_years, links, next(iter(dates)))
+
+    fiscal = _dated_ccm_links(security_years, firm_years, links, "fiscal_year_end")
+    december = _dated_ccm_links(security_years, firm_years, links, "december")
+    return fiscal.join(december, on=["permno", "year", "gvkey"], how="semi")
 
 
 def _historical_cusip_links(firm_years):
@@ -53,7 +70,8 @@ def link_annual_crsp_compustat(
     securities: FrameT,
     fundamentals: pl.DataFrame | pl.LazyFrame,
     *,
-    ccm_date: CCMDate = "december_31",
+    linktypes: Sequence[str] = DEFAULT_LINKTYPES,
+    ccm_date: CCMDates = "december",
     cusip_fallback: CUSIPFallback | None = "unlinked_permnos",
     one_security_per_firm: bool = False,
 ) -> FrameT:
@@ -62,15 +80,20 @@ def link_annual_crsp_compustat(
     Args:
         securities (polars.DataFrame or polars.LazyFrame): December CRSP
             sample with columns `permno` and `year`.
-            December 31 CCM lookups start from this sample. Fiscal-year-end
+            December CCM lookups start from this sample. Fiscal-year-end
             lookups start from the supplied firms and restrict the final
             matches to these security-years.
         fundamentals: Annual Compustat observations with `gvkey` and `datadate`,
             already selected to one fiscal year-end per firm and calendar year.
             CUSIP matching also requires `cusip` (eight or nine characters).
-        ccm_date: Use the CCM link on December 31 (`"december_31"`) or
-            on the firm's fiscal year-end (`"fiscal_year_end"`). A December
-            CCM link identifies the issuer even when its accounts are missing.
+        linktypes: CCM link-history codes to accept. The default includes
+            LC, LU, and LS. Pass `["LC", "LU"]` for BEM's link types.
+        ccm_date: Use the date of the December price (`"december"`, from
+            `crsp.msf.altprcdt`) or the firm's fiscal year-end (`"fiscal_year_end"`).
+            Pass `["fiscal_year_end", "december"]` to require the same PERMNO–GVKEY
+            pair at both dates before resolving ambiguous matches. Accepted link
+            types may differ between dates. A missing price or price date yields
+            no December CCM match. The CUSIP fallback is controlled separately.
         cusip_fallback: `"unlinked_permnos"` fills only security-years with no
             valid CCM link. `"unlinked_gvkeys"` tries firm-years without a CCM
             link and requires a unique CUSIP-matched security per firm-year.
@@ -86,10 +109,13 @@ def link_annual_crsp_compustat(
             with `gvkey` and `link_source` (`"ccm"` or `"cusip"`). Ambiguous
             security-years are omitted. The result has the same frame type as `securities`.
     """
-    if ccm_date not in ("december_31", "fiscal_year_end"):
-        raise ValueError("ccm_date must be 'december_31' or 'fiscal_year_end'")
+    dates = {ccm_date} if isinstance(ccm_date, str) else set(ccm_date)
+    if not dates or not dates <= {"fiscal_year_end", "december"}:
+        raise ValueError("ccm_date must specify 'fiscal_year_end', 'december', or both")
     if cusip_fallback not in (None, "unlinked_permnos", "unlinked_gvkeys"):
         raise ValueError("cusip_fallback must be None, 'unlinked_permnos', or 'unlinked_gvkeys'")
+    if isinstance(linktypes, str):
+        linktypes = (linktypes,)
 
     annual_keys = ["permno", "year"]
     firm_keys = ["gvkey", "year"]
@@ -97,10 +123,10 @@ def link_annual_crsp_compustat(
     firm_years = fundamentals.lazy().with_columns(year=pl.col("datadate").dt.year())
     links = (
         load_parquet("ccmxpf_lnkhist", "crsp")
-        .filter(pl.col("linktype").is_in(["LC", "LU"]))
+        .filter(pl.col("linktype").is_in(linktypes))
         .select("gvkey", permno="lpermno", start="linkdt", end="linkenddt")
     )
-    valid_links = _dated_ccm_links(security_years, firm_years, links, ccm_date)
+    valid_links = _ccm_links_on_dates(security_years, firm_years, links, dates)
     selected_links = valid_links
     if one_security_per_firm:
         selected_links = valid_links.sort("start", "permno").unique(firm_keys, keep="first")

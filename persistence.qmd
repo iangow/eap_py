@@ -17,9 +17,9 @@ from eap_pl import build_annual_panel, winsorized_corr
 
 I use `build_annual_panel()` to assemble the data for BEM's 1988–2012 methodologies sample, as described in @sec-summary-characteristics.
 For each stock-year with a December beta estimate, the panel includes that beta, market capitalization and its log, the signed book-to-market ratio, and the following calendar year's excess return when available.
-By default, `build_annual_panel()` checks CCM links at the fiscal year-end and selects one security per firm.
-To use the matching procedure in @sec-value-matching, pass `ccm_date="december_31"` and `one_security_per_firm=False`.
-Both chapters use CUSIPs for unlinked securities by default.
+For the annual panel I accept CCM link types `LC`, `LU`, and `LS`, check the link at the fiscal year-end, and select one security per firm.
+I retain the CUSIP fallback for this replication.
+@sec-value-matching discusses the choice of link dates and the evidence for the additional CUSIP matches.
 
 ```{python}
 annual_panel = build_annual_panel(vintage="201406")
