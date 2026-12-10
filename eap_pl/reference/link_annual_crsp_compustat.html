@@ -623,18 +623,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    securities,</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    fundamentals,</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>,</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    ccm_date<span class="op">=</span><span class="st">'december_31'</span>,</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    cusip_fallback<span class="op">=</span><span class="st">'unlinked_permnos'</span>,</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    one_security_per_firm<span class="op">=</span><span class="va">False</span>,</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    linktypes<span class="op">=</span>DEFAULT_LINKTYPES,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    ccm_date<span class="op">=</span><span class="st">'december'</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    cusip_fallback<span class="op">=</span><span class="st">'unlinked_permnos'</span>,</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    one_security_per_firm<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Link annual CRSP securities to Compustat firms using CCM and optional CUSIPs.</p>
 <section id="parameters" class="level2 doc-section doc-section-parameters">
 <h2 class="doc-section doc-section-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 5%">
-<col style="width: 8%">
-<col style="width: 81%">
+<col style="width: 4%">
+<col style="width: 7%">
+<col style="width: 83%">
 <col style="width: 4%">
 </colgroup>
 <thead>
@@ -649,7 +650,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td>securities</td>
 <td>polars.DataFrame or polars.LazyFrame</td>
-<td>December CRSP sample with columns <code>permno</code> and <code>year</code>. December 31 CCM lookups start from this sample. Fiscal-year-end lookups start from the supplied firms and restrict the final matches to these security-years.</td>
+<td>December CRSP sample with columns <code>permno</code> and <code>year</code>. December CCM lookups start from this sample. Fiscal-year-end lookups start from the supplied firms and restrict the final matches to these security-years.</td>
 <td><em>required</em></td>
 </tr>
 <tr class="even">
@@ -659,18 +660,24 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td><em>required</em></td>
 </tr>
 <tr class="odd">
-<td>ccm_date</td>
-<td>CCMDate</td>
-<td>Use the CCM link on December 31 (<code>"december_31"</code>) or on the firm’s fiscal year-end (<code>"fiscal_year_end"</code>). A December CCM link identifies the issuer even when its accounts are missing.</td>
-<td><code>'december_31'</code></td>
+<td>linktypes</td>
+<td>Sequence[str]</td>
+<td>CCM link-history codes to accept. The default includes LC, LU, and LS. Pass <code>["LC", "LU"]</code> for BEM’s link types.</td>
+<td><code>DEFAULT_LINKTYPES</code></td>
 </tr>
 <tr class="even">
+<td>ccm_date</td>
+<td>CCMDates</td>
+<td>Use the date of the December price (<code>"december"</code>, from <code>crsp.msf.altprcdt</code>) or the firm’s fiscal year-end (<code>"fiscal_year_end"</code>). Pass <code>["fiscal_year_end", "december"]</code> to require the same PERMNO–GVKEY pair at both dates before resolving ambiguous matches. Accepted link types may differ between dates. A missing price or price date yields no December CCM match. The CUSIP fallback is controlled separately.</td>
+<td><code>'december'</code></td>
+</tr>
+<tr class="odd">
 <td>cusip_fallback</td>
 <td>CUSIPFallback | None</td>
 <td><code>"unlinked_permnos"</code> fills only security-years with no valid CCM link. <code>"unlinked_gvkeys"</code> tries firm-years without a CCM link and requires a unique CUSIP-matched security per firm-year. A conflict between two firms for one security-year drops that security-year. Use <code>None</code> for CCM alone. Both CUSIP methods check the historical security identifier on the fiscal year-end.</td>
 <td><code>'unlinked_permnos'</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>one_security_per_firm</td>
 <td>bool</td>
 <td>Select the CCM security with the earliest link start per firm-year, breaking ties by lowest PERMNO. A firm-year without a CCM link may contribute one unambiguous CUSIP match.</td>

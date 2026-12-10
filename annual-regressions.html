@@ -570,14 +570,14 @@ window.Quarto = {
 </div>
 </div>
 <p>This chapter illustrates the two steps of a Fama–MacBeth regression. The first step fits a cross-sectional regression in each formation year. The second averages the coefficients across years and estimates their standard errors from the time series of annual coefficients.</p>
-<div id="b6917f25" class="cell" data-execution_count="1">
+<div id="f57b5d20" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> statspai <span class="im">as</span> sp</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> eap_pl <span class="im">import</span> build_annual_panel, format_fit</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>I use <code>build_annual_panel()</code> to assemble the data for BEM’s 1988–2012 methodologies sample, as described in <a href="summary-statistics.html#sec-summary-characteristics" class="quarto-xref"><span>Section 2.2</span></a>. For each stock-year with a December beta estimate, the panel includes that beta, market capitalization and its log, the signed book-to-market ratio, and the following calendar year’s excess return when available.</p>
-<div id="11451365" class="cell" data-execution_count="2">
+<div id="e9a7cb28" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>annual_panel <span class="op">=</span> build_annual_panel(vintage<span class="op">=</span><span class="st">"201406"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <section id="implementation" class="level2" data-number="6.1">
@@ -585,12 +585,12 @@ window.Quarto = {
 <section id="periodic-cross-sectional-regressions" class="level3" data-number="6.1.1">
 <h3 data-number="6.1.1" class="anchored" data-anchor-id="periodic-cross-sectional-regressions"><span class="header-section-number">6.1.1</span> Periodic Cross-Sectional Regressions</h3>
 <p>Compare three univariate regressions with a regression that includes beta, size, and book-to-market together. The outcome is the next year’s excess return in percent.</p>
-<div id="e396ef00" class="cell" data-execution_count="3">
+<div id="fcf78511" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>specifications <span class="op">=</span> [[<span class="st">"Beta"</span>], [<span class="st">"Size"</span>], [<span class="st">"BM"</span>], [<span class="st">"Beta"</span>, <span class="st">"Size"</span>, <span class="st">"BM"</span>]]</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>term_labels <span class="op">=</span> {<span class="st">"BM"</span>: <span class="st">"Book-to-market"</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Following <span class="citation" data-cites="bali2016">Bali et al. (<a href="references.html#ref-bali2016" role="doc-biblioref">2016, chap. 6</a>)</span>, winsorize the regressors at 0.5% in each year’s regression sample. Use six Newey–West lags when estimating standard errors for the averages.</p>
-<div id="4a83de20" class="cell" data-execution_count="4">
+<div id="b108078c" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>fits <span class="op">=</span> []</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> terms <span class="kw">in</span> specifications:</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    sample <span class="op">=</span> (</span>
@@ -626,67 +626,67 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 </figcaption>
 <div aria-describedby="tbl-bem6-periodic-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output cell-output-display">
-<div id="zgilgfvujn" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="vvrvriushs" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#zgilgfvujn table {
+#vvrvriushs table {
           font-family: inherit;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
 
-#zgilgfvujn thead, tbody, tfoot, tr, td, th { border-style: none; }
+#vvrvriushs thead, tbody, tfoot, tr, td, th { border-style: none; }
  tr { background-color: transparent; }
-#zgilgfvujn p { margin: 0; padding: 0; }
- #zgilgfvujn .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
- #zgilgfvujn .gt_caption { padding-top: 4px; padding-bottom: 4px; }
- #zgilgfvujn .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
- #zgilgfvujn .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
- #zgilgfvujn .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #zgilgfvujn .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #zgilgfvujn .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #zgilgfvujn .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
- #zgilgfvujn .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
- #zgilgfvujn .gt_column_spanner_outer:first-child { padding-left: 0; }
- #zgilgfvujn .gt_column_spanner_outer:last-child { padding-right: 0; }
- #zgilgfvujn .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
- #zgilgfvujn .gt_spanner_row { border-bottom-style: hidden; }
- #zgilgfvujn .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
- #zgilgfvujn .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
- #zgilgfvujn .gt_from_md> :first-child { margin-top: 0; }
- #zgilgfvujn .gt_from_md> :last-child { margin-bottom: 0; }
- #zgilgfvujn .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
- #zgilgfvujn .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
- #zgilgfvujn .gt_indent_1 { text-indent: 5px; }
- #zgilgfvujn .gt_indent_2 { text-indent: calc(5px * 2); }
- #zgilgfvujn .gt_indent_3 { text-indent: calc(5px * 3); }
- #zgilgfvujn .gt_indent_4 { text-indent: calc(5px * 4); }
- #zgilgfvujn .gt_indent_5 { text-indent: calc(5px * 5); }
- #zgilgfvujn .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
- #zgilgfvujn .gt_row_group_first td { border-top-width: 2px; }
- #zgilgfvujn .gt_row_group_first th { border-top-width: 2px; }
- #zgilgfvujn .gt_striped { color: #333333; background-color: #F4F4F4; }
- #zgilgfvujn .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #zgilgfvujn .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #zgilgfvujn .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
- #zgilgfvujn .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #zgilgfvujn .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #zgilgfvujn .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
- #zgilgfvujn .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
- #zgilgfvujn .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #zgilgfvujn .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #zgilgfvujn .gt_left { text-align: left; }
- #zgilgfvujn .gt_center { text-align: center; }
- #zgilgfvujn .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
- #zgilgfvujn .gt_font_normal { font-weight: normal; }
- #zgilgfvujn .gt_font_bold { font-weight: bold; }
- #zgilgfvujn .gt_font_italic { font-style: italic; }
- #zgilgfvujn .gt_super { font-size: 65%; }
- #zgilgfvujn .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #zgilgfvujn .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
- #zgilgfvujn .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #zgilgfvujn .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #zgilgfvujn .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
- #zgilgfvujn .gt_asterisk { font-size: 100%; vertical-align: 0; }
+#vvrvriushs p { margin: 0; padding: 0; }
+ #vvrvriushs .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #vvrvriushs .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #vvrvriushs .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #vvrvriushs .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #vvrvriushs .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #vvrvriushs .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #vvrvriushs .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #vvrvriushs .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #vvrvriushs .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #vvrvriushs .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #vvrvriushs .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #vvrvriushs .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #vvrvriushs .gt_spanner_row { border-bottom-style: hidden; }
+ #vvrvriushs .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #vvrvriushs .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #vvrvriushs .gt_from_md> :first-child { margin-top: 0; }
+ #vvrvriushs .gt_from_md> :last-child { margin-bottom: 0; }
+ #vvrvriushs .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #vvrvriushs .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #vvrvriushs .gt_indent_1 { text-indent: 5px; }
+ #vvrvriushs .gt_indent_2 { text-indent: calc(5px * 2); }
+ #vvrvriushs .gt_indent_3 { text-indent: calc(5px * 3); }
+ #vvrvriushs .gt_indent_4 { text-indent: calc(5px * 4); }
+ #vvrvriushs .gt_indent_5 { text-indent: calc(5px * 5); }
+ #vvrvriushs .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #vvrvriushs .gt_row_group_first td { border-top-width: 2px; }
+ #vvrvriushs .gt_row_group_first th { border-top-width: 2px; }
+ #vvrvriushs .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #vvrvriushs .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #vvrvriushs .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #vvrvriushs .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #vvrvriushs .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #vvrvriushs .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #vvrvriushs .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #vvrvriushs .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #vvrvriushs .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #vvrvriushs .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #vvrvriushs .gt_left { text-align: left; }
+ #vvrvriushs .gt_center { text-align: center; }
+ #vvrvriushs .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #vvrvriushs .gt_font_normal { font-weight: normal; }
+ #vvrvriushs .gt_font_bold { font-weight: bold; }
+ #vvrvriushs .gt_font_italic { font-style: italic; }
+ #vvrvriushs .gt_super { font-size: 65%; }
+ #vvrvriushs .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #vvrvriushs .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #vvrvriushs .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #vvrvriushs .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #vvrvriushs .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #vvrvriushs .gt_asterisk { font-size: 100%; vertical-align: 0; }
  
 </style>
 
@@ -1238,7 +1238,7 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <td class="gt_row gt_right" headers="year">1988</td>
 <td class="gt_row gt_right" headers="Intercept">3.09</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">4328</td>
+<td class="gt_row gt_right" headers="nobs">4329</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">0.00</td>
 <td class="gt_row gt_right" headers="Size"></td>
@@ -1247,9 +1247,9 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="even">
 <td class="gt_row gt_left" headers="Model">3</td>
 <td class="gt_row gt_right" headers="year">1989</td>
-<td class="gt_row gt_right" headers="Intercept">-24.90</td>
+<td class="gt_row gt_right" headers="Intercept">-24.89</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">4266</td>
+<td class="gt_row gt_right" headers="nobs">4267</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">-0.00</td>
 <td class="gt_row gt_right" headers="Size"></td>
@@ -1258,9 +1258,9 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">3</td>
 <td class="gt_row gt_right" headers="year">1990</td>
-<td class="gt_row gt_right" headers="Intercept">55.28</td>
+<td class="gt_row gt_right" headers="Intercept">55.27</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">4195</td>
+<td class="gt_row gt_right" headers="nobs">4196</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">0.00</td>
 <td class="gt_row gt_right" headers="Size"></td>
@@ -1271,7 +1271,7 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <td class="gt_row gt_right" headers="year">1991</td>
 <td class="gt_row gt_right" headers="Intercept">12.84</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">4185</td>
+<td class="gt_row gt_right" headers="nobs">4186</td>
 <td class="gt_row gt_right" headers="r2">0.01</td>
 <td class="gt_row gt_right" headers="adj_r2">0.01</td>
 <td class="gt_row gt_right" headers="Size"></td>
@@ -1282,7 +1282,7 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <td class="gt_row gt_right" headers="year">1992</td>
 <td class="gt_row gt_right" headers="Intercept">15.92</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">4186</td>
+<td class="gt_row gt_right" headers="nobs">4187</td>
 <td class="gt_row gt_right" headers="r2">0.01</td>
 <td class="gt_row gt_right" headers="adj_r2">0.01</td>
 <td class="gt_row gt_right" headers="Size"></td>
@@ -1293,7 +1293,7 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <td class="gt_row gt_right" headers="year">1993</td>
 <td class="gt_row gt_right" headers="Intercept">-11.37</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">4479</td>
+<td class="gt_row gt_right" headers="nobs">4480</td>
 <td class="gt_row gt_right" headers="r2">0.01</td>
 <td class="gt_row gt_right" headers="adj_r2">0.01</td>
 <td class="gt_row gt_right" headers="Size"></td>
@@ -1302,9 +1302,9 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">3</td>
 <td class="gt_row gt_right" headers="year">1994</td>
-<td class="gt_row gt_right" headers="Intercept">25.16</td>
+<td class="gt_row gt_right" headers="Intercept">25.15</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">4840</td>
+<td class="gt_row gt_right" headers="nobs">4841</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">-0.00</td>
 <td class="gt_row gt_right" headers="Size"></td>
@@ -1315,7 +1315,7 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <td class="gt_row gt_right" headers="year">1995</td>
 <td class="gt_row gt_right" headers="Intercept">5.27</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">5028</td>
+<td class="gt_row gt_right" headers="nobs">5029</td>
 <td class="gt_row gt_right" headers="r2">0.01</td>
 <td class="gt_row gt_right" headers="adj_r2">0.01</td>
 <td class="gt_row gt_right" headers="Size"></td>
@@ -1326,7 +1326,7 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <td class="gt_row gt_right" headers="year">1996</td>
 <td class="gt_row gt_right" headers="Intercept">5.97</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">5211</td>
+<td class="gt_row gt_right" headers="nobs">5212</td>
 <td class="gt_row gt_right" headers="r2">0.01</td>
 <td class="gt_row gt_right" headers="adj_r2">0.01</td>
 <td class="gt_row gt_right" headers="Size"></td>
@@ -1337,7 +1337,7 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <td class="gt_row gt_right" headers="year">1997</td>
 <td class="gt_row gt_right" headers="Intercept">-9.54</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">5490</td>
+<td class="gt_row gt_right" headers="nobs">5491</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">0.00</td>
 <td class="gt_row gt_right" headers="Size"></td>
@@ -1346,53 +1346,53 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">3</td>
 <td class="gt_row gt_right" headers="year">1998</td>
-<td class="gt_row gt_right" headers="Intercept">47.00</td>
+<td class="gt_row gt_right" headers="Intercept">46.98</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">5301</td>
+<td class="gt_row gt_right" headers="nobs">5302</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">0.00</td>
 <td class="gt_row gt_right" headers="Size"></td>
-<td class="gt_row gt_right" headers="Book-to-market">-10.65</td>
+<td class="gt_row gt_right" headers="Book-to-market">-10.64</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Model">3</td>
 <td class="gt_row gt_right" headers="year">1999</td>
 <td class="gt_row gt_right" headers="Intercept">-10.39</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">4904</td>
+<td class="gt_row gt_right" headers="nobs">4905</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">0.00</td>
 <td class="gt_row gt_right" headers="Size"></td>
-<td class="gt_row gt_right" headers="Book-to-market">2.95</td>
+<td class="gt_row gt_right" headers="Book-to-market">2.94</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">3</td>
 <td class="gt_row gt_right" headers="year">2000</td>
-<td class="gt_row gt_right" headers="Intercept">12.29</td>
+<td class="gt_row gt_right" headers="Intercept">12.28</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">4632</td>
+<td class="gt_row gt_right" headers="nobs">4634</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">0.00</td>
 <td class="gt_row gt_right" headers="Size"></td>
-<td class="gt_row gt_right" headers="Book-to-market">9.44</td>
+<td class="gt_row gt_right" headers="Book-to-market">9.45</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Model">3</td>
 <td class="gt_row gt_right" headers="year">2001</td>
-<td class="gt_row gt_right" headers="Intercept">-24.11</td>
+<td class="gt_row gt_right" headers="Intercept">-24.10</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">4455</td>
+<td class="gt_row gt_right" headers="nobs">4456</td>
 <td class="gt_row gt_right" headers="r2">0.02</td>
 <td class="gt_row gt_right" headers="adj_r2">0.02</td>
 <td class="gt_row gt_right" headers="Size"></td>
-<td class="gt_row gt_right" headers="Book-to-market">5.95</td>
+<td class="gt_row gt_right" headers="Book-to-market">5.94</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">3</td>
 <td class="gt_row gt_right" headers="year">2002</td>
-<td class="gt_row gt_right" headers="Intercept">74.61</td>
+<td class="gt_row gt_right" headers="Intercept">74.60</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">4101</td>
+<td class="gt_row gt_right" headers="nobs">4102</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">0.00</td>
 <td class="gt_row gt_right" headers="Size"></td>
@@ -1401,9 +1401,9 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="even">
 <td class="gt_row gt_left" headers="Model">3</td>
 <td class="gt_row gt_right" headers="year">2003</td>
-<td class="gt_row gt_right" headers="Intercept">15.09</td>
+<td class="gt_row gt_right" headers="Intercept">15.10</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">3843</td>
+<td class="gt_row gt_right" headers="nobs">3844</td>
 <td class="gt_row gt_right" headers="r2">0.01</td>
 <td class="gt_row gt_right" headers="adj_r2">0.01</td>
 <td class="gt_row gt_right" headers="Size"></td>
@@ -1412,9 +1412,9 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">3</td>
 <td class="gt_row gt_right" headers="year">2004</td>
-<td class="gt_row gt_right" headers="Intercept">-1.75</td>
+<td class="gt_row gt_right" headers="Intercept">-1.76</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">3700</td>
+<td class="gt_row gt_right" headers="nobs">3701</td>
 <td class="gt_row gt_right" headers="r2">0.01</td>
 <td class="gt_row gt_right" headers="adj_r2">0.01</td>
 <td class="gt_row gt_right" headers="Size"></td>
@@ -1425,7 +1425,7 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <td class="gt_row gt_right" headers="year">2005</td>
 <td class="gt_row gt_right" headers="Intercept">7.60</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">3897</td>
+<td class="gt_row gt_right" headers="nobs">3898</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">0.00</td>
 <td class="gt_row gt_right" headers="Size"></td>
@@ -1434,20 +1434,20 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">3</td>
 <td class="gt_row gt_right" headers="year">2006</td>
-<td class="gt_row gt_right" headers="Intercept">-4.99</td>
+<td class="gt_row gt_right" headers="Intercept">-4.98</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">3849</td>
+<td class="gt_row gt_right" headers="nobs">3850</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">0.00</td>
 <td class="gt_row gt_right" headers="Size"></td>
-<td class="gt_row gt_right" headers="Book-to-market">-2.59</td>
+<td class="gt_row gt_right" headers="Book-to-market">-2.60</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Model">3</td>
 <td class="gt_row gt_right" headers="year">2007</td>
 <td class="gt_row gt_right" headers="Intercept">-40.28</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">3741</td>
+<td class="gt_row gt_right" headers="nobs">3742</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">0.00</td>
 <td class="gt_row gt_right" headers="Size"></td>
@@ -1456,20 +1456,20 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">3</td>
 <td class="gt_row gt_right" headers="year">2008</td>
-<td class="gt_row gt_right" headers="Intercept">51.38</td>
+<td class="gt_row gt_right" headers="Intercept">51.36</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">3694</td>
+<td class="gt_row gt_right" headers="nobs">3695</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">0.00</td>
 <td class="gt_row gt_right" headers="Size"></td>
-<td class="gt_row gt_right" headers="Book-to-market">22.97</td>
+<td class="gt_row gt_right" headers="Book-to-market">22.98</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Model">3</td>
 <td class="gt_row gt_right" headers="year">2009</td>
-<td class="gt_row gt_right" headers="Intercept">24.99</td>
+<td class="gt_row gt_right" headers="Intercept">25.00</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">3517</td>
+<td class="gt_row gt_right" headers="nobs">3518</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">0.00</td>
 <td class="gt_row gt_right" headers="Size"></td>
@@ -1480,18 +1480,18 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <td class="gt_row gt_right" headers="year">2010</td>
 <td class="gt_row gt_right" headers="Intercept">-5.90</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">3366</td>
+<td class="gt_row gt_right" headers="nobs">3367</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">-0.00</td>
 <td class="gt_row gt_right" headers="Size"></td>
-<td class="gt_row gt_right" headers="Book-to-market">-0.49</td>
+<td class="gt_row gt_right" headers="Book-to-market">-0.48</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Model">3</td>
 <td class="gt_row gt_right" headers="year">2011</td>
-<td class="gt_row gt_right" headers="Intercept">12.81</td>
+<td class="gt_row gt_right" headers="Intercept">12.82</td>
 <td class="gt_row gt_right" headers="Beta"></td>
-<td class="gt_row gt_right" headers="nobs">3286</td>
+<td class="gt_row gt_right" headers="nobs">3287</td>
 <td class="gt_row gt_right" headers="r2">0.01</td>
 <td class="gt_row gt_right" headers="adj_r2">0.01</td>
 <td class="gt_row gt_right" headers="Size"></td>
@@ -1500,12 +1500,12 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">1988</td>
-<td class="gt_row gt_right" headers="Intercept">-11.18</td>
-<td class="gt_row gt_right" headers="Beta">-1.23</td>
-<td class="gt_row gt_right" headers="nobs">4310</td>
+<td class="gt_row gt_right" headers="Intercept">-11.17</td>
+<td class="gt_row gt_right" headers="Beta">-1.22</td>
+<td class="gt_row gt_right" headers="nobs">4311</td>
 <td class="gt_row gt_right" headers="r2">0.02</td>
 <td class="gt_row gt_right" headers="adj_r2">0.02</td>
-<td class="gt_row gt_right" headers="Size">3.63</td>
+<td class="gt_row gt_right" headers="Size">3.62</td>
 <td class="gt_row gt_right" headers="Book-to-market">4.65</td>
 </tr>
 <tr class="even">
@@ -1513,7 +1513,7 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <td class="gt_row gt_right" headers="year">1989</td>
 <td class="gt_row gt_right" headers="Intercept">-28.82</td>
 <td class="gt_row gt_right" headers="Beta">0.17</td>
-<td class="gt_row gt_right" headers="nobs">4246</td>
+<td class="gt_row gt_right" headers="nobs">4247</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">0.00</td>
 <td class="gt_row gt_right" headers="Size">0.88</td>
@@ -1523,8 +1523,8 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">1990</td>
 <td class="gt_row gt_right" headers="Intercept">80.02</td>
-<td class="gt_row gt_right" headers="Beta">25.29</td>
-<td class="gt_row gt_right" headers="nobs">4185</td>
+<td class="gt_row gt_right" headers="Beta">25.28</td>
+<td class="gt_row gt_right" headers="nobs">4186</td>
 <td class="gt_row gt_right" headers="r2">0.02</td>
 <td class="gt_row gt_right" headers="adj_r2">0.02</td>
 <td class="gt_row gt_right" headers="Size">-10.52</td>
@@ -1533,9 +1533,9 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="even">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">1991</td>
-<td class="gt_row gt_right" headers="Intercept">42.13</td>
+<td class="gt_row gt_right" headers="Intercept">42.11</td>
 <td class="gt_row gt_right" headers="Beta">-7.59</td>
-<td class="gt_row gt_right" headers="nobs">4181</td>
+<td class="gt_row gt_right" headers="nobs">4182</td>
 <td class="gt_row gt_right" headers="r2">0.03</td>
 <td class="gt_row gt_right" headers="adj_r2">0.02</td>
 <td class="gt_row gt_right" headers="Size">-5.51</td>
@@ -1544,9 +1544,9 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">1992</td>
-<td class="gt_row gt_right" headers="Intercept">40.85</td>
-<td class="gt_row gt_right" headers="Beta">-3.24</td>
-<td class="gt_row gt_right" headers="nobs">4177</td>
+<td class="gt_row gt_right" headers="Intercept">40.84</td>
+<td class="gt_row gt_right" headers="Beta">-3.25</td>
+<td class="gt_row gt_right" headers="nobs">4178</td>
 <td class="gt_row gt_right" headers="r2">0.03</td>
 <td class="gt_row gt_right" headers="adj_r2">0.03</td>
 <td class="gt_row gt_right" headers="Size">-4.75</td>
@@ -1556,8 +1556,8 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">1993</td>
 <td class="gt_row gt_right" headers="Intercept">-9.92</td>
-<td class="gt_row gt_right" headers="Beta">2.48</td>
-<td class="gt_row gt_right" headers="nobs">4470</td>
+<td class="gt_row gt_right" headers="Beta">2.47</td>
+<td class="gt_row gt_right" headers="nobs">4471</td>
 <td class="gt_row gt_right" headers="r2">0.01</td>
 <td class="gt_row gt_right" headers="adj_r2">0.01</td>
 <td class="gt_row gt_right" headers="Size">-0.69</td>
@@ -1568,18 +1568,18 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <td class="gt_row gt_right" headers="year">1994</td>
 <td class="gt_row gt_right" headers="Intercept">28.96</td>
 <td class="gt_row gt_right" headers="Beta">4.22</td>
-<td class="gt_row gt_right" headers="nobs">4831</td>
+<td class="gt_row gt_right" headers="nobs">4832</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">0.00</td>
 <td class="gt_row gt_right" headers="Size">-1.53</td>
-<td class="gt_row gt_right" headers="Book-to-market">1.95</td>
+<td class="gt_row gt_right" headers="Book-to-market">1.96</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">1995</td>
-<td class="gt_row gt_right" headers="Intercept">12.66</td>
+<td class="gt_row gt_right" headers="Intercept">12.65</td>
 <td class="gt_row gt_right" headers="Beta">-4.04</td>
-<td class="gt_row gt_right" headers="nobs">5015</td>
+<td class="gt_row gt_right" headers="nobs">5016</td>
 <td class="gt_row gt_right" headers="r2">0.01</td>
 <td class="gt_row gt_right" headers="adj_r2">0.01</td>
 <td class="gt_row gt_right" headers="Size">-0.80</td>
@@ -1588,9 +1588,9 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">1996</td>
-<td class="gt_row gt_right" headers="Intercept">6.17</td>
+<td class="gt_row gt_right" headers="Intercept">6.16</td>
 <td class="gt_row gt_right" headers="Beta">-12.49</td>
-<td class="gt_row gt_right" headers="nobs">5209</td>
+<td class="gt_row gt_right" headers="nobs">5210</td>
 <td class="gt_row gt_right" headers="r2">0.02</td>
 <td class="gt_row gt_right" headers="adj_r2">0.02</td>
 <td class="gt_row gt_right" headers="Size">2.08</td>
@@ -1599,9 +1599,9 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="even">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">1997</td>
-<td class="gt_row gt_right" headers="Intercept">-20.93</td>
+<td class="gt_row gt_right" headers="Intercept">-20.92</td>
 <td class="gt_row gt_right" headers="Beta">1.99</td>
-<td class="gt_row gt_right" headers="nobs">5484</td>
+<td class="gt_row gt_right" headers="nobs">5485</td>
 <td class="gt_row gt_right" headers="r2">0.01</td>
 <td class="gt_row gt_right" headers="adj_r2">0.01</td>
 <td class="gt_row gt_right" headers="Size">1.85</td>
@@ -1610,20 +1610,20 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">1998</td>
-<td class="gt_row gt_right" headers="Intercept">70.86</td>
+<td class="gt_row gt_right" headers="Intercept">70.85</td>
 <td class="gt_row gt_right" headers="Beta">61.19</td>
-<td class="gt_row gt_right" headers="nobs">5291</td>
+<td class="gt_row gt_right" headers="nobs">5292</td>
 <td class="gt_row gt_right" headers="r2">0.04</td>
 <td class="gt_row gt_right" headers="adj_r2">0.04</td>
-<td class="gt_row gt_right" headers="Size">-14.41</td>
+<td class="gt_row gt_right" headers="Size">-14.40</td>
 <td class="gt_row gt_right" headers="Book-to-market">-9.74</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">1999</td>
-<td class="gt_row gt_right" headers="Intercept">-31.58</td>
+<td class="gt_row gt_right" headers="Intercept">-31.57</td>
 <td class="gt_row gt_right" headers="Beta">-23.84</td>
-<td class="gt_row gt_right" headers="nobs">4885</td>
+<td class="gt_row gt_right" headers="nobs">4886</td>
 <td class="gt_row gt_right" headers="r2">0.03</td>
 <td class="gt_row gt_right" headers="adj_r2">0.03</td>
 <td class="gt_row gt_right" headers="Size">5.92</td>
@@ -1632,20 +1632,20 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">2000</td>
-<td class="gt_row gt_right" headers="Intercept">70.74</td>
+<td class="gt_row gt_right" headers="Intercept">70.73</td>
 <td class="gt_row gt_right" headers="Beta">-20.89</td>
-<td class="gt_row gt_right" headers="nobs">4621</td>
+<td class="gt_row gt_right" headers="nobs">4623</td>
 <td class="gt_row gt_right" headers="r2">0.04</td>
 <td class="gt_row gt_right" headers="adj_r2">0.04</td>
-<td class="gt_row gt_right" headers="Size">-6.94</td>
+<td class="gt_row gt_right" headers="Size">-6.93</td>
 <td class="gt_row gt_right" headers="Book-to-market">-3.43</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">2001</td>
-<td class="gt_row gt_right" headers="Intercept">-2.88</td>
-<td class="gt_row gt_right" headers="Beta">-22.18</td>
-<td class="gt_row gt_right" headers="nobs">4446</td>
+<td class="gt_row gt_right" headers="Intercept">-2.90</td>
+<td class="gt_row gt_right" headers="Beta">-22.19</td>
+<td class="gt_row gt_right" headers="nobs">4447</td>
 <td class="gt_row gt_right" headers="r2">0.09</td>
 <td class="gt_row gt_right" headers="adj_r2">0.09</td>
 <td class="gt_row gt_right" headers="Size">-0.11</td>
@@ -1654,31 +1654,31 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">2002</td>
-<td class="gt_row gt_right" headers="Intercept">152.80</td>
+<td class="gt_row gt_right" headers="Intercept">152.78</td>
 <td class="gt_row gt_right" headers="Beta">30.55</td>
-<td class="gt_row gt_right" headers="nobs">4098</td>
+<td class="gt_row gt_right" headers="nobs">4099</td>
 <td class="gt_row gt_right" headers="r2">0.06</td>
 <td class="gt_row gt_right" headers="adj_r2">0.06</td>
-<td class="gt_row gt_right" headers="Size">-18.99</td>
+<td class="gt_row gt_right" headers="Size">-18.98</td>
 <td class="gt_row gt_right" headers="Book-to-market">-0.40</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">2003</td>
-<td class="gt_row gt_right" headers="Intercept">30.20</td>
+<td class="gt_row gt_right" headers="Intercept">30.18</td>
 <td class="gt_row gt_right" headers="Beta">-15.72</td>
-<td class="gt_row gt_right" headers="nobs">3829</td>
+<td class="gt_row gt_right" headers="nobs">3830</td>
 <td class="gt_row gt_right" headers="r2">0.03</td>
 <td class="gt_row gt_right" headers="adj_r2">0.03</td>
-<td class="gt_row gt_right" headers="Size">-0.39</td>
+<td class="gt_row gt_right" headers="Size">-0.38</td>
 <td class="gt_row gt_right" headers="Book-to-market">3.97</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">2004</td>
-<td class="gt_row gt_right" headers="Intercept">-7.53</td>
+<td class="gt_row gt_right" headers="Intercept">-7.51</td>
 <td class="gt_row gt_right" headers="Beta">-7.88</td>
-<td class="gt_row gt_right" headers="nobs">3694</td>
+<td class="gt_row gt_right" headers="nobs">3695</td>
 <td class="gt_row gt_right" headers="r2">0.02</td>
 <td class="gt_row gt_right" headers="adj_r2">0.02</td>
 <td class="gt_row gt_right" headers="Size">2.53</td>
@@ -1689,7 +1689,7 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <td class="gt_row gt_right" headers="year">2005</td>
 <td class="gt_row gt_right" headers="Intercept">12.15</td>
 <td class="gt_row gt_right" headers="Beta">-0.44</td>
-<td class="gt_row gt_right" headers="nobs">3889</td>
+<td class="gt_row gt_right" headers="nobs">3890</td>
 <td class="gt_row gt_right" headers="r2">0.00</td>
 <td class="gt_row gt_right" headers="adj_r2">0.00</td>
 <td class="gt_row gt_right" headers="Size">-0.65</td>
@@ -1698,9 +1698,9 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">2006</td>
-<td class="gt_row gt_right" headers="Intercept">-23.62</td>
+<td class="gt_row gt_right" headers="Intercept">-23.65</td>
 <td class="gt_row gt_right" headers="Beta">1.05</td>
-<td class="gt_row gt_right" headers="nobs">3846</td>
+<td class="gt_row gt_right" headers="nobs">3847</td>
 <td class="gt_row gt_right" headers="r2">0.01</td>
 <td class="gt_row gt_right" headers="adj_r2">0.01</td>
 <td class="gt_row gt_right" headers="Size">2.68</td>
@@ -1709,9 +1709,9 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="even">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">2007</td>
-<td class="gt_row gt_right" headers="Intercept">-49.56</td>
+<td class="gt_row gt_right" headers="Intercept">-49.55</td>
 <td class="gt_row gt_right" headers="Beta">-3.07</td>
-<td class="gt_row gt_right" headers="nobs">3736</td>
+<td class="gt_row gt_right" headers="nobs">3737</td>
 <td class="gt_row gt_right" headers="r2">0.01</td>
 <td class="gt_row gt_right" headers="adj_r2">0.01</td>
 <td class="gt_row gt_right" headers="Size">1.90</td>
@@ -1720,31 +1720,31 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">2008</td>
-<td class="gt_row gt_right" headers="Intercept">133.51</td>
-<td class="gt_row gt_right" headers="Beta">24.21</td>
-<td class="gt_row gt_right" headers="nobs">3691</td>
+<td class="gt_row gt_right" headers="Intercept">133.49</td>
+<td class="gt_row gt_right" headers="Beta">24.19</td>
+<td class="gt_row gt_right" headers="nobs">3692</td>
 <td class="gt_row gt_right" headers="r2">0.03</td>
 <td class="gt_row gt_right" headers="adj_r2">0.03</td>
-<td class="gt_row gt_right" headers="Size">-17.68</td>
+<td class="gt_row gt_right" headers="Size">-17.67</td>
 <td class="gt_row gt_right" headers="Book-to-market">8.23</td>
 </tr>
 <tr class="even">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">2009</td>
-<td class="gt_row gt_right" headers="Intercept">23.81</td>
-<td class="gt_row gt_right" headers="Beta">9.40</td>
-<td class="gt_row gt_right" headers="nobs">3509</td>
+<td class="gt_row gt_right" headers="Intercept">23.76</td>
+<td class="gt_row gt_right" headers="Beta">9.39</td>
+<td class="gt_row gt_right" headers="nobs">3510</td>
 <td class="gt_row gt_right" headers="r2">0.01</td>
 <td class="gt_row gt_right" headers="adj_r2">0.01</td>
-<td class="gt_row gt_right" headers="Size">-1.46</td>
+<td class="gt_row gt_right" headers="Size">-1.45</td>
 <td class="gt_row gt_right" headers="Book-to-market">1.34</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">2010</td>
-<td class="gt_row gt_right" headers="Intercept">-15.19</td>
+<td class="gt_row gt_right" headers="Intercept">-15.17</td>
 <td class="gt_row gt_right" headers="Beta">-11.50</td>
-<td class="gt_row gt_right" headers="nobs">3364</td>
+<td class="gt_row gt_right" headers="nobs">3365</td>
 <td class="gt_row gt_right" headers="r2">0.03</td>
 <td class="gt_row gt_right" headers="adj_r2">0.03</td>
 <td class="gt_row gt_right" headers="Size">3.33</td>
@@ -1753,9 +1753,9 @@ Table&nbsp;6.1: Annual cross-sectional regressions (BEM Table 6.1)
 <tr class="even">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="year">2011</td>
-<td class="gt_row gt_right" headers="Intercept">17.28</td>
+<td class="gt_row gt_right" headers="Intercept">17.26</td>
 <td class="gt_row gt_right" headers="Beta">-1.88</td>
-<td class="gt_row gt_right" headers="nobs">3284</td>
+<td class="gt_row gt_right" headers="nobs">3285</td>
 <td class="gt_row gt_right" headers="r2">0.01</td>
 <td class="gt_row gt_right" headers="adj_r2">0.01</td>
 <td class="gt_row gt_right" headers="Size">-0.32</td>
@@ -1791,67 +1791,67 @@ Table&nbsp;6.2: Average coefficients and Newey–West inference (BEM Table 6.2)
 </figcaption>
 <div aria-describedby="tbl-bem6-summary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output cell-output-display">
-<div id="khotprojhf" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="ksgdyugmua" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#khotprojhf table {
+#ksgdyugmua table {
           font-family: inherit;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
 
-#khotprojhf thead, tbody, tfoot, tr, td, th { border-style: none; }
+#ksgdyugmua thead, tbody, tfoot, tr, td, th { border-style: none; }
  tr { background-color: transparent; }
-#khotprojhf p { margin: 0; padding: 0; }
- #khotprojhf .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
- #khotprojhf .gt_caption { padding-top: 4px; padding-bottom: 4px; }
- #khotprojhf .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
- #khotprojhf .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
- #khotprojhf .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #khotprojhf .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #khotprojhf .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #khotprojhf .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
- #khotprojhf .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
- #khotprojhf .gt_column_spanner_outer:first-child { padding-left: 0; }
- #khotprojhf .gt_column_spanner_outer:last-child { padding-right: 0; }
- #khotprojhf .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
- #khotprojhf .gt_spanner_row { border-bottom-style: hidden; }
- #khotprojhf .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
- #khotprojhf .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
- #khotprojhf .gt_from_md> :first-child { margin-top: 0; }
- #khotprojhf .gt_from_md> :last-child { margin-bottom: 0; }
- #khotprojhf .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
- #khotprojhf .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
- #khotprojhf .gt_indent_1 { text-indent: 5px; }
- #khotprojhf .gt_indent_2 { text-indent: calc(5px * 2); }
- #khotprojhf .gt_indent_3 { text-indent: calc(5px * 3); }
- #khotprojhf .gt_indent_4 { text-indent: calc(5px * 4); }
- #khotprojhf .gt_indent_5 { text-indent: calc(5px * 5); }
- #khotprojhf .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
- #khotprojhf .gt_row_group_first td { border-top-width: 2px; }
- #khotprojhf .gt_row_group_first th { border-top-width: 2px; }
- #khotprojhf .gt_striped { color: #333333; background-color: #F4F4F4; }
- #khotprojhf .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #khotprojhf .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #khotprojhf .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
- #khotprojhf .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #khotprojhf .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #khotprojhf .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
- #khotprojhf .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
- #khotprojhf .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #khotprojhf .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #khotprojhf .gt_left { text-align: left; }
- #khotprojhf .gt_center { text-align: center; }
- #khotprojhf .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
- #khotprojhf .gt_font_normal { font-weight: normal; }
- #khotprojhf .gt_font_bold { font-weight: bold; }
- #khotprojhf .gt_font_italic { font-style: italic; }
- #khotprojhf .gt_super { font-size: 65%; }
- #khotprojhf .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #khotprojhf .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
- #khotprojhf .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #khotprojhf .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #khotprojhf .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
- #khotprojhf .gt_asterisk { font-size: 100%; vertical-align: 0; }
+#ksgdyugmua p { margin: 0; padding: 0; }
+ #ksgdyugmua .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #ksgdyugmua .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #ksgdyugmua .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #ksgdyugmua .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #ksgdyugmua .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #ksgdyugmua .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #ksgdyugmua .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #ksgdyugmua .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #ksgdyugmua .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #ksgdyugmua .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #ksgdyugmua .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #ksgdyugmua .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #ksgdyugmua .gt_spanner_row { border-bottom-style: hidden; }
+ #ksgdyugmua .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #ksgdyugmua .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #ksgdyugmua .gt_from_md> :first-child { margin-top: 0; }
+ #ksgdyugmua .gt_from_md> :last-child { margin-bottom: 0; }
+ #ksgdyugmua .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #ksgdyugmua .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #ksgdyugmua .gt_indent_1 { text-indent: 5px; }
+ #ksgdyugmua .gt_indent_2 { text-indent: calc(5px * 2); }
+ #ksgdyugmua .gt_indent_3 { text-indent: calc(5px * 3); }
+ #ksgdyugmua .gt_indent_4 { text-indent: calc(5px * 4); }
+ #ksgdyugmua .gt_indent_5 { text-indent: calc(5px * 5); }
+ #ksgdyugmua .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #ksgdyugmua .gt_row_group_first td { border-top-width: 2px; }
+ #ksgdyugmua .gt_row_group_first th { border-top-width: 2px; }
+ #ksgdyugmua .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #ksgdyugmua .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #ksgdyugmua .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #ksgdyugmua .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #ksgdyugmua .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #ksgdyugmua .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #ksgdyugmua .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #ksgdyugmua .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #ksgdyugmua .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #ksgdyugmua .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #ksgdyugmua .gt_left { text-align: left; }
+ #ksgdyugmua .gt_center { text-align: center; }
+ #ksgdyugmua .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #ksgdyugmua .gt_font_normal { font-weight: normal; }
+ #ksgdyugmua .gt_font_bold { font-weight: bold; }
+ #ksgdyugmua .gt_font_italic { font-style: italic; }
+ #ksgdyugmua .gt_super { font-size: 65%; }
+ #ksgdyugmua .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #ksgdyugmua .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #ksgdyugmua .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #ksgdyugmua .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #ksgdyugmua .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #ksgdyugmua .gt_asterisk { font-size: 100%; vertical-align: 0; }
  
 </style>
 
@@ -1903,7 +1903,7 @@ Table&nbsp;6.2: Average coefficients and Newey–West inference (BEM Table 6.2)
 <td class="gt_row gt_left" headers="Model">3</td>
 <td class="gt_row gt_right" headers="Term">Intercept</td>
 <td class="gt_row gt_right" headers="Average">9.84</td>
-<td class="gt_row gt_right" headers="SE">2.19</td>
+<td class="gt_row gt_right" headers="SE">2.18</td>
 <td class="gt_row gt_right" headers="t">4.50</td>
 <td class="gt_row gt_right" headers="p">0.000</td>
 </tr>
@@ -1918,7 +1918,7 @@ Table&nbsp;6.2: Average coefficients and Newey–West inference (BEM Table 6.2)
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">4</td>
 <td class="gt_row gt_right" headers="Term">Intercept</td>
-<td class="gt_row gt_right" headers="Average">21.71</td>
+<td class="gt_row gt_right" headers="Average">21.70</td>
 <td class="gt_row gt_right" headers="SE">5.32</td>
 <td class="gt_row gt_right" headers="t">4.08</td>
 <td class="gt_row gt_right" headers="p">0.000</td>
@@ -1929,7 +1929,7 @@ Table&nbsp;6.2: Average coefficients and Newey–West inference (BEM Table 6.2)
 <td class="gt_row gt_right" headers="Average">1.02</td>
 <td class="gt_row gt_right" headers="SE">1.86</td>
 <td class="gt_row gt_right" headers="t">0.55</td>
-<td class="gt_row gt_right" headers="p">0.588</td>
+<td class="gt_row gt_right" headers="p">0.589</td>
 </tr>
 <tr class="odd">
 <td class="gt_row gt_left" headers="Model">4</td>
@@ -1962,7 +1962,7 @@ Table&nbsp;6.2: Average coefficients and Newey–West inference (BEM Table 6.2)
 <section id="sec-annual-fm-inference" class="level2" data-number="6.2">
 <h2 data-number="6.2" class="anchored" data-anchor-id="sec-annual-fm-inference"><span class="header-section-number">6.2</span> Interpreting FM Regressions</h2>
 <p>The ordinary Fama–MacBeth standard error is the standard deviation of the annual slopes divided by the square root of the number of years. For the size slope in the regression with all three characteristics, compare the ordinary <span class="math inline">\(t\)</span>-statistic with the six-lag Newey–West <span class="math inline">\(t\)</span>-statistic.</p>
-<div id="06aa62c4" class="cell" data-execution_count="7">
+<div id="f5efe211" class="cell" data-execution_count="7">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>size_slopes <span class="op">=</span> periodic[<span class="op">-</span><span class="dv">1</span>][<span class="st">"Size"</span>]</span>
@@ -1995,7 +1995,7 @@ Table&nbsp;6.2: Average coefficients and Newey–West inference (BEM Table 6.2)
 <tbody>
 <tr class="odd">
 <td>"Ordinary"</td>
-<td>-1.83</td>
+<td>-1.82</td>
 </tr>
 <tr class="even">
 <td>"Newey–West (six lags)"</td>
@@ -2029,67 +2029,67 @@ Table&nbsp;6.3: Compact Fama–MacBeth regression table (BEM Table 6.3)
 </figcaption>
 <div aria-describedby="tbl-bem6-compact-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output cell-output-display">
-<div id="fkcydckqym" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="eboxgxkelk" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#fkcydckqym table {
+#eboxgxkelk table {
           font-family: inherit;
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
 
-#fkcydckqym thead, tbody, tfoot, tr, td, th { border-style: none; }
+#eboxgxkelk thead, tbody, tfoot, tr, td, th { border-style: none; }
  tr { background-color: transparent; }
-#fkcydckqym p { margin: 0; padding: 0; }
- #fkcydckqym .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
- #fkcydckqym .gt_caption { padding-top: 4px; padding-bottom: 4px; }
- #fkcydckqym .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
- #fkcydckqym .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
- #fkcydckqym .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #fkcydckqym .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #fkcydckqym .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
- #fkcydckqym .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
- #fkcydckqym .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
- #fkcydckqym .gt_column_spanner_outer:first-child { padding-left: 0; }
- #fkcydckqym .gt_column_spanner_outer:last-child { padding-right: 0; }
- #fkcydckqym .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
- #fkcydckqym .gt_spanner_row { border-bottom-style: hidden; }
- #fkcydckqym .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
- #fkcydckqym .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
- #fkcydckqym .gt_from_md> :first-child { margin-top: 0; }
- #fkcydckqym .gt_from_md> :last-child { margin-bottom: 0; }
- #fkcydckqym .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
- #fkcydckqym .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
- #fkcydckqym .gt_indent_1 { text-indent: 5px; }
- #fkcydckqym .gt_indent_2 { text-indent: calc(5px * 2); }
- #fkcydckqym .gt_indent_3 { text-indent: calc(5px * 3); }
- #fkcydckqym .gt_indent_4 { text-indent: calc(5px * 4); }
- #fkcydckqym .gt_indent_5 { text-indent: calc(5px * 5); }
- #fkcydckqym .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
- #fkcydckqym .gt_row_group_first td { border-top-width: 2px; }
- #fkcydckqym .gt_row_group_first th { border-top-width: 2px; }
- #fkcydckqym .gt_striped { color: #333333; background-color: #F4F4F4; }
- #fkcydckqym .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #fkcydckqym .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #fkcydckqym .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
- #fkcydckqym .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
- #fkcydckqym .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
- #fkcydckqym .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
- #fkcydckqym .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
- #fkcydckqym .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #fkcydckqym .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #fkcydckqym .gt_left { text-align: left; }
- #fkcydckqym .gt_center { text-align: center; }
- #fkcydckqym .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
- #fkcydckqym .gt_font_normal { font-weight: normal; }
- #fkcydckqym .gt_font_bold { font-weight: bold; }
- #fkcydckqym .gt_font_italic { font-style: italic; }
- #fkcydckqym .gt_super { font-size: 65%; }
- #fkcydckqym .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #fkcydckqym .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
- #fkcydckqym .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #fkcydckqym .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
- #fkcydckqym .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
- #fkcydckqym .gt_asterisk { font-size: 100%; vertical-align: 0; }
+#eboxgxkelk p { margin: 0; padding: 0; }
+ #eboxgxkelk .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: auto; margin-right: auto; color: #333333; font-size: 0.875rem; font-weight: normal; font-style: normal; background-color: #FFFFFF; width: 100%; border-top-style: solid; border-top-width: 2px; border-top-color: #A8A8A8; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #A8A8A8; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; }
+ #eboxgxkelk .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #eboxgxkelk .gt_title { color: #333333; font-size: 125%; font-weight: initial; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; border-bottom-color: #FFFFFF; border-bottom-width: 0; }
+ #eboxgxkelk .gt_subtitle { color: #333333; font-size: 85%; font-weight: initial; padding-top: 3px; padding-bottom: 5px; padding-left: 5px; padding-right: 5px; border-top-color: #FFFFFF; border-top-width: 0; }
+ #eboxgxkelk .gt_heading { background-color: #FFFFFF; text-align: center; border-bottom-color: #FFFFFF; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #eboxgxkelk .gt_bottom_border { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #eboxgxkelk .gt_col_headings { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; }
+ #eboxgxkelk .gt_col_heading { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; padding-left: 0.45rem; padding-right: 0.45rem; overflow-x: hidden; }
+ #eboxgxkelk .gt_column_spanner_outer { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: bold; text-transform: inherit; padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #eboxgxkelk .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #eboxgxkelk .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #eboxgxkelk .gt_column_spanner { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: bottom; padding-top: 5px; padding-bottom: 5px; overflow-x: hidden; display: inline-block; width: 100%; }
+ #eboxgxkelk .gt_spanner_row { border-bottom-style: hidden; }
+ #eboxgxkelk .gt_group_heading { padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; text-align: left; }
+ #eboxgxkelk .gt_empty_group_heading { padding: 0.5px; color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; vertical-align: middle; }
+ #eboxgxkelk .gt_from_md> :first-child { margin-top: 0; }
+ #eboxgxkelk .gt_from_md> :last-child { margin-bottom: 0; }
+ #eboxgxkelk .gt_row { padding-top: 0.25rem; padding-bottom: 0.25rem; padding-left: 0.45rem; padding-right: 0.45rem; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; }
+ #eboxgxkelk .gt_stub { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 0.45rem; padding-right: 0.45rem; }
+ #eboxgxkelk .gt_indent_1 { text-indent: 5px; }
+ #eboxgxkelk .gt_indent_2 { text-indent: calc(5px * 2); }
+ #eboxgxkelk .gt_indent_3 { text-indent: calc(5px * 3); }
+ #eboxgxkelk .gt_indent_4 { text-indent: calc(5px * 4); }
+ #eboxgxkelk .gt_indent_5 { text-indent: calc(5px * 5); }
+ #eboxgxkelk .gt_stub_row_group { color: #333333; background-color: #FFFFFF; font-size: 100%; font-weight: initial; text-transform: inherit; border-right-style: solid; border-right-width: 2px; border-right-color: #D3D3D3; padding-left: 5px; padding-right: 5px; vertical-align: top; }
+ #eboxgxkelk .gt_row_group_first td { border-top-width: 2px; }
+ #eboxgxkelk .gt_row_group_first th { border-top-width: 2px; }
+ #eboxgxkelk .gt_striped { color: #333333; background-color: #F4F4F4; }
+ #eboxgxkelk .gt_table_body { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #eboxgxkelk .gt_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #eboxgxkelk .gt_first_summary_row { border-top-style: solid; border-top-width: 2px; border-top-color: #D3D3D3; }
+ #eboxgxkelk .gt_last_summary_row_top { border-bottom-style: solid; border-bottom-width: 2px; border-bottom-color: #D3D3D3; }
+ #eboxgxkelk .gt_grand_summary_row { color: #333333; background-color: #FFFFFF; text-transform: inherit; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; }
+ #eboxgxkelk .gt_first_grand_summary_row_bottom { border-top-style: double; border-top-width: 6px; border-top-color: #D3D3D3; }
+ #eboxgxkelk .gt_last_grand_summary_row_top { border-bottom-style: double; border-bottom-width: 6px; border-bottom-color: #D3D3D3; }
+ #eboxgxkelk .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #eboxgxkelk .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #eboxgxkelk .gt_left { text-align: left; }
+ #eboxgxkelk .gt_center { text-align: center; }
+ #eboxgxkelk .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #eboxgxkelk .gt_font_normal { font-weight: normal; }
+ #eboxgxkelk .gt_font_bold { font-weight: bold; }
+ #eboxgxkelk .gt_font_italic { font-style: italic; }
+ #eboxgxkelk .gt_super { font-size: 65%; }
+ #eboxgxkelk .gt_footnotes { color: font-color(#FFFFFF); background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #eboxgxkelk .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #eboxgxkelk .gt_sourcenotes { color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #eboxgxkelk .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
+ #eboxgxkelk .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #eboxgxkelk .gt_asterisk { font-size: 100%; vertical-align: 0; }
  
 </style>
 
@@ -2146,7 +2146,7 @@ Table&nbsp;6.3: Compact Fama–MacBeth regression table (BEM Table 6.3)
 (4.63)</td>
 <td class="gt_row gt_right" headers="3">9.84<br>
 (4.50)</td>
-<td class="gt_row gt_right" headers="4">21.71<br>
+<td class="gt_row gt_right" headers="4">21.70<br>
 (4.08)</td>
 </tr>
 <tr class="odd">
@@ -2167,8 +2167,8 @@ Table&nbsp;6.3: Compact Fama–MacBeth regression table (BEM Table 6.3)
 <td class="gt_row gt_left" headers="Term">n</td>
 <td class="gt_row gt_right" headers="1">5218</td>
 <td class="gt_row gt_right" headers="2">5583</td>
-<td class="gt_row gt_right" headers="3">4271</td>
-<td class="gt_row gt_right" headers="4">4262</td>
+<td class="gt_row gt_right" headers="3">4272</td>
+<td class="gt_row gt_right" headers="4">4263</td>
 </tr>
 </tbody>
 </table>
