@@ -14,7 +14,7 @@ def cross_section(variable):
     x = pl.col(variable)
     return [
         x.mean().alias("Mean"), x.std().alias("SD"),
-        x.skew(bias=False).alias("Skew"), x.kurtosis(fisher=True, bias=False).alias("Kurt."),
+        x.skew(bias=False).alias("Skew"), x.kurtosis(fisher=True, bias=False).alias("Kurt"),
         x.min().alias("Min"), x.quantile(.05, interpolation="linear").alias("5%"),
         x.quantile(.25, interpolation="linear").alias("25%"), x.median().alias("Median"),
         x.quantile(.75, interpolation="linear").alias("75%"),
