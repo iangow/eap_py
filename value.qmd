@@ -8,18 +8,47 @@ aliases:
 
 {{< include _partially-reviewed-warning.qmd >}}
 
-I follow Chapter 10 of @bali2016.
-Book-to-market compares an accounting measure of equity with what investors pay for the shares.
-I ask how this ratio varies across stocks and whether it predicts the following month's excess return.
+Chapter 10 of @bali2016 is the last chapter where the analysis feeds back into earlier chapters.
+It is also the only chapter that looks to accounting data for portfolio formation.
+While the literature discussed by @bali2016 [pp. 175-177] measures "value" in a variety of ways, Chapter 10 of @bali2016 focuses on the book-to-market ratio, which compares an accounting measure of shareholders' equity with its market value.
+
+What are we trying to learn from exercises such as those in this chapter?
+In an overview of their book, @bali2017 say that the main objective of empirical asset pricing research is to "identify patterns in stock returns and understand the drivers of these patterns."
+I sometimes think we academics lose sight of the second part of this objective and take to hunting for alpha.
+I would be inclined to leave that to hedge fund managers.^[
+    @bartram2021 [sec. 1] discuss [the different objectives of academics and institutional investors](https://link.springer.com/article/10.1007/s11573-021-01035-y).
+]
+
+Consider a portfolio that buys stocks with high book-to-market ratios and sells short stocks with low book-to-market ratios.
+Suppose I estimated a CAPM alpha of 1% per month with a $t$-statistic of 4.
+If trading costs more than ate up the alpha, would I lose interest in the result?
+If I were running a hedge fund, I probably would.
+If I were testing the CAPM, I would still want to know why beta failed to explain the difference in average returns.
+
+Consider also the timing of portfolio formation.
+Like @famaFrench1992 [p. 429], BEM wait until the end of June to use accounting data for fiscal years ending in the preceding calendar year.
+Suppose two firms have December year-ends.
+One discloses everything I need to calculate book equity in February and the other first discloses a figure I need in July.
+If I were backtesting a trading strategy, I would want to know when each figure first became public and what the firm reported at the time.
+For the first firm, why wait until June?
+For the second, how could I have traded on that information in June?
+
+Using information from July in June would worry me as an academic too.
+But suppose my question is "Is beta priced?" and I use book-to-market as a control.
+BEM's convention might be quite adequate if using actual disclosure dates makes little difference to the estimated coefficient on beta.^[
+    For some research questions the wait matters a great deal.
+    @bowles2024 find that, across the [28 accounting-based anomalies they study](https://www.boonebowles.com/assets/papers/anomaly-time.pdf), returns are concentrated in the first month after the information becomes public.
+]
+
+Presumably neither a hedge fund manager nor I would want to rely on a result that was an artifact of $p$-hacking.
+Of course, as an academic I might still get a publication out of it [see @harvey2017].
 
 ```{python}
 import polars as pl
 
 from eap_pl import (
-    assign_portfolio, bivariate_months, build_bm, build_sizes, decile_estimates,
-    factor_path, fama_macbeth, get_cpi, link_annual_crsp_compustat, load_parquet,
+    assign_portfolio, bivariate_months, build_sizes, get_cpi, load_parquet,
     mean_cross_sections, monthly_panel, period_correlations, persistence,
-    portfolio_months, quintile_estimates,
 )
 ```
 
@@ -31,8 +60,8 @@ If we think of book equity as an *economic construct*, we might ask how well a p
 A better measure of book equity might also yield a better trading signal, but that is an empirical question.
 
 There is also a case for following *research convention*.^[
-    [Ioannidis (2005, Corollary 4)](https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.0020124) argues that adhering to common standards can increase the proportion of true findings.
-    To limit the scope for data mining, [Hogan et al. (2004, p. 527)](https://digitalcommons.chapman.edu/business_articles/123/) model their momentum and value strategies on those in earlier studies.
+    @ioannidis2005 [Corollary 4] argues that [adhering to common standards](https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.0020124) can increase the proportion of true findings.
+    To limit the scope for data mining, @hogan2004 [p. 527] model [their momentum and value strategies](https://digitalcommons.chapman.edu/business_articles/123/) on those in earlier studies.
 ]
 Suppose I am studying momentum and want to control for book-to-market.
 If I try six definitions of book equity and report only the one that gives me the smallest $p$-value for the coefficient on momentum, I am [$p$-hacking](https://iangow.github.io/era_pl_book/natural-revisited.html#sec-rep-crisis).
@@ -50,12 +79,13 @@ Book equity is missing if either `seq` or `txdb` is missing.
 I examine the effect of requiring a nonmissing value of `txdb` in @sec-value-missing-txdb.
 
 BEM use industrial-format records (`indfmt == "INDL"`) with standard data format (`datafmt == "STD"`).^[
-    The code below also selects consolidated statements (`consol == "C"`) from the domestic population (`popsrc == "D"`), completing the [standard Compustat keyset discussed in *Empirical Research in Accounting*](https://iangow.github.io/era_pl_book/fin-state.html#tbl-std).
+    The code below also selects consolidated statements (`consol == "C"`) from the domestic population (`popsrc == "D"`), completing the [standard Compustat keyset](https://iangow.github.io/era_pl_book/fin-state.html#tbl-std) discussed in @GowDing2024.
 ]
 I take the calendar year for book equity from Compustat's month-end date (`datadate`).^[
     For [Apple's 2004 fiscal year](https://iangow.github.io/era_pl_book/pead.html#sec-fyear), `datadate` is September 30, while the actual fiscal year-end (`apdedate`) is Saturday, September 25.
 ]
 
+I use [`load_parquet()`](crsp.qmd#accessing-crsp-data) to read my local copy of `comp.funda`.
 I use `pl.coalesce()` to select the first available value for preferred stock (`bvps`).
 I also keep the first eight characters of `cusip` for the matching exercise below.
 
@@ -77,7 +107,7 @@ funda = (
 ```
 
 For market equity, BEM use the security's market capitalization on the last trading day of December.
-In @sec-size-replication, I calculated this by multiplying the absolute value of `altprc` by shares outstanding (`shrout`) in `crsp.msf`.
+In [Chapter 9](size.qmd#reconstruct-the-published-sample), I showed how `build_sizes()` calculates monthly market capitalization by multiplying the absolute value of `altprc` by shares outstanding (`shrout`) in `crsp.msf`.
 The date of that price is `altprcdt`, which can precede the last trading day of December.
 CRSP reports shares in thousands, so dividing the product by 1,000 puts market equity in the same units as book equity, millions of dollars.
 I collect the monthly capitalizations once because I use them again below.
@@ -101,7 +131,9 @@ After removing duplicate rows, I keep firm-years with a single record for that d
 ```{python}
 funda = (
     funda
-    .filter(pl.col("datadate") == pl.col("datadate").max().over("gvkey", "year"))
+    .filter(
+        pl.col("datadate") == pl.col("datadate").max().over("gvkey", "year")
+    )
     .unique()
     .filter(pl.len().over("gvkey", "year") == 1)
 )
@@ -150,7 +182,11 @@ link_history = (
             start="linkdt", end="linkenddt")
 )
 linktypes = ["LC", "LU"]
-links = link_history.filter(pl.col("linktype").is_in(linktypes)).drop("linktype")
+links = (
+    link_history
+    .filter(pl.col("linktype").is_in(linktypes))
+    .drop("linktype")
+)
 ```
 
 This gives exactly the same 33,877 rows as the preceding query, including the start and end dates.
@@ -219,7 +255,7 @@ december = (
 For the tables in this chapter, I require the same (`permno`, `gvkey`) pair on both dates so that each side of the ratio has a link to the same reporting entity.
 I use a semi join to keep the fiscal year-end matches that also hold on the December price date.
 The same pair can qualify under different accepted link types at the two dates.
-[Gow and Ding compare links at two dates](https://iangow.github.io/era_pl_book/identifiers.html#applying-the-link-table) when matching a firm's accounts to a stock return at its earnings announcement.
+@GowDing2024 compare [links at two dates](https://iangow.github.io/era_pl_book/identifiers.html#applying-the-link-table) when matching a firm's accounts to a stock return at its earnings announcement.
 
 ```{python}
 valid_links = fiscal.join(december, on=["permno", "year", "gvkey"], how="semi")
@@ -462,13 +498,16 @@ window.addEventListener("hashchange", openLinkedCusipMatches);
 </script>
 ```
 
-The two inputs to `link_annual_crsp_compustat()` are `securities`, the December sample identified by `permno` and `year`, and `fundamentals`, the Compustat records selected to one fiscal year-end per `gvkey` and calendar year.
-The function returns one row per matched security-year, with the firm's `gvkey` and a `link_source` of `"ccm"` or `"cusip"` (see the [function reference](eap_pl/reference/link_annual_crsp_compustat.html)).
+The `eap_pl` function [`link_annual_crsp_compustat()`](eap_pl/reference/link_annual_crsp_compustat.html) carries out these matching steps.
+Its two inputs are `securities`, the December sample identified by `permno` and `year`, and `fundamentals`, the Compustat records selected to one fiscal year-end per `gvkey` and calendar year.
+The function returns one row per matched security-year, with the firm's `gvkey` and a `link_source` of `"ccm"` or `"cusip"`.
 Either input can be a `DataFrame` or a `LazyFrame`, and the result has the same type as `securities`.
 
 To get the same security-firm pairs as in `ccm_matches`, I pass both dates in `ccm_date` and turn off the CUSIP fallback.
 
 ```{python}
+from eap_pl import link_annual_crsp_compustat
+
 ccm_date = ["fiscal_year_end", "december"]
 annual_links = link_annual_crsp_compustat(
     securities=december_cap, fundamentals=funda,
@@ -524,7 +563,7 @@ monthly_bm = (
 )
 ```
 
-The function `build_bm()` combines these steps.
+The `eap_pl` function [`build_bm()`](eap_pl/reference/build_bm.html) combines these steps.
 The monthly analysis here and the annual persistence analysis in @sec-bem-persistence use the same matching function with different settings.
 `build_annual_panel()` passes the four matching arguments to `build_bm()`, which passes them to `link_annual_crsp_compustat()`.
 
@@ -540,6 +579,8 @@ Because `all_sizes` is a `DataFrame`, `build_bm()` returns a `DataFrame`.
 To keep the calculation lazy, pass `build_sizes()` directly to `build_bm()`.
 
 ```{python}
+from eap_pl import build_bm
+
 book_to_market = build_bm(
     all_sizes, linktypes=linktypes, ccm_date=ccm_date, cusip_fallback=None,
 )
@@ -570,7 +611,10 @@ import os
 
 from eap_pl import write_eap_table
 
-assert book_to_market.select(pl.struct(keys).n_unique()).item() == book_to_market.height
+assert (
+    book_to_market.select(pl.struct(keys).n_unique()).item()
+    == book_to_market.height
+)
 if os.environ.get("EAP_WRITE_BOOK_TO_MARKET") == "1":
     write_eap_table(book_to_market, "book_to_market")
 ```
@@ -589,7 +633,7 @@ panel = (
 
 BEM [-@bali2016, p. 178] exclude observations with missing `txdb` but use zero for missing `itcb`.
 Requiring a nonmissing value of `txdb` seems unusual.
-[Fama and French (1993, p. 8)](https://terpconnect.umd.edu/~wermers/ftpsite/FAME/Fama_French_%281993%29.pdf#page=6) say they add deferred taxes and the investment tax credit "if available".
+@famaFrench1993 [p. 8] say they add deferred taxes and the investment tax credit ["if available"](https://terpconnect.umd.edu/~wermers/ftpsite/FAME/Fama_French_%281993%29.pdf#page=6).
 I could find no clear precedent for BEM's requirement in the literature, and BEM give no economic rationale for it.
 
 To see how much this choice matters, I set `require_txdb=False` in `build_bm()`.
@@ -658,7 +702,7 @@ But using zero for Labcorp in 2024 gives book equity \$344.9 million lower than 
 
 Turning to book equity as an economic construct, why would we assign a value of zero to deferred tax liabilities (DTLs)?
 
-[Fama and French (2023, p. 4)](https://d1e00ek4ebabms.cloudfront.net/production/uploaded-files/SSRN-id4629613-848b9bff-215a-4959-9c8e-8441bfacfb1f.pdf#page=5) explain that, for the typical firm, they judged the present value of the payments associated with deferred taxes and investment tax credits to be closer to zero than to the amount reported on the balance sheet.
+@famaFrench2023 [p. 4] explain that, for the typical firm, they judged [the present value of the payments](https://d1e00ek4ebabms.cloudfront.net/production/uploaded-files/SSRN-id4629613-848b9bff-215a-4959-9c8e-8441bfacfb1f.pdf#page=5) associated with deferred taxes and investment tax credits to be closer to zero than to the amount reported on the balance sheet.
 In August 2016, citing improvements in accounting for deferred taxes under SFAS 109, [they stopped adding back both amounts](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html) for fiscal years ending in 1993 or later.
 
 [APB Opinion 11](https://storage.fasb.org/fas109.pdf#page=61) focused on matching tax expense with the related revenues and expenses.
@@ -691,7 +735,8 @@ With `txdb` equal to zero, BEM would leave that asset in book equity.
 
 For the summary statistics, I keep stock-months with a positive book-to-market ratio.
 The numerator and denominator come from the same annual vintage.
-I express both dollar amounts in December 2012 dollars using the CPI for the observation month.
+As in [Chapter 7](crsp.qmd#build-the-monthly-common-stock-sample), I use `get_cpi()` to obtain the monthly CPI.
+I use the CPI for the observation month to express both amounts in December 2012 dollars.
 The common deflator leaves the book-to-market ratio unchanged.
 
 ```{python}
@@ -712,7 +757,9 @@ I use `mean_cross_sections()` to apply the two steps in @sec-summary-statistics 
 I calculate each statistic across stocks within a month and then average the monthly statistics, giving each month the same weight.
 
 ```{python}
-summary = mean_cross_sections(value_panel, ["bm", "log_bm", "be_real", "me_real", "cap"])
+summary = mean_cross_sections(
+    value_panel, ["bm", "log_bm", "be_real", "me_real", "cap"]
+)
 ```
 
 ::: {#tbl-bem10-summary}
@@ -721,7 +768,8 @@ summary = mean_cross_sections(value_panel, ["bm", "log_bm", "be_real", "me_real"
 #| code-fold: true
 
 summary_labels = {
-    "bm": "BM", "log_bm": "ln BM", "be_real": "BE", "me_real": "ME", "cap": "MktCap",
+    "bm": "BM", "log_bm": "ln BM", "be_real": "BE",
+    "me_real": "ME", "cap": "MktCap",
 }
 
 rows = []
@@ -731,12 +779,21 @@ for row in summary.iter_rows(named=True):
     for statistic, number in row.items():
         if statistic == "n":
             cells.append(f"{number:.0f}")
-        elif label in ("BE", "ME", "MktCap") and statistic not in ("Skew", "Kurt"):
-            cells.append(format(number, ",.0f" if statistic == "Max" else ".0f"))
+        elif (
+            label in ("BE", "ME", "MktCap")
+            and statistic not in ("Skew", "Kurt")
+        ):
+            cells.append(
+                format(number, ",.0f" if statistic == "Max" else ".0f")
+            )
         else:
             cells.append(f"{number:.2f}")
     rows.append([label, *cells])
-pl.DataFrame(rows, schema=summary.columns, orient="row").rename({"Measure": ""}).eap.show_table()
+(
+    pl.DataFrame(rows, schema=summary.columns, orient="row")
+    .rename({"Measure": ""})
+    .eap.show_table()
+)
 ```
 
 Summary Statistics
@@ -753,14 +810,18 @@ Availability depends on finding both a fiscal book value and a prior December ca
 
 ## Correlations {#correlation-and-persistence}
 
-As in @sec-bem-correlation, I calculate the correlations for each pair of variables separately and then average them over time.
+As in @sec-bem-correlation, I use `period_correlations()` to calculate the correlations for each pair of variables separately.
+I then average the monthly correlations over time.
 The Pearson correlations use 0.5% winsorization at both ends of each pair's monthly sample.
 The Spearman correlations use the original ranks.
 Since the logarithm preserves order for positive ratios, `bm` and `log_bm` have a Spearman correlation of one and the same rank correlation with each other variable.
 
 ```{python}
 measures = ["bm", "log_bm", "beta", "log_cap"]
-corr = period_correlations(value_panel, measures, "month").select(pl.exclude("month").mean())
+corr = (
+    period_correlations(value_panel, measures, "month")
+    .select(pl.exclude("month").mean())
+)
 ```
 
 ::: {#tbl-bem10-correlations}
@@ -813,7 +874,7 @@ The BM and ln BM columns report the time-series averages of these correlations f
 
 ### Univariate Portfolio Analysis
 
-I sort stocks into deciles by book-to-market at the end of each month.
+I use `assign_portfolio()` to sort stocks into deciles by book-to-market at the end of each month, as I did for beta in @sec-bem-beta.
 I calculate the breakpoints twice, first using all eligible stocks and then using only NYSE stocks.
 Both sorts assign stocks from all three exchanges to deciles.
 
@@ -823,11 +884,14 @@ all_members = assign_portfolio(eligible, "bm", 10, "month")
 nyse_members = assign_portfolio(eligible, "bm", 10, "month", nyse=True)
 ```
 
-For each decile, `portfolio_months()` calculates the formation-month characteristics and the following month's equal- and value-weighted excess returns.
-The value weights use market capitalization at formation.
+For the [beta portfolios](beta.qmd#sort-stocks-into-beta-deciles), I calculated each decile's return by taking either a simple average of the stocks' excess returns or an average weighted by market capitalization at formation.
 The holding returns include the delisting adjustment in @sec-bem-returns.
+The `eap_pl` function [`portfolio_months()`](eap_pl/reference/portfolio_months.html) gives one row per formation month and decile, with the following month's returns under both weighting schemes (`EW` and `VW`).
+I pass the expressions in `characteristics` to summarize the stocks in each decile at formation.
 
 ```{python}
+from eap_pl import portfolio_months
+
 characteristics = [
     pl.col("bm", "log_bm", "cap", "beta").mean(),
     (100 * (pl.col("exchcd") == 1).fill_null(False).mean()).alias("pct_nyse"),
@@ -838,11 +902,14 @@ nyse_monthly = portfolio_months(nyse_members, ["portfolio"], characteristics)
 ```
 
 Each month I subtract the return on decile 1 from the return on decile 10 to obtain the high-minus-low spread.
-I use `decile_estimates()` to apply the regressions in @sec-bem-beta to each decile and to the spread.
+I apply the same two regressions as in @sec-bem-beta to each decile and to the spread.
 The intercept gives the mean excess return in a regression on a constant alone and the CAPM alpha when I add the market excess return.
 Both estimates are percentages per month, with six Newey–West lags for the $t$-statistics.
+The `eap_pl` function [`decile_estimates()`](eap_pl/reference/decile_estimates.html) fits both regressions for `EW` and `VW` and averages each decile's characteristics over time.
 
 ```{python}
+from eap_pl import decile_estimates
+
 all_stock_deciles = decile_estimates(all_monthly)
 nyse_deciles = decile_estimates(nyse_monthly)
 ```
@@ -855,7 +922,8 @@ from eap_pl import format_deciles
 def decile_table(estimates):
     deciles = format_deciles(
         estimates.rename({
-            "bm": "BM", "log_bm": "ln BM", "cap": "MktCap", "beta": "β", "pct_nyse": "% NYSE",
+            "bm": "BM", "log_bm": "ln BM", "cap": "MktCap",
+            "beta": "β", "pct_nyse": "% NYSE",
         }),
         characteristic_formats={"MktCap": ".0f", "n": ".0f"},
     )
@@ -913,16 +981,27 @@ I use the two sorts in @sec-bem-portfolio-analysis.
 For the dependent sort, `bivariate_months()` first forms quintiles of beta or market capitalization, then calculates book-to-market breakpoints within each control quintile.
 I use `panel` here because a stock can enter the first sort even when I cannot calculate its book-to-market ratio.
 
-For each weighting scheme, `quintile_estimates()` calculates the mean returns on the 25 portfolios and estimates the return and CAPM alpha on the high-minus-low book-to-market spread within each control quintile.
-I also average the five control portfolio returns within each book-to-market quintile each month before estimating returns and alphas.
+As in [Chapter 5](portfolio-analysis.qmd#returns-spreads-and-average-portfolios), I form the spreads and average portfolios each period before estimating their mean returns and alphas.
+For example, within the lowest beta quintile (`control` equal to 1), I subtract the return on the lowest book-to-market quintile (`target` equal to 1) from that on the highest (`target` equal to 5).
+To form the average portfolio for the highest book-to-market quintile, I hold `target` fixed at 5 and average the returns across the five beta quintiles.
+Even when I value-weight the stocks within each portfolio, I give the five portfolios equal weight.
+
+The `eap_pl` function [`quintile_estimates()`](eap_pl/reference/quintile_estimates.html) calculates the mean returns on the 25 portfolios and applies the two regressions above to the spreads and average portfolios.
+I call it for each control variable and weighting scheme.
 
 ```{python}
+from eap_pl import quintile_estimates
+
 def bm_quintiles(stocks, *, dependent):
     results = {}
     for control in ["beta", "cap"]:
-        monthly = bivariate_months(stocks, control, "bm", nyse=False, dependent=dependent)
+        monthly = bivariate_months(
+            stocks, control, "bm", nyse=False, dependent=dependent
+        )
         for weight in ["EW", "VW"]:
-            results[control, weight] = quintile_estimates(monthly, weight, dependent=dependent)
+            results[control, weight] = quintile_estimates(
+                monthly, weight, dependent=dependent
+            )
     return results
 
 dependent_sorts = bm_quintiles(panel, dependent=True)
@@ -935,7 +1014,10 @@ from eap_pl import as_eager, format_quintiles, frame_like
 
 def dependent_rows(results, control, weight, headings):
     values = as_eager(results)
-    estimates = values.select(pl.exclude(values.columns[0])).transpose(column_names=headings)
+    estimates = (
+        values.select(pl.exclude(values.columns[0]))
+        .transpose(column_names=headings)
+    )
     rows = estimates.select(
         pl.Series("Control", [control if weight == "EW" else "", ""]),
         pl.Series("Weights", [weight, ""]),
@@ -949,8 +1031,12 @@ bm_columns = [f"BM {i}" for i in range(1, 6)] + ["BM 5–1"]
 differences, averages = [], []
 for control, label in [("beta", "β"), ("cap", "MktCap")]:
     for weight in ("EW", "VW"):
-        avg, diff = format_quintiles(dependent_sorts[control, weight], spread_only=True)
-        differences.append(dependent_rows(diff, label, weight, control_columns))
+        avg, diff = format_quintiles(
+            dependent_sorts[control, weight], spread_only=True
+        )
+        differences.append(
+            dependent_rows(diff, label, weight, control_columns)
+        )
         averages.append(dependent_rows(avg, label, weight, bm_columns))
 ```
 
@@ -1001,7 +1087,9 @@ def quintile_tables(control, label):
     panels = {}
     for weight in ("EW", "VW"):
         grid = format_quintiles(independent_sorts[control, weight])
-        row = pl.col("Target").replace({"Average": "Avg", "5–1 CAPM alpha": "5–1 CAPM α"})
+        row = pl.col("Target").replace({
+            "Average": "Avg", "5–1 CAPM alpha": "5–1 CAPM α",
+        })
         panels[weight] = grid.with_columns(
             pl.concat_str(pl.lit("BM "), row).alias("Target")
         ).rename({"Target": "", **columns})
@@ -1073,10 +1161,15 @@ fm_data = (
 )
 ```
 
-As in @sec-bem-beta, I regress next month's excess return on the characteristics observed at formation.
-For each specification, `fama_macbeth()` averages the monthly coefficients and uses six Newey–West lags for inference.
+In [Chapter 8](beta.qmd#run-famamacbeth-regressions), I used `statspai.fama_macbeth()` to regress next month's excess return on beta each month.
+Here I use [`fama_macbeth()`](eap_pl/reference/fama_macbeth.html) from `eap_pl` to run the same procedure for a list of specifications.
+For each specification, it selects the stocks with complete data for that regression and calls `statspai.fama_macbeth()` with six Newey–West lags.
+For example, a stock with missing beta can enter the regression on book-to-market alone in column (1) of @tbl-bem10-fm, which explains why the sample shrinks when I add beta in column (2).
+Along with the average coefficients and their $t$-statistics, the function returns the averages of the monthly adjusted $R^2$ and sample size.
 
 ```{python}
+from eap_pl import fama_macbeth
+
 specifications = [
     [measure, *controls]
     for measure in ["bm", "log_bm"]
@@ -1101,7 +1194,7 @@ from eap_pl import format_fama_macbeth
 ```
 
 Fama–MacBeth Regression Analysis
-[Following Fama and MacBeth (1973), I regress the following month's excess stock return on the variables listed at left in each monthly cross-section.
+[Following @famaMacBeth1973, I regress the following month's excess stock return on the variables listed at left in each monthly cross-section.
 Each column gives one regression specification.
 I winsorize each explanatory variable at the monthly 0.5th and 99.5th percentiles.
 Entries are the time-series means of the slopes and intercepts, with six-lag Newey–West $t$-statistics for a zero mean coefficient in parentheses.
@@ -1114,15 +1207,19 @@ Adj. $R^2$ and $n$ are the mean adjusted $R^2$ and the mean number of stocks per
 `hml` averages the high-book-to-market portfolios across the two size groups and subtracts the average of their low-book-to-market counterparts.
 Using small and big stocks on both sides reduces the weight of the size effect in the comparison.
 I use the published monthly Fama–French `hml` series from July 1926 through December 2012.
-As for the market factor in @sec-bem7-market, I compound the monthly returns and accumulate their log returns.
+In [Chapter 7](crsp.qmd#cumulative-market-excess-returns), I compounded the monthly market factor returns and summed their log returns.
+The `eap_pl` function [`factor_path()`](eap_pl/reference/factor_path.html) reads the requested series and performs both calculations, giving one observation per month for the figure below.
 
 ```{python}
+from eap_pl import factor_path
+
 hml = factor_path("hml", vintage=vintage)
 ```
 
 ```{python}
 #| label: fig-bem10-hml
-#| fig-cap: Cumulative returns on the Fama–French `hml` factor (BEM Figure 10.1)
+#| fig-cap: >-
+#|   Cumulative returns on the Fama–French `hml` factor (BEM Figure 10.1)
 #| code-fold: true
 
 from eap_pl import plot_cumulative_returns

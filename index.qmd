@@ -36,9 +36,11 @@ To reproduce the results, you'll also need an internet connection and access to 
 Stata and Python were each used by 29.2% of teams, followed by R (28.6%), SAS (22.0%), and MATLAB (11.9%).^[Teams could use more than one package.]
 
 My impression is that SAS was even more common than this in the past (e.g., when @bali2016 was published) and for preparing large datasets in empirical asset pricing.
-Wharton began using SAS to deliver large financial datasets in the 1990s, and researchers could use SAS to process data on the WRDS server before downloading the results.^[See [Ratnaraj's account of the early WRDS system](https://support.sas.com/resources/papers/proceedings/proceedings/sugi22/INTERNET/PAPER188.PDF) and [Veenman's guide to obtaining data from WRDS](https://bpb-us-e1.wpmucdn.com/sites.dartmouth.edu/dist/5/2293/files/2023/12/Stata-Guide-David-Veenman-v5.0-Sept-2023.pdf#page=171).]
+Wharton began using SAS to deliver large financial datasets in the 1990s, and researchers could use SAS to process data on the WRDS server before downloading the results.^[
+    See @ratnaraj1997 for an [account of the early WRDS system](https://support.sas.com/resources/papers/proceedings/proceedings/sugi22/INTERNET/PAPER188.PDF) and @veenman2023 [p. 170] for a [guide to obtaining data from WRDS](https://bpb-us-e1.wpmucdn.com/sites.dartmouth.edu/dist/5/2293/files/2023/12/Stata-Guide-David-Veenman-v5.0-Sept-2023.pdf#page=171).
+]
 Ordinary data frames in base R (`data.frame`) and pandas held the data being analyzed in memory.
-A full extract of the CRSP daily stock file (`crsp.dsf`), for example, can run to about 20 GB before Parquet compression.^[See the [discussion of `crsp.dsf` in *Empirical Research in Accounting*](https://iangow.github.io/far_book/postgresql.html#getting-the-tables-used-in-this-book).]
+A full extract of the CRSP daily stock file (`crsp.dsf`), for example, can run to about 20 GB before Parquet compression.^[See the [discussion of `crsp.dsf`](https://iangow.github.io/far_book/postgresql.html#getting-the-tables-used-in-this-book) in @GowDing2024.]
 Stata was also limited to one dataset in memory at a time until [Stata 16 introduced frames](https://www.stata.com/stata16/multiple-datasets-in-memory/) in 2019.
 
 Today it is easier to work with large datasets in Python and R.
@@ -47,7 +49,7 @@ For the analyses in this book, I use Polars to work with local Parquet files.
 [Polars can scan Parquet files lazily](https://docs.pola.rs/api/python/stable/reference/api/polars.scan_parquet.html), reading only the columns a query needs and skipping parts of a file when the filters allow it.
 Its [streaming engine](https://docs.pola.rs/user-guide/concepts/streaming/) can also process many queries in batches, so the full input does not have to fit in RAM.
 I also often find Polars expressions easier to read than the corresponding pandas code.
-If you are new to Polars, or even new to Python, [Chapter 2](https://iangow.github.io/era_pl_book/py-intro.html) of the Python Polars edition of *Empirical Research in Accounting: Tools and Methods* provides a fast-paced introduction to the basic ideas.
+If you are new to Polars, or even new to Python, [Chapter 2](https://iangow.github.io/era_pl_book/py-intro.html) of the Python Polars edition of *Empirical Research in Accounting: Tools and Methods* [@GowDing2024] provides a fast-paced introduction to the basic ideas.
 
 With Python Polars, pretty much every analysis in the book can be run in seconds.
 Even if you are using AI agents to run your analysis, you will appreciate the performance offered by Python Polars, as you will spend less time waiting for output and have less concern that your AI is going to use up all the RAM on your computer.
