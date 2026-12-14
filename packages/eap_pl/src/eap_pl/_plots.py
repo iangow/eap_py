@@ -37,8 +37,8 @@ def plot_cumulative_returns(returns: pl.DataFrame | pl.LazyFrame, y_label="Cumul
     )
 
 
-def plot_factor(factor, *, vintage: str | int | None = None):
-    """Plot cumulative Fama–French factor returns from July 1926 to December 2012.
+def factor_path(factor, *, vintage: str | int | None = None) -> pl.DataFrame:
+    """Accumulate monthly Fama–French factor returns from July 1926 to December 2012.
 
     Expects a complete monthly series over that interval.
 
@@ -47,7 +47,8 @@ def plot_factor(factor, *, vintage: str | int | None = None):
         vintage: French archive vintage in YYYYMM format, or None for WRDS.
 
     Returns:
-        (plotnine_polars.ggplot): Compounded and cumulative log return panels.
+        (polars.DataFrame): Month, factor return, compounded return and
+            cumulative log return, in decimal units.
     """
     returns = (
         load_ff3("monthly", vintage)
@@ -61,4 +62,18 @@ def plot_factor(factor, *, vintage: str | int | None = None):
         .collect()
     )
     assert returns.height == 1038 and returns[factor].null_count() == 0
-    return plot_cumulative_returns(returns)
+    return returns
+
+
+def plot_factor(factor, *, vintage: str | int | None = None):
+    """Plot cumulative Fama–French factor returns from July 1926 to December 2012.
+
+    Args:
+        factor (str): Factor column in the monthly file, such as `smb` or `hml`.
+        vintage: French archive vintage in YYYYMM format, or None for WRDS.
+
+    Returns:
+        (plotnine_polars.ggplot): Compounded and cumulative log return panels.
+            Use [`factor_path()`](factor_path.html) to obtain the underlying series.
+    """
+    return plot_cumulative_returns(factor_path(factor, vintage=vintage))

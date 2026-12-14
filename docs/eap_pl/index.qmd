@@ -38,6 +38,41 @@ stocks = pl.DataFrame({
 period_correlations(stocks, ["beta", "size"], "month").sort("month")
 ```
 
+## Working with numerical results
+
+The [value chapter](https://iangow.github.io/eap_py/value.html) illustrates how to prepare the data, estimate portfolio returns and regressions, and then format the results.
+For example, the following code starts with a stock-month panel containing the next month's excess return and two formation-month characteristics.
+I winsorize each characteristic within month before selecting the complete cases for each model.
+
+```python
+from eap_pl import fama_macbeth, format_fama_macbeth
+
+regressors = ["bm", "beta"]
+sample = (
+    panel.select("month", "excess", *regressors)
+    .with_columns(pl.col(regressors).eap.winsorize(prob=0.005).over("month"))
+)
+```
+
+Estimate two models and inspect the book-to-market slope in each.
+
+```python
+estimates = fama_macbeth(sample, [["bm"], ["bm", "beta"]], lags=6)
+estimates.filter(pl.col("term") == "bm").select("model", "estimate", "t_stat")
+```
+
+The same estimates can be displayed with different labels or precision without fitting the regressions again.
+
+```python
+format_fama_macbeth(estimates, {"bm": "BM", "beta": "Beta"}, digits=3).eap.show_table()
+```
+
+The same separation applies to [deciles](reference/decile_estimates.qmd) and [two-way quintile sorts](reference/quintile_estimates.qmd).
+For descriptive statistics, `mean_cross_sections()` retains fractional average counts and `persistence()` returns numerical correlations with nulls for unavailable estimates.
+Use `.eap.show_table(decimals={"n": 0})` to display counts as integers or `.eap.show_table(decimals=3)` for three decimal places throughout a table.
+
+## Polars methods and data access
+
 Importing `eap_pl` registers `.eap` on Polars expressions and DataFrames.
 For example, `pl.col("beta").eap.winsorize()` clips an expression at its quantile cutoffs, and `.eap.show_table()` displays a DataFrame with Great Tables.
 

@@ -142,7 +142,7 @@ The sample comprises the June 1963 through November 2012 formation months. I com
 #| tbl-cap: Cross-sectional summary statistics for the illiquidity measures (BEM Table 13.1)
 
 summary = mean_cross_sections(panel, measures)
-summary.eap.show_table()
+summary.eap.show_table(decimals={"n": 0})
 ```
 
 For Pearson correlations I winsorize each variable at the 0.5th and 99.5th percentiles of the paired monthly sample. Spearman correlations use the original ranks.
@@ -170,7 +170,7 @@ persistence_table = persistence(panel, measures, lags)
 persistence_table.with_columns(
     pl.when(pl.col("Lag (months)") >= k).then(pl.col(label)).alias(label)
     for k in minimum_days for label in (raw[f"illiq{k}"], logged[f"log_illiq{k}"])
-).eap.show_table()
+).eap.show_table(decimals=3)
 ```
 
 ## Illiquidity and Stock Returns

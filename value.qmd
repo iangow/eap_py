@@ -16,10 +16,10 @@ I ask how this ratio varies across stocks and whether it predicts the following 
 import polars as pl
 
 from eap_pl import (
-    as_eager, bivariate_months, bivariate_panel, build_bm, build_sizes,
-    correlation_matrix, fama_macbeth_table, frame_like, get_cpi, link_annual_crsp_compustat,
-    load_parquet, mean_cross_sections, monthly_panel, period_correlations,
-    persistence, plot_factor, univariate_panel,
+    assign_portfolio, bivariate_months, build_bm, build_sizes, decile_estimates,
+    factor_path, fama_macbeth, get_cpi, link_annual_crsp_compustat, load_parquet,
+    mean_cross_sections, monthly_panel, period_correlations, persistence,
+    portfolio_months, quintile_estimates,
 )
 ```
 
@@ -482,7 +482,8 @@ To compare the two procedures using the same four CCM link types, change `cusip_
 At the precision shown, the only change in @tbl-bem10-correlations is the Pearson correlation between beta and size (0.29 to 0.30).
 All eight slopes on BM or ln BM in @tbl-bem10-fm agree to two decimals.]
 
-BEM's monthly sample runs from June 1963 through November 2012.\
+BEM's monthly sample runs from June 1963 through November 2012.
+I restrict the size data to common stocks in these formation months.
 I use the June 2014 factor vintage and join the monthly data by `permno` and `month`.
 
 ```{python}
@@ -490,6 +491,9 @@ first = pl.date(1963, 6, 1)
 last = pl.date(2012, 11, 1)
 vintage = "201406"
 keys = ["permno", "month"]
+sizes = all_sizes.filter(
+    pl.col("common"), pl.col("month").is_between(first, last)
+)
 ```
 
 ```{python}
@@ -502,15 +506,12 @@ from eap_pl import write_eap_table
 assert book_to_market.select(pl.struct(keys).n_unique()).item() == book_to_market.height
 if os.environ.get("EAP_WRITE_BOOK_TO_MARKET") == "1":
     write_eap_table(book_to_market, "book_to_market")
-
-sizes = all_sizes.filter(
-    pl.col("common"), pl.col("month").is_between(first, last)
-)
 ```
 
 ## Summary Statistics
 
-I join the book-to-market data to the monthly panel by stock and formation month.
+As in @sec-size-replication, `monthly_panel()` combines formation-month beta and size with the following month's stock and market excess returns.
+I join book-to-market by stock and formation month, retaining stocks without book-to-market so they can help determine the beta and size breakpoints below.
 
 ```{python}
 panel = (
@@ -519,8 +520,9 @@ panel = (
 )
 ```
 
+For the summary statistics, I keep stock-months with a positive book-to-market ratio.
 The numerator and denominator come from the same annual vintage.
-For the dollar amounts in the table, express both in December 2012 dollars using the CPI for the observation month.
+I express both dollar amounts in December 2012 dollars using the CPI for the observation month.
 The common deflator leaves the book-to-market ratio unchanged.
 
 ```{python}
@@ -537,22 +539,29 @@ value_panel = (
 )
 ```
 
+I use `mean_cross_sections()` to apply the two steps in @sec-summary-statistics to monthly data.
+I calculate each statistic across stocks within a month and then average the monthly statistics, giving each month the same weight.
+
+```{python}
+summary = mean_cross_sections(value_panel, ["bm", "log_bm", "be_real", "me_real", "cap"])
+```
+
 ::: {#tbl-bem10-summary}
 
 ```{python}
 #| code-fold: true
 
-summary = mean_cross_sections(value_panel, {
+summary_labels = {
     "bm": "BM", "log_bm": "ln BM", "be_real": "BE", "me_real": "ME", "cap": "MktCap",
-})
+}
 
 rows = []
 for row in summary.iter_rows(named=True):
-    label = row.pop("Measure")
+    label = summary_labels[row.pop("Measure")]
     cells = []
     for statistic, number in row.items():
         if statistic == "n":
-            cells.append(str(number))
+            cells.append(f"{number:.0f}")
         elif label in ("BE", "ME", "MktCap") and statistic not in ("Skew", "Kurt"):
             cells.append(format(number, ",.0f" if statistic == "Max" else ".0f"))
         else:
@@ -575,12 +584,13 @@ Availability depends on finding both a fiscal book value and a prior December ca
 
 ## Correlations {#correlation-and-persistence}
 
+As in @sec-bem-correlation, I calculate the correlations for each pair of variables separately and then average them over time.
 The Pearson correlations use 0.5% winsorization at both ends of each pair's monthly sample.
 The Spearman correlations use the original ranks.
 Since the logarithm preserves order for positive ratios, `bm` and `log_bm` have a Spearman correlation of one and the same rank correlation with each other variable.
 
 ```{python}
-measures = {"bm": "BM", "log_bm": "ln BM", "beta": "β", "log_cap": "Size"}
+measures = ["bm", "log_bm", "beta", "log_cap"]
 corr = period_correlations(value_panel, measures, "month").select(pl.exclude("month").mean())
 ```
 
@@ -588,7 +598,11 @@ corr = period_correlations(value_panel, measures, "month").select(pl.exclude("mo
 
 ```{python}
 #| code-fold: true
-correlation_matrix(corr, measures).rename({"Measure": ""}).eap.show_table()
+
+from eap_pl import correlation_matrix
+
+labels = {"bm": "BM", "log_bm": "ln BM", "beta": "β", "log_cap": "Size"}
+correlation_matrix(corr, labels).rename({"Measure": ""}).eap.show_table()
 ```
 
 Correlations
@@ -602,16 +616,22 @@ Pearson product–moment correlations appear below the diagonal and Spearman ran
 Book-to-market updates once a year, so I start the persistence analysis at a lag of twelve months.
 Shorter lags would often compare the same book-to-market observation with itself.
 Each share class enters the correlation separately when its `permno` has a positive book-to-market ratio in both months.
-As in the annual persistence analysis, winsorize each side after matching the observations.
+As in @sec-bem-persistence, I winsorize each side after matching the observations.
+For each lag, `persistence()` averages the monthly cross-sectional correlations.
+
+```{python}
+lags = [12, 24, 36, 48, 60, 120]
+bm_persistence = persistence(value_panel, ["bm", "log_bm"], lags)
+```
 
 ::: {#tbl-bem10-persistence}
 
 ```{python}
 #| code-fold: true
-lags = [12, 24, 36, 48, 60, 120]
-persistence(value_panel, {"bm": "BM", "log_bm": "ln BM"}, lags).rename({
-    "Lag (months)": "τ",
-}).eap.show_table()
+
+bm_persistence.rename({
+    "Lag (months)": "τ", "bm": "BM", "log_bm": "ln BM",
+}).eap.show_table(decimals=3)
 ```
 
 Persistence
@@ -624,27 +644,50 @@ The BM and ln BM columns report the time-series averages of these correlations f
 
 ### Univariate Portfolio Analysis
 
-Form ten portfolios at the end of each month using the book-to-market ratio.
-Compare breakpoints from all eligible stocks with breakpoints from NYSE stocks.
-Holding returns use the next month's CRSP returns and the delisting adjustment in @sec-bem-returns.
-Value weights use current market capitalization at formation.
-Returns and CAPM alphas are percentages per month, and $t$-statistics use six Newey–West lags.
+I sort stocks into deciles by book-to-market at the end of each month.
+I calculate the breakpoints twice, first using all eligible stocks and then using only NYSE stocks.
+Both sorts assign stocks from all three exchanges to deciles.
+
+```{python}
+eligible = value_panel.filter(pl.col("bm").is_finite())
+all_members = assign_portfolio(eligible, "bm", 10, "month")
+nyse_members = assign_portfolio(eligible, "bm", 10, "month", nyse=True)
+```
+
+For each decile, `portfolio_months()` calculates the formation-month characteristics and the following month's equal- and value-weighted excess returns.
+The value weights use market capitalization at formation.
+The holding returns include the delisting adjustment in @sec-bem-returns.
 
 ```{python}
 characteristics = [
-    pl.col("bm").mean().alias("BM"), pl.col("log_bm").mean().alias("ln BM"),
-    pl.col("cap").mean().alias("MktCap"), pl.col("beta").mean().alias("β"),
-    (100 * (pl.col("exchcd") == 1).fill_null(False).mean()).alias("% NYSE"),
+    pl.col("bm", "log_bm", "cap", "beta").mean(),
+    (100 * (pl.col("exchcd") == 1).fill_null(False).mean()).alias("pct_nyse"),
     pl.len().alias("n"),
 ]
+all_monthly = portfolio_months(all_members, ["portfolio"], characteristics)
+nyse_monthly = portfolio_months(nyse_members, ["portfolio"], characteristics)
+```
+
+Each month I subtract the return on decile 1 from the return on decile 10 to obtain the high-minus-low spread.
+I use `decile_estimates()` to apply the regressions in @sec-bem-beta to each decile and to the spread.
+The intercept gives the mean excess return in a regression on a constant alone and the CAPM alpha when I add the market excess return.
+Both estimates are percentages per month, with six Newey–West lags for the $t$-statistics.
+
+```{python}
+all_stock_deciles = decile_estimates(all_monthly)
+nyse_deciles = decile_estimates(nyse_monthly)
 ```
 
 ```{python}
 #| code-fold: true
 
-def bm_deciles(*, nyse):
-    deciles = univariate_panel(
-        value_panel, "bm", nyse, characteristics,
+from eap_pl import format_deciles
+
+def decile_table(estimates):
+    deciles = format_deciles(
+        estimates.rename({
+            "bm": "BM", "log_bm": "ln BM", "cap": "MktCap", "beta": "β", "pct_nyse": "% NYSE",
+        }),
         characteristic_formats={"MktCap": ".0f", "n": ".0f"},
     )
     section = {
@@ -657,9 +700,6 @@ def bm_deciles(*, nyse):
         .str.replace("CAPM alpha", "CAPM α").alias("Value"),
         pl.exclude("Statistic"),
     )
-
-all_stock_deciles = bm_deciles(nyse=False)
-nyse_deciles = bm_deciles(nyse=True)
 ```
 
 ::: {#tbl-bem10-deciles .value-panels}
@@ -668,14 +708,14 @@ nyse_deciles = bm_deciles(nyse=True)
 
 ```{python}
 #| echo: false
-all_stock_deciles.eap.show_table()
+decile_table(all_stock_deciles).eap.show_table()
 ```
 
 [Panel B: NYSE Breakpoints]{.value-panel-heading}
 
 ```{python}
 #| echo: false
-nyse_deciles.eap.show_table()
+decile_table(nyse_deciles).eap.show_table()
 ```
 
 Univariate Portfolio Analysis
@@ -688,15 +728,41 @@ Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean exce
 
 :::
 
-With all-stock breakpoints, the high-minus-low spread is 1.34% per month with equal weights and 0.56% with value weights.
+I take the high-minus-low returns for Panel A from the `spread` row of `all_stock_deciles`.
+
+```{python}
+bm_spread = all_stock_deciles.filter(portfolio="spread").row(0, named=True)
+```
+
+With all-stock breakpoints, the high-minus-low spread is `{python} f'{bm_spread["ew_mean"]:.2f}'`% per month with equal weights and `{python} f'{bm_spread["vw_mean"]:.2f}'`% with value weights.
+Subtracting the rounded returns in the first and last deciles can give a slightly different answer.
 
 ### Bivariate Portfolio Analysis {#control-for-beta-or-size}
 
-Sort first on a control variable, then on book-to-market within each control quintile.
-This asks whether the return difference between high and low book-to-market stocks persists among stocks of similar beta or size.
+Does the difference in returns between high and low book-to-market stocks persist among stocks of similar beta or size?
+I use the two sorts in @sec-bem-portfolio-analysis.
+For the dependent sort, `bivariate_months()` first forms quintiles of beta or market capitalization, then calculates book-to-market breakpoints within each control quintile.
+I use `panel` here because a stock can enter the first sort even when I cannot calculate its book-to-market ratio.
+
+For each weighting scheme, `quintile_estimates()` calculates the mean returns on the 25 portfolios and estimates the return and CAPM alpha on the high-minus-low book-to-market spread within each control quintile.
+I also average the five control portfolio returns within each book-to-market quintile each month before estimating returns and alphas.
+
+```{python}
+def bm_quintiles(stocks, *, dependent):
+    results = {}
+    for control in ["beta", "cap"]:
+        monthly = bivariate_months(stocks, control, "bm", nyse=False, dependent=dependent)
+        for weight in ["EW", "VW"]:
+            results[control, weight] = quintile_estimates(monthly, weight, dependent=dependent)
+    return results
+
+dependent_sorts = bm_quintiles(panel, dependent=True)
+```
 
 ```{python}
 #| code-fold: true
+
+from eap_pl import as_eager, format_quintiles, frame_like
 
 def dependent_rows(results, control, weight, headings):
     values = as_eager(results)
@@ -713,9 +779,8 @@ control_columns = [f"Control {i}" for i in range(1, 6)] + ["Control Avg"]
 bm_columns = [f"BM {i}" for i in range(1, 6)] + ["BM 5–1"]
 differences, averages = [], []
 for control, label in [("beta", "β"), ("cap", "MktCap")]:
-    portfolios = bivariate_months(panel, control, "bm", nyse=False, dependent=True)
     for weight in ("EW", "VW"):
-        avg, diff = bivariate_panel(portfolios, weight, independent=False, spread_only=True)
+        avg, diff = format_quintiles(dependent_sorts[control, weight], spread_only=True)
         differences.append(dependent_rows(diff, label, weight, control_columns))
         averages.append(dependent_rows(avg, label, weight, bm_columns))
 ```
@@ -749,12 +814,16 @@ Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean retu
 With independent sorts, the book-to-market cutoffs are the same in each control quintile.
 Each portfolio is the intersection of the two quintile assignments.
 An average portfolio equally weights the five constituent portfolio returns each month.
+I now also calculate the high-minus-low spread in beta or size within each book-to-market quintile.
+
+```{python}
+independent_sorts = bm_quintiles(panel, dependent=False)
+```
 
 ```{python}
 #| code-fold: true
 
-def value_quintiles(control, label):
-    portfolios = bivariate_months(panel, control, "bm", nyse=False, dependent=False)
+def quintile_tables(control, label):
     columns = {
         **{str(i): f"{label} {i}" for i in range(1, 6)},
         "Control avg.": f"{label} Avg", "Control 5–1": f"{label} 5–1",
@@ -762,15 +831,15 @@ def value_quintiles(control, label):
     }
     panels = {}
     for weight in ("EW", "VW"):
-        grid = bivariate_panel(portfolios, weight, independent=True)
+        grid = format_quintiles(independent_sorts[control, weight])
         row = pl.col("Target").replace({"Average": "Avg", "5–1 CAPM alpha": "5–1 CAPM α"})
         panels[weight] = grid.with_columns(
             pl.concat_str(pl.lit("BM "), row).alias("Target")
         ).rename({"Target": "", **columns})
     return panels
 
-beta_quintiles = value_quintiles("beta", "β")
-cap_quintiles = value_quintiles("cap", "MktCap")
+beta_quintiles = quintile_tables("beta", "β")
+cap_quintiles = quintile_tables("cap", "MktCap")
 ```
 
 ::: {#tbl-bem10-independent-beta .value-panels .quintile-panels}
@@ -825,21 +894,37 @@ Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean exce
 
 ### Fama–MacBeth Regression Analysis {#famamacbeth-regressions}
 
-Compare the slopes on raw and logged book-to-market with and without beta and log size.
-The explanatory variables are winsorized within month at the 0.5th and 99.5th percentiles.
+I compare the slopes on book-to-market and its logarithm with and without controls for beta and log size.
+I winsorize each explanatory variable at its monthly 0.5th and 99.5th percentiles before selecting the complete observations for each regression.
+
+```{python}
+fm_data = (
+    panel.select("month", "excess", *measures)
+    .with_columns(pl.col(measures).eap.winsorize(prob=0.005).over("month"))
+)
+```
+
+As in @sec-bem-beta, I regress next month's excess return on the characteristics observed at formation.
+For each specification, `fama_macbeth()` averages the monthly coefficients and uses six Newey–West lags for inference.
+
+```{python}
+specifications = [
+    [measure, *controls]
+    for measure in ["bm", "log_bm"]
+    for controls in [[], ["beta"], ["log_cap"], ["beta", "log_cap"]]
+]
+fm = fama_macbeth(fm_data, specifications, lags=6)
+```
 
 ::: {#tbl-bem10-fm}
 
 ```{python}
 #| code-fold: true
 
-specifications = [
-    [measure, *controls]
-    for measure in ["bm", "log_bm"]
-    for controls in [[], ["beta"], ["log_cap"], ["beta", "log_cap"]]
-]
+from eap_pl import format_fama_macbeth
+
 (
-    fama_macbeth_table(panel, specifications, measures)
+    format_fama_macbeth(fm, labels)
     .with_columns(pl.col("Term").replace({"Adjusted R²": "Adj. R²"}))
     .rename({"Term": ""})
     .eap.show_table()
@@ -860,13 +945,20 @@ Adj. $R^2$ and $n$ are the mean adjusted $R^2$ and the mean number of stocks per
 `hml` averages the high-book-to-market portfolios across the two size groups and subtracts the average of their low-book-to-market counterparts.
 Using small and big stocks on both sides reduces the weight of the size effect in the comparison.
 I use the published monthly Fama–French `hml` series from July 1926 through December 2012.
+As for the market factor in @sec-bem7-market, I compound the monthly returns and accumulate their log returns.
+
+```{python}
+hml = factor_path("hml", vintage=vintage)
+```
 
 ```{python}
 #| label: fig-bem10-hml
 #| fig-cap: Cumulative returns on the Fama–French `hml` factor (BEM Figure 10.1)
 #| code-fold: true
 
-plot_factor("hml", vintage=vintage)
+from eap_pl import plot_cumulative_returns
+
+plot_cumulative_returns(hml)
 ```
 
 In the Fama–French three-factor model, the intercept measures the portfolio's return after accounting for exposures to market, size, and value factors.

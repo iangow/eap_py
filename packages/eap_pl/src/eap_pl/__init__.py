@@ -30,17 +30,25 @@ from ._frames import as_eager, frame_like
 from ._linking import link_annual_crsp_compustat
 from ._momentum import build_momentum, compound_trailing_return
 from ._namespaces import EAPExprNamespace
-from ._plots import plot_cumulative_returns, plot_factor
+from ._plots import factor_path, plot_cumulative_returns, plot_factor
+from ._portfolio_tables import (
+    bivariate_panel,
+    fama_macbeth_table,
+    format_deciles,
+    format_fama_macbeth,
+    format_fit,
+    format_quintiles,
+    univariate_panel,
+)
 from ._portfolios import (
     assign_portfolio,
     bivariate_months,
-    bivariate_panel,
-    fama_macbeth_table,
-    format_fit,
+    decile_estimates,
+    fama_macbeth,
     hac,
     portfolio_months,
+    quintile_estimates,
     spread,
-    univariate_panel,
 )
 from ._rolling_ols import rolling_ols
 from ._skewness import rolling_skewness
@@ -72,8 +80,14 @@ __all__ = [
     "correlation_matrix",
     "daily_betas",
     "daily_slope",
+    "decile_estimates",
+    "factor_path",
+    "fama_macbeth",
     "fama_macbeth_table",
+    "format_deciles",
+    "format_fama_macbeth",
     "format_fit",
+    "format_quintiles",
     "frame_like",
     "get_cpi",
     "get_ff_factors",
@@ -97,6 +111,7 @@ __all__ = [
     "portfolio_months",
     "product_name",
     "ptime",
+    "quintile_estimates",
     "roll_moments",
     "rolling_daily_beta",
     "rolling_ols",

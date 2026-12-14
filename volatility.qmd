@@ -259,7 +259,7 @@ I compute each statistic across stocks in a formation month and average each sta
 #|   - Four-factor idiosyncratic volatility
 
 for terms in labels.values():
-    mean_cross_sections(panel, terms).eap.show_table()
+    mean_cross_sections(panel, terms).eap.show_table(decimals={"n": 0})
 ```
 
 ## Correlations
@@ -364,7 +364,7 @@ lags = [1, 3, 6, 12, 24, 36, 48, 60, 120]
 persistence(panel, iv_labels, lags).with_columns(
     pl.when(pl.col("Lag (months)") >= months).then(pl.col(w.upper())).alias(w.upper())
     for w, (months, _) in windows.items()
-).eap.show_table()
+).eap.show_table(decimals=3)
 ```
 
 ## Idiosyncratic Volatility and Stock Returns

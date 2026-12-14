@@ -11,9 +11,11 @@ from polars.testing import assert_frame_equal
 
 from eap_pl import (
     add_anchors, adjusted_window, assign_portfolio, bivariate_months, bivariate_panel,
-    compound_trailing_return, correlation_matrix, daily_betas, fama_macbeth_table,
+    compound_trailing_return, correlation_matrix, daily_betas, decile_estimates, factor_path,
+    fama_macbeth, fama_macbeth_table, format_deciles, format_fama_macbeth, format_quintiles, hac,
     mean_cross_sections, monthly_moments, period_correlations, persistence, portfolio_months,
-    plot_cumulative_returns, rolling_daily_beta, rolling_ols, rolling_skewness, rolling_volatility,
+    plot_cumulative_returns, quintile_estimates, rolling_daily_beta, rolling_ols, rolling_skewness,
+    rolling_volatility,
     spread, univariate_panel, write_eap_table,
 )
 
@@ -112,6 +114,13 @@ class TestTableHelpers(TestCase):
             self.assertEqual(selected.collect().item(), "Signal")
         self.assertEqual(calls, [self.panel.height, self.panel.height])
 
+        calls.clear()
+        monthly = bivariate_months(source, "cap", "signal", nyse=False, dependent=True)
+        grid = bivariate_panel(monthly, "EW", independent=False)
+        self.assertEqual(calls, [])
+        self.assertEqual(grid.select("Target").head(1).collect().item(), "1")
+        self.assertEqual(calls, [self.panel.height])
+
     def test_statistics_and_portfolios(self):
         p = self.panel
         labels = {"signal": "Signal", "cap": "Size"}
@@ -147,6 +156,85 @@ class TestTableHelpers(TestCase):
             expected_pair = bivariate_panel(monthly, "EW", spread_only=True, **opts)
             for result, expected in zip(pair, expected_pair, strict=True):
                 self.check_result(result, expected, True)
+
+    def test_precision_is_a_display_choice(self):
+        panel = self.panel.slice(1)
+        summary = mean_cross_sections(panel, ["signal"])
+        self.assertAlmostEqual(summary["n"].item(), panel.height / 24)
+        corr = persistence(panel, ["signal"], [1, 30])
+        self.assertEqual(corr.schema["signal"], pl.Float64)
+        self.assertIsNone(corr["signal"][1])
+        self.assertNotEqual(corr["signal"][0], round(corr["signal"][0], 3))
+        self.assertEqual(persistence(panel, ["signal"], []).schema, corr.schema)
+        with patch("IPython.display.display") as display:
+            summary.eap.show_table(decimals={"n": 0})
+            self.assertIn(">50</td>", display.call_args.args[0].as_raw_html())
+            corr.eap.show_table(decimals=3)
+            html = display.call_args.args[0].as_raw_html()
+            self.assertIn(f">{corr['signal'][0]:.3f}</td>", html)
+            self.assertIn("></td>", html)
+
+    def test_decile_estimates(self):
+        members = assign_portfolio(self.panel, "signal", 10, "month")
+        monthly = portfolio_months(members, ["portfolio"], [pl.col("cap").mean()])
+        estimates = decile_estimates(monthly)
+        self.check_result(decile_estimates(monthly.lazy()), estimates, True)
+        top = monthly.filter(portfolio=10)
+        self.assertAlmostEqual(estimates.filter(portfolio="10")["cap"].item(), top["cap"].mean())
+        diff = estimates.filter(portfolio="spread").row(0, named=True)
+        self.assertIsNone(diff["cap"])
+        for weight in ["EW", "VW"]:
+            series = spread(monthly, 10, 1, "portfolio", weight).sort("month")
+            fit = hac(f"{weight} ~ market", series)
+            self.assertAlmostEqual(diff[f"{weight.lower()}_mean"], series[weight].mean())
+            self.assertAlmostEqual(diff[f"{weight.lower()}_alpha"], fit.params["Intercept"])
+            self.assertAlmostEqual(diff[f"{weight.lower()}_alpha_t"], fit.tvalues["Intercept"])
+        expected = univariate_panel(self.panel, "signal", False, [pl.col("cap").mean()])
+        self.check_result(format_deciles(estimates.lazy()), expected, True)
+
+    def test_quintile_estimates(self):
+        for dependent in [True, False]:
+            monthly = bivariate_months(self.panel, "cap", "signal", nyse=False, dependent=dependent)
+            estimates = quintile_estimates(monthly, "EW", dependent=dependent)
+            self.check_result(quintile_estimates(monthly.lazy(), "EW", dependent=dependent),
+                              estimates, True)
+            avg = monthly.group_by("month", "target").agg(
+                pl.col("EW").mean(), pl.col("market").first(),
+            )
+            diff = spread(avg, 5, 1, "target", "EW")
+            result = estimates.filter(control="average", target="spread").row(0, named=True)
+            self.assertAlmostEqual(result["mean"], diff["EW"].mean())
+            self.assertEqual(estimates.filter(control="spread").height, 0 if dependent else 6)
+            expected = bivariate_panel(monthly, "EW", independent=not dependent)
+            self.check_result(format_quintiles(estimates.lazy()), expected, True)
+
+    def test_fama_macbeth_uses_supplied_regressors_and_model_samples(self):
+        panel = self.panel.with_columns(
+            cap=pl.when(pl.col("permno") > 0).then(pl.col("cap")),
+        )
+        specs = [["signal"], ["signal", "cap"]]
+        estimates = fama_macbeth(panel, specs)
+        self.check_result(fama_macbeth(panel.lazy(), iter(specs)), estimates, True)
+        self.assertEqual(estimates["n"].to_list(), [50, 50, 49, 49, 49])
+        slopes = panel.group_by("month").agg(
+            (pl.cov("excess", "signal") / pl.col("signal").var()).alias("slope")
+        )
+        slope = estimates.filter(model=1, term="signal")["estimate"].item()
+        self.assertAlmostEqual(slope, slopes["slope"].mean())
+        labels = {"signal": "Signal", "cap": "Size"}
+        clipped = panel.with_columns(pl.col(list(labels)).eap.winsorize(prob=0.005).over("month"))
+        fits = fama_macbeth(clipped.lazy(), specs)
+        expected = fama_macbeth_table(panel, specs, labels, digits=3)
+        self.check_result(format_fama_macbeth(fits, labels, digits=3), expected, True)
+
+    def test_factor_path(self):
+        dates = pl.date_range(date(1926, 6, 1), date(2013, 1, 1), "1mo", eager=True)
+        factors = pl.DataFrame({"date": dates, "hml": 0.01}).reverse()
+        with patch("eap_pl._plots.load_ff3", return_value=factors.lazy()):
+            path = factor_path("hml")
+        self.assertEqual(path["date"].to_list(), dates[1:-1].to_list())
+        self.assertAlmostEqual(path["compounded"][1], 1.01**2 - 1)
+        self.assertAlmostEqual(path["cumulative_log"][1], 2 * np.log1p(0.01))
 
     def test_plot_and_parquet_accept_both_types(self):
         data = self.panel.select("permno", "month", date="month", compounded="cap", cumulative_log="signal")

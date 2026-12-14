@@ -196,7 +196,7 @@ variables = {
 regressors = {term: label for term, label in variables.items() if term != "cap"}
 
 for sample in samples.values():
-    mean_cross_sections(sample, variables).eap.show_table()
+    mean_cross_sections(sample, variables).eap.show_table(decimals={"n": 0})
 ```
 
 ## Correlations and Persistence
@@ -238,7 +238,7 @@ for sample in samples.values():
         pl.when(pl.col("Lag (months)") >= minimum)
         .then(pl.col(variables[term])).alias(variables[term])
         for term, minimum in shortest.items()
-    ).eap.show_table()
+    ).eap.show_table(decimals=3)
 ```
 
 ## Portfolio Returns

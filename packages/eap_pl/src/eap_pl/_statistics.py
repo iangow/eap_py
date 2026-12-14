@@ -28,18 +28,22 @@ def mean_cross_sections(panel: FrameT, variables) -> FrameT:
 
     Args:
         panel (polars.DataFrame or polars.LazyFrame): Stock-month data with a `month` column.
-        variables (dict[str, str]): Variable columns mapped to row labels.
+        variables (Iterable[str] or dict[str, str]): Column names, optionally
+            mapped to aliases for the Measure column.
 
     Returns:
         (polars.DataFrame or polars.LazyFrame): A row per variable, with the average of each
             month's mean, standard deviation, skewness, excess kurtosis,
-            quantiles, extrema, and non-null count (rounded).
+            quantiles, extrema, and non-null count. The average count
+            is left unrounded.
     """
+    if not isinstance(variables, Mapping):
+        variables = {name: name for name in variables}
     return pl.concat([
         panel.group_by("month").agg(cross_section(column))
         .select(pl.lit(label).alias("Measure"), pl.exclude("month").mean())
         for column, label in variables.items()
-    ]).with_columns(pl.col("n").round().cast(pl.Int64))
+    ])
 
 
 def winsorized_corr(a, b):
@@ -141,13 +145,17 @@ def persistence(panel: FrameT, variables, lags) -> FrameT:
 
     Args:
         panel (polars.DataFrame or polars.LazyFrame): Data keyed by `permno` and `month`.
-        variables (dict[str, str]): Variable columns mapped to display labels.
+        variables (Iterable[str] or dict[str, str]): Column names, optionally
+            mapped to aliases for the output columns.
         lags (Iterable[int]): Positive lags in months.
 
     Returns:
-        (polars.DataFrame or polars.LazyFrame): One row per lag, with correlations formatted to
-            three decimal places.
+        (polars.DataFrame or polars.LazyFrame): One row per lag, with a
+            floating-point correlation for each variable. A lag with
+            no valid correlations has a null estimate.
     """
+    if not isinstance(variables, Mapping):
+        variables = {name: name for name in variables}
     sample = panel.select(*KEYS, *variables)
     rows = []
     for lag in lags:
@@ -160,9 +168,9 @@ def persistence(panel: FrameT, variables, lags) -> FrameT:
         )
         rows.append(coefficients.select(
             pl.lit(lag, dtype=pl.Int64).alias("Lag (months)"),
-            *(pl.col(x).map_elements("{:.3f}".format, return_dtype=pl.String)
-              .fill_null("").alias(label) for x, label in variables.items()),
+            *(pl.col(x).alias(label) for x, label in variables.items()),
         ))
     if not rows:
-        return frame_like(pl.DataFrame(schema=["Lag (months)", *variables.values()]), panel)
+        schema = {"Lag (months)": pl.Int64, **dict.fromkeys(variables.values(), pl.Float64)}
+        return frame_like(pl.DataFrame(schema=schema), panel)
     return pl.concat(rows)

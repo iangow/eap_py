@@ -22,13 +22,18 @@ def _book_style(table):
 class EAPDataFrameNamespace(EraDataFrame):
     """Table display and grouped operations available on ``DataFrame.eap``."""
 
-    def show_table(self) -> None:
+    def show_table(self, *, decimals: int | dict[str, int] = 2) -> None:
         """Display the DataFrame with Great Tables in a notebook or Quarto.
 
         Importing ``eap_pl`` registers ``.eap`` on Polars DataFrames. The
-        table shows floats to two decimal places and leaves null cells blank.
+        table shows floats to two decimal places by default and leaves null cells blank.
         Column names and text cells can contain Markdown, such as inline code.
         A cell containing a single ``$...$`` expression displays as inline math.
+
+        Args:
+            decimals: Decimal places for floating-point values. Supply an
+                integer for the whole table or a mapping such as `{"n": 0}`
+                to override the default for particular columns.
 
         Examples:
             >>> import eap_pl
@@ -52,13 +57,14 @@ class EAPDataFrameNamespace(EraDataFrame):
             display(frame)
             return
 
+        precision = decimals if isinstance(decimals, dict) else {}
+        default = 2 if isinstance(decimals, dict) else decimals
         table = (
             frame.style
             .cols_label(cases={name: html(format_text(name)) for name in frame.columns})
             .cols_align("left", columns=frame.columns[0])
             .cols_align("right", columns=frame.columns[1:])
             .fmt(format_text, columns=cs.string(include_categorical=True))
-            .fmt(lambda value: "" if value is None else f"{value:.2f}", columns=cs.float())
             .sub_missing(columns=~cs.float(), missing_text="")
             .pipe(_book_style)
             .tab_options(
@@ -66,6 +72,14 @@ class EAPDataFrameNamespace(EraDataFrame):
                 data_row_padding_horizontal="0.45rem",
             )
         )
+        by_digits = {}
+        for name in frame.select(cs.float()).columns:
+            by_digits.setdefault(precision.get(name, default), []).append(name)
+        for digits, columns in by_digits.items():
+            table = table.fmt(
+                lambda value, d=digits: "" if value is None else f"{value:.{d}f}",
+                columns=columns,
+            )
         display(table)
 
     def show_grid(self, control: str, target: str, *, holding: bool = False) -> None:
