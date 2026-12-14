@@ -48,6 +48,7 @@ def build_annual_panel(
     start_year: int = ..., end_year: int = ..., *, annual_betas: None = None,
     vintage: str | int | None = ..., linktypes: Sequence[str] = ..., ccm_date: CCMDates = ...,
     cusip_fallback: CUSIPFallback | None = ..., one_security_per_firm: bool = ...,
+    require_txdb: bool = ...,
 ) -> pl.DataFrame: ...
 
 
@@ -56,6 +57,7 @@ def build_annual_panel(
     start_year: int = ..., end_year: int = ..., *, annual_betas: FrameT,
     vintage: str | int | None = ..., linktypes: Sequence[str] = ..., ccm_date: CCMDates = ...,
     cusip_fallback: CUSIPFallback | None = ..., one_security_per_firm: bool = ...,
+    require_txdb: bool = ...,
 ) -> FrameT: ...
 
 
@@ -69,6 +71,7 @@ def build_annual_panel(
     ccm_date: CCMDates = "fiscal_year_end",
     cusip_fallback: CUSIPFallback | None = "unlinked_permnos",
     one_security_per_firm: bool = True,
+    require_txdb: bool = True,
 ) -> pl.DataFrame | pl.LazyFrame:
     """Join December stock characteristics to next-year excess returns.
 
@@ -94,6 +97,9 @@ def build_annual_panel(
         cusip_fallback: Pass `"unlinked_permnos"`, `"unlinked_gvkeys"`, or
             `None` (CCM only) to `build_bm()`.
         one_security_per_firm: Pass False to keep all linked share classes.
+        require_txdb: Require nonmissing deferred taxes to calculate `BM`
+            as in BEM (p. 178). Pass False to have `build_bm()` use zero for
+            missing `txdb`. The beta sample still determines the panel rows.
 
     Returns:
         (polars.DataFrame or polars.LazyFrame): Stock-year observations with `permno`, `year`,
@@ -118,8 +124,10 @@ def build_annual_panel(
         .filter(pl.col("year").is_between(start_year, end_year))
     )
     book_to_market = (
-        build_bm(sizes, linktypes=linktypes, ccm_date=ccm_date, cusip_fallback=cusip_fallback,
-                 one_security_per_firm=one_security_per_firm)
+        build_bm(
+            sizes, linktypes=linktypes, ccm_date=ccm_date, cusip_fallback=cusip_fallback,
+            one_security_per_firm=one_security_per_firm, require_txdb=require_txdb,
+        )
         .filter(pl.col("month").dt.month() == 12)
         .select("permno", year=pl.col("month").dt.year(), BM="bm_raw")
         .filter(pl.col("year").is_between(start_year, end_year))

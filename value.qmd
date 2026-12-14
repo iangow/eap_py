@@ -23,14 +23,20 @@ from eap_pl import (
 )
 ```
 
-```{python}
-#| include: false
-
-from eap_pl.excerpts import show_code
-from eap_pl._linking import _ccm_links_on_dates, _dated_ccm_links, _historical_cusip_links, _match_unlinked_permnos
-```
-
 ## Calculating Book-to-Market Ratio {#calculate-book-to-market}
+
+How should we measure book equity?
+If we want to use book-to-market as a *trading signal*, we might ask which version of the ratio best predicts returns out of sample.
+If we think of book equity as an *economic construct*, we might ask how well a particular measure captures the net assets attributable to common shareholders.
+A better measure of book equity might also yield a better trading signal, but that is an empirical question.
+
+There is also a case for following *research convention*.^[
+    [Ioannidis (2005, Corollary 4)](https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.0020124) argues that adhering to common standards can increase the proportion of true findings.
+    To limit the scope for data mining, [Hogan et al. (2004, p. 527)](https://digitalcommons.chapman.edu/business_articles/123/) model their momentum and value strategies on those in earlier studies.
+]
+Suppose I am studying momentum and want to control for book-to-market.
+If I try six definitions of book equity and report only the one that gives me the smallest $p$-value for the coefficient on momentum, I am [$p$-hacking](https://iangow.github.io/era_pl_book/natural-revisited.html#sec-rep-crisis).
+I would generally follow prior research unless I had a good reason to deviate.
 
 ### Book Equity and Market Equity
 
@@ -41,6 +47,7 @@ All amounts are in millions of dollars.
 For preferred stock, BEM use redemption value (`pstkrv`) if available, then liquidation value (`pstkl`), then par value (`pstk`).
 They use zero if all three preferred stock fields are missing, and likewise set a missing investment tax credit to zero.
 Book equity is missing if either `seq` or `txdb` is missing.
+I examine the effect of requiring a nonmissing value of `txdb` in @sec-value-missing-txdb.
 
 BEM use industrial-format records (`indfmt == "INDL"`) with standard data format (`datafmt == "STD"`).^[
     The code below also selects consolidated statements (`consol == "C"`) from the domestic population (`popsrc == "D"`), completing the [standard Compustat keyset discussed in *Empirical Research in Accounting*](https://iangow.github.io/era_pl_book/fin-state.html#tbl-std).
@@ -49,30 +56,57 @@ I take the calendar year for book equity from Compustat's month-end date (`datad
     For [Apple's 2004 fiscal year](https://iangow.github.io/era_pl_book/pead.html#sec-fyear), `datadate` is September 30, while the actual fiscal year-end (`apdedate`) is Saturday, September 25.
 ]
 
-```{python}
-#| echo: false
-#| output: asis
+I use `pl.coalesce()` to select the first available value for preferred stock (`bvps`).
+I also keep the first eight characters of `cusip` for the matching exercise below.
 
-show_code(build_bm, "funda")
+```{python}
+bvps = pl.coalesce("pstkrv", "pstkl", "pstk", pl.lit(0))
+funda = (
+    load_parquet("funda", "comp")
+    .filter(
+        pl.col("indfmt") == "INDL", pl.col("datafmt") == "STD",
+        pl.col("consol") == "C", pl.col("popsrc") == "D",
+        pl.col("datadate").dt.year().is_between(1962, 2011),
+    )
+    .select(
+        "gvkey", "datadate", year=pl.col("datadate").dt.year(),
+        cusip=pl.col("cusip").str.slice(0, 8),
+        be=pl.col("seq") + pl.col("txdb") + pl.col("itcb").fill_null(0) - bvps,
+    )
+)
 ```
 
 For market equity, BEM use the security's market capitalization on the last trading day of December.
 In @sec-size-replication, I calculated this by multiplying the absolute value of `altprc` by shares outstanding (`shrout`) in `crsp.msf`.
 The date of that price is `altprcdt`, which can precede the last trading day of December.
 CRSP reports shares in thousands, so dividing the product by 1,000 puts market equity in the same units as book equity, millions of dollars.
-I take the December observations from that calculation.
+I collect the monthly capitalizations once because I use them again below.
+For the denominator of book-to-market, I take the December observations.
 
 ```{python}
-#| echo: false
-#| output: asis
-
-show_code(build_bm, "december_cap")
+all_sizes = build_sizes().collect()
+december_cap = (
+    all_sizes.lazy()
+    .filter(pl.col("month").dt.month() == 12)
+    .select("permno", year=pl.col("month").dt.year(), me="cap")
+)
 ```
 
 ### Timing of Book-to-Market
 
 BEM pair book equity for the fiscal year ending in calendar year $y$ with market equity at the end of December of year $y$ [-@bali2016, pp. 179–180].
 If a firm changes its fiscal year-end and reports twice in the same calendar year, I follow BEM in using the later `datadate`.
+After removing duplicate rows, I keep firm-years with a single record for that date.
+
+```{python}
+funda = (
+    funda
+    .filter(pl.col("datadate") == pl.col("datadate").max().over("gvkey", "year"))
+    .unique()
+    .filter(pl.len().over("gvkey", "year") == 1)
+)
+```
+
 The ratio enters the monthly cross-section at the end of June of year $y+1$ and is used through May of year $y+2$, allowing at least six months for the accounting data to become public.
 For example, a firm with a January 2006 fiscal year-end contributes January book equity and December 2006 market equity to its book-to-market ratio for June 2007 through May 2008.
 
@@ -82,7 +116,7 @@ BEM calculate book equity from the financial statements of the reporting entity 
 They measure December market equity for the individual security identified by `permno` in `crsp.msf`.
 To calculate book-to-market for each December observation, BEM therefore need a link between the security and the reporting entity.
 
-BEM use `crsp.ccmxpf_lnkused` from in the CRSP/Compustat Merged (CCM) database [-@bali2016, pp. 180–181].
+BEM use `crsp.ccmxpf_lnkused` from the CRSP/Compustat Merged (CCM) database [-@bali2016, pp. 180–181].
 Each direct link (`usedflag` equal to 1) pairs a Compustat firm (`ugvkey`) with a CRSP security (`upermno`) for the period from `ulinkdt` through `ulinkenddt`.
 A missing end date means the link was still in effect when CRSP compiled the table.
 BEM keep links that CRSP verified through research (`ulinktype` equal to `LC`) and links that CRSP established by matching CUSIPs without further research (`LU`).
@@ -110,13 +144,13 @@ In this table, link type is called `linktype`, and every `LC` or `LU` row in the
 I first set `linktypes` to BEM's two codes and rebuild `links` from the link history.
 
 ```{python}
-linktypes = ["LC", "LU"]
-links = (
+link_history = (
     load_parquet("ccmxpf_lnkhist", "crsp")
-    .filter(pl.col("linktype").is_in(linktypes))
-    .select("gvkey", permno="lpermno",
+    .select("gvkey", "linktype", permno="lpermno",
             start="linkdt", end="linkenddt")
 )
+linktypes = ["LC", "LU"]
+links = link_history.filter(pl.col("linktype").is_in(linktypes)).drop("linktype")
 ```
 
 This gives exactly the same 33,877 rows as the preceding query, including the start and end dates.
@@ -145,35 +179,50 @@ I use these four link types in the Chapter 10 calculations.
 
 ```{python}
 linktypes = ("LC", "LU", "LS", "LN")
+links = link_history.filter(pl.col("linktype").is_in(linktypes))
 ```
 
-The matching function applies this choice to the link history.
-
-```{python}
-#| echo: false
-#| output: asis
-
-show_code(link_annual_crsp_compustat, "links")
-```
-
-The argument `ccm_date` determines when the CCM link must be valid.
 BEM look up the security linked to each Compustat `gvkey` on its fiscal year-end, `datadate` [-@bali2016, p. 180].
-The setting `ccm_date="fiscal_year_end"` implements that lookup.
-The setting `ccm_date="december"` looks up the reporting entity linked to each `permno` on `altprcdt`, the date of the price used for December market equity in `crsp.msf`.
-For the tables in this chapter, I require the same (`permno`, `gvkey`) pair on both dates so that each side of the ratio has a link to the same reporting entity.
+I first match on `gvkey` and keep links in effect on that date.
+I include the first and last dates of a link and treat a missing `end` as open-ended.
 
 ```{python}
-ccm_date = ["fiscal_year_end", "december"]
+in_effect = (
+    (pl.col("start") <= pl.col("link_date"))
+    & (pl.col("end").is_null() | (pl.col("link_date") <= pl.col("end")))
+)
+fiscal = (
+    funda.select("gvkey", "year", link_date="datadate")
+    .join(links, on="gvkey")
+    .filter(in_effect)
+)
 ```
 
-Each lookup includes the first and last dates of a link and treats a missing `end` as open-ended.
-The December lookup requires an observed, nonzero `altprc` and its price date.
+I also look up the firm linked to each `permno` on `altprcdt`, the date of the price used for December market equity.
+I take that date from the December record in `crsp.msf` when `altprc` is nonmissing and nonzero.
 
 ```{python}
-#| echo: false
-#| output: asis
+annual_keys = ["permno", "year"]
+security_years = december_cap.select(annual_keys)
+prices = (
+    load_parquet("msf", "crsp")
+    .filter(pl.col("date").dt.month() == 12, pl.col("altprc") != 0)
+    .select("permno", year=pl.col("date").dt.year(), link_date="altprcdt")
+)
+december = (
+    security_years.join(prices, on=annual_keys)
+    .join(links, on="permno")
+    .filter(in_effect)
+)
+```
 
-show_code(_dated_ccm_links)
+For the tables in this chapter, I require the same (`permno`, `gvkey`) pair on both dates so that each side of the ratio has a link to the same reporting entity.
+I use a semi join to keep the fiscal year-end matches that also hold on the December price date.
+The same pair can qualify under different accepted link types at the two dates.
+[Gow and Ding compare links at two dates](https://iangow.github.io/era_pl_book/identifiers.html#applying-the-link-table) when matching a firm's accounts to a stock return at its earnings announcement.
+
+```{python}
+valid_links = fiscal.join(december, on=["permno", "year", "gvkey"], how="semi")
 ```
 
 In 14 security-years, two reporting entities have fiscal year-ends at which CCM links them to the same `permno`.
@@ -184,15 +233,14 @@ The link to Enercon Data (`gvkey` `022270`) began on Saturday, December 31.^[The
 Compuscan's May book equity of \$1.562 million gives BM of 0.58 using its May market equity of \$2.678 million, or 1.26 using its December market equity of \$1.243 million.
 The security delisted before the first portfolio formation at the end of June 1989.
 
-I keep the candidate pairs that pass both lookups, then check whether each security-year has a single `gvkey`.
-The same pair can qualify under different accepted link types at the two dates.
-[Gow and Ding compare links at two dates](https://iangow.github.io/era_pl_book/identifiers.html#applying-the-link-table) when matching a firm's accounts to a stock return at its earnings announcement.
+I count each distinct pair once per year and keep security-years with a single `gvkey`.
 
 ```{python}
-#| echo: false
-#| output: asis
-
-show_code(_ccm_links_on_dates)
+ccm_matches = (
+    valid_links.select(*annual_keys, "gvkey")
+    .unique()
+    .filter(pl.len().over(annual_keys) == 1)
+)
 ```
 
 In six security-years, the two single-date rules each select a unique but different `gvkey`.
@@ -223,16 +271,12 @@ Between the January and December month-ends, CRSP's share count fell from 2.041 
 Dividing January book equity by January market equity gives BM of 0.318, while dividing it by December market equity gives 0.582.
 Both companies pass the two-date check, even though the shares outstanding and the businesses those shares represent changed between the two measurements.
 
+In `link_annual_crsp_compustat()`, the argument `ccm_date` specifies when the link must be valid.
+I can use `"fiscal_year_end"` for BEM's lookup, `"december"` for the lookup on the price date, or a list of both for the two-date check.
+
 The argument `one_security_per_firm` determines how a firm with several linked share classes enters the sample.
 With `one_security_per_firm=False`, I keep each qualifying share class and divide the same firm's book equity by each class's own December market equity.
 With `one_security_per_firm=True`, the function selects the security whose valid CCM link began earliest, breaking ties with the lowest `permno`.
-
-```{python}
-#| echo: false
-#| output: asis
-
-show_code(link_annual_crsp_compustat, "dates", "annual_keys", "valid_links", "selected_links", "ccm_matches")
-```
 
 BEM say they try CUSIPs for "entries in our sample that are not matched" by CCM [-@bali2016, p. 181].
 Their sample consists of U.S. common stocks in CRSP, and their stated aim is to match as many of those stocks as possible to Compustat.
@@ -249,11 +293,11 @@ With `"unlinked_permnos"`, a security-year with a qualifying CCM link is ineligi
 With multiple share classes allowed, a firm that already supplies book equity for one security can supply it for another through a CUSIP match.
 With `one_security_per_firm=True`, either CUSIP method keeps only firm-years without a CCM link and with a single qualifying security.
 
-```{python}
-#| echo: false
-#| output: asis
+To illustrate `"unlinked_permnos"`, I start with security-years that have no valid CCM link.
+I use `valid_links` here so that an ambiguous CCM match does not count as a missing link.
 
-show_code(_match_unlinked_permnos, "unlinked")
+```{python}
+unlinked = security_years.join(valid_links, on=annual_keys, how="anti")
 ```
 
 BEM match the first eight characters of `cusip` in `comp.funda` to `ncusip`, the historical CUSIP in CRSP's stock names data.
@@ -264,20 +308,25 @@ I take `ncusip` from CRSP's monthly names table, `crsp.msenames`.^[BEM used the 
 The two sources give the same matches in this sample.]
 
 ```{python}
-#| echo: false
-#| output: asis
-
-show_code(_historical_cusip_links, "cusip_links")
+cusip_links = (
+    load_parquet("msenames", "crsp")
+    .select("permno", "namedt", "nameendt", cusip="ncusip")
+    .filter(pl.col("cusip").str.len_chars() == 8)
+    .join(funda, on="cusip")
+    .filter(pl.col("datadate").is_between("namedt", "nameendt"))
+    .select("permno", "year", "gvkey")
+    .unique()
+)
 ```
 
 `cusip_links` contains all candidates that pass the date check, including some for security-years that CCM already matched.
 I therefore join the candidates to `unlinked` and keep a security-year only if its CUSIP identifies a single `gvkey`.
 
 ```{python}
-#| echo: false
-#| output: asis
-
-show_code(_match_unlinked_permnos, "cusip_matches")
+cusip_matches = (
+    unlinked.join(cusip_links, on=annual_keys)
+    .filter(pl.len().over(annual_keys) == 1)
+)
 ```
 
 GeoResources illustrates why the direction of the second pass matters.
@@ -417,7 +466,10 @@ The two inputs to `link_annual_crsp_compustat()` are `securities`, the December 
 The function returns one row per matched security-year, with the firm's `gvkey` and a `link_source` of `"ccm"` or `"cusip"` (see the [function reference](eap_pl/reference/link_annual_crsp_compustat.html)).
 Either input can be a `DataFrame` or a `LazyFrame`, and the result has the same type as `securities`.
 
-```python
+To get the same security-firm pairs as in `ccm_matches`, I pass both dates in `ccm_date` and turn off the CUSIP fallback.
+
+```{python}
+ccm_date = ["fiscal_year_end", "december"]
 annual_links = link_annual_crsp_compustat(
     securities=december_cap, fundamentals=funda,
     linktypes=linktypes, ccm_date=ccm_date, cusip_fallback=None,
@@ -427,10 +479,11 @@ annual_links = link_annual_crsp_compustat(
 I join the annual links to `funda` by `gvkey` and book year and keep the security-years with finite book equity (`be`).
 
 ```{python}
-#| echo: false
-#| output: asis
-
-show_code(build_bm, "book")
+book = (
+    annual_links.join(funda, on=["gvkey", "year"])
+    .filter(pl.col("be").is_finite())
+    .select(*annual_keys, "be")
+)
 ```
 
 BEM divide book equity by December market equity for the same security and book year.
@@ -438,24 +491,40 @@ Joining on `permno` and `year` gives one ratio (`bm_raw`) per security-year.
 Its first formation month (`available`) is June of the following year.
 
 ```{python}
-#| echo: false
-#| output: asis
-
-show_code(build_bm, "annual_bm")
+annual_bm = (
+    book.join(december_cap, on=annual_keys)
+    .with_columns(
+        available=pl.date(pl.col("year") + 1, 6, 1),
+        bm_raw=pl.col("be") / pl.col("me"),
+    )
+)
 ```
 
 BEM use this ratio from June through the following May, so the code expands each annual observation into one row per formation month.
 They treat negative book equity as missing [-@bali2016, p. 178].
 The monthly analysis uses positive ratios for `bm` and its logarithm.
 The annual sample in @sec-summary-characteristics uses one security per firm and retains negative ratios in `bm_raw`.
+I stop at December 2012, the last month in the size data.
 
 ```{python}
-#| echo: false
-#| output: asis
-
-show_code(build_bm, "book_to_market")
+monthly_bm = (
+    annual_bm
+    .with_columns(
+        month=pl.date_ranges(
+            pl.col("available"), pl.col("available").dt.offset_by("11mo"),
+            interval="1mo",
+        ),
+        bm=pl.when(pl.col("bm_raw") > 0).then(pl.col("bm_raw")),
+    )
+    .explode("month")
+    .filter(pl.col("month") <= pl.date(2012, 12, 1))
+    .rename({"year": "book_year"})
+    .select("permno", "month", "book_year", "be", "me", "bm_raw", "bm",
+            log_bm=pl.col("bm").log())
+)
 ```
 
+The function `build_bm()` combines these steps.
 The monthly analysis here and the annual persistence analysis in @sec-bem-persistence use the same matching function with different settings.
 `build_annual_panel()` passes the four matching arguments to `build_bm()`, which passes them to `link_annual_crsp_compustat()`.
 
@@ -466,13 +535,11 @@ The monthly analysis here and the annual persistence analysis in @sec-bem-persis
 | `cusip_fallback` | `None` | `"unlinked_permnos"` |
 | `one_security_per_firm` | `False` | `True` |
 
-The following call uses only the CCM matches for the Chapter 10 tables.
-I collect the capitalizations once because I use them again to construct the monthly sample.
-Passing this `DataFrame` to `build_bm()` returns a `DataFrame`.
+The following call gives the same stock-months and values as `monthly_bm.collect()`.
+Because `all_sizes` is a `DataFrame`, `build_bm()` returns a `DataFrame`.
 To keep the calculation lazy, pass `build_sizes()` directly to `build_bm()`.
 
 ```{python}
-all_sizes = build_sizes().collect()
 book_to_market = build_bm(
     all_sizes, linktypes=linktypes, ccm_date=ccm_date, cusip_fallback=None,
 )
@@ -508,8 +575,6 @@ if os.environ.get("EAP_WRITE_BOOK_TO_MARKET") == "1":
     write_eap_table(book_to_market, "book_to_market")
 ```
 
-## Summary Statistics
-
 As in @sec-size-replication, `monthly_panel()` combines formation-month beta and size with the following month's stock and market excess returns.
 I join book-to-market by stock and formation month, retaining stocks without book-to-market so they can help determine the beta and size breakpoints below.
 
@@ -519,6 +584,110 @@ panel = (
     .join(book_to_market, on=keys, how="left", validate="1:1")
 )
 ```
+
+### What if `txdb` is missing? {#sec-value-missing-txdb}
+
+BEM [-@bali2016, p. 178] exclude observations with missing `txdb` but use zero for missing `itcb`.
+Requiring a nonmissing value of `txdb` seems unusual.
+[Fama and French (1993, p. 8)](https://terpconnect.umd.edu/~wermers/ftpsite/FAME/Fama_French_%281993%29.pdf#page=6) say they add deferred taxes and the investment tax credit "if available".
+I could find no clear precedent for BEM's requirement in the literature, and BEM give no economic rationale for it.
+
+To see how much this choice matters, I set `require_txdb=False` in `build_bm()`.
+This uses zero for missing `txdb` and leaves the rest of the calculation unchanged.
+The same option is available in `build_annual_panel()`.
+
+```{python}
+bm_optional = build_bm(
+    all_sizes, linktypes=linktypes, ccm_date=ccm_date, cusip_fallback=None,
+    require_txdb=False,
+).select(*keys, "bm")
+```
+
+I use a semi join to restrict the alternative calculation to the stock-months in `panel`.
+I then count the additional observations with positive book-to-market ratios.
+
+```{python}
+matched = bm_optional.join(panel.select(keys), on=keys, how="semi")
+matched["bm"].count() - panel["bm"].count()
+```
+
+Using zero for missing `txdb` adds 212,546 stock-months, increasing the sample by 10.5% from 2,023,778 to 2,236,324.
+I retain BEM's rule as the default (`require_txdb=True`) in both functions because my aim here is to replicate their results.
+
+What does a missing value of `txdb` tell us about a firm's deferred taxes?
+
+For two recent examples outside the sample period, I compare `txdb` with other liabilities (`lo`) and the net deferred tax asset (`txndb`).
+A negative value of `txndb` indicates a net liability.
+Amounts are in millions of dollars and blanks indicate missing values.
+
+```{python}
+tax_balances = (
+    load_parquet("funda", "comp")
+    .filter(
+        pl.col("indfmt") == "INDL", pl.col("datafmt") == "STD",
+        pl.col("consol") == "C", pl.col("popsrc") == "D",
+        pl.col("gvkey").is_in(["014960", "018490"]),
+        pl.col("datadate").dt.year().is_between(2022, 2024),
+    )
+    .select("conm", "datadate", "txdb", "lo", "txndb")
+    .sort("conm", "datadate")
+    .collect()
+)
+```
+
+```{python}
+#| code-fold: true
+
+tax_balances.rename(lambda name: f"`{name}`").eap.show_table(decimals=3)
+```
+
+[Labcorp's 2024 balance sheet](https://www.sec.gov/Archives/edgar/data/920148/000092014825000032/lh-20241231.htm) has separate lines for "Deferred income taxes and other tax liabilities" and "Other liabilities".
+In 2023, these two amounts were \$417.9 million and \$409.3 million.
+Compustat split the \$827.2 million total between `txdb` (\$374.9 million) and `lo` (\$452.3 million).
+In 2024, the two amounts were \$383.1 million and \$517.4 million, and the entire \$900.5 million appears in `lo`.
+The income tax note still shows a net deferred tax liability of \$344.9 million.
+
+[LogicMark's income tax note](https://www.sec.gov/Archives/edgar/data/1566826/000101376225004370/ea0229963-10k_logic.htm) shows deferred tax assets, after the valuation allowance, of \$31,618 in 2023 and \$13,515 in 2024.
+In each year, deferred tax liabilities exactly offset these assets.
+Yet `txdb` is missing in 2023 and zero in 2024.
+
+I see no economic reason to exclude LogicMark in 2023 and include it in 2024.
+But using zero for Labcorp in 2024 gives book equity \$344.9 million lower than we would get by adding back the net liability disclosed in the tax note.
+
+### Why add back deferred taxes? {#sec-value-deferred-taxes}
+
+Turning to book equity as an economic construct, why would we assign a value of zero to deferred tax liabilities (DTLs)?
+
+[Fama and French (2023, p. 4)](https://d1e00ek4ebabms.cloudfront.net/production/uploaded-files/SSRN-id4629613-848b9bff-215a-4959-9c8e-8441bfacfb1f.pdf#page=5) explain that, for the typical firm, they judged the present value of the payments associated with deferred taxes and investment tax credits to be closer to zero than to the amount reported on the balance sheet.
+In August 2016, citing improvements in accounting for deferred taxes under SFAS 109, [they stopped adding back both amounts](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html) for fiscal years ending in 1993 or later.
+
+[APB Opinion 11](https://storage.fasb.org/fas109.pdf#page=61) focused on matching tax expense with the related revenues and expenses.
+[SFAS 109](https://storage.fasb.org/fas109.pdf#page=6), issued in 1992 and effective for fiscal years beginning after December 15, 1992, required firms to recognize the future tax consequences of temporary differences between the book and tax bases of assets and liabilities.
+Suppose a firm has taken \$100 more depreciation for tax purposes than for financial reporting purposes.
+If the tax rate that will apply when the difference reverses falls from 35% to 25%, SFAS 109 requires the firm to reduce its DTL from \$35 to \$25 when the rate cut is enacted.
+But [SFAS 109 left deferred taxes undiscounted](https://storage.fasb.org/fas109.pdf#page=59).
+I see little reason why a better estimate of the amount to be paid would resolve the question Fama and French raised about its present value.
+
+What about deferred tax assets (DTAs)?
+Suppose a firm [accrues warranty expense today](https://storage.fasb.org/fas109.pdf#page=9) but gets the tax deduction when it makes the repairs several years from now.
+If the timing of a future tax payment matters, why wouldn't the timing of a future tax saving matter too?
+
+Suppose, however, that we want to ignore DTLs and retain DTAs at their book values.
+Netting makes this difficult using the balance sheet alone.
+[APB Opinion 11, paragraph 57](https://storage.fasb.org/fas37.pdf#page=6), issued in 1967, already required firms to report separate net current and net noncurrent amounts.
+[SFAS 109, paragraphs 41–42](https://storage.fasb.org/fas109.pdf#page=20), retained this distinction.
+[ASU 2015-17](https://storage.fasb.org/ASU_2015-17.pdf#page=7), issued in November 2015, required firms to classify all deferred taxes as noncurrent.
+For public companies, the change took effect for fiscal years beginning after December 15, 2016, with early adoption permitted.
+As a result, a DTA previously classified as current now offsets a noncurrent DTL of the same taxpayer in the same jurisdiction.
+
+Consider [Labcorp's income tax note](https://www.sec.gov/Archives/edgar/data/920148/000092014825000032/lh-20241231.htm) for 2023, when `txdb` was available.
+Labcorp reported DTLs of \$1,019.8 million and DTAs of \$644.9 million after the valuation allowance.
+To eliminate just the DTLs, we would have to add back \$1,019.8 million.
+Adding back the net liability of \$374.9 million (`txdb`) effectively eliminates *both* the DTLs and the DTAs from book equity.
+If the same two amounts were reversed, the balance sheet would show a net asset of \$374.9 million.
+With `txdb` equal to zero, BEM would leave that asset in book equity.
+
+## Summary Statistics
 
 For the summary statistics, I keep stock-months with a positive book-to-market ratio.
 The numerator and denominator come from the same annual vintage.

@@ -74,6 +74,30 @@ class TestAnnualLinks(TestCase):
         self.assertEqual(eager["bm"].unique().to_list(), [0.5])
         assert_frame_equal(eager.sort("permno", "month"), lazy.sort("permno", "month").collect())
 
+    def test_missing_deferred_taxes(self):
+        sizes = self.securities.select(
+            pl.col("permno").cast(pl.Int32), month=pl.date(2001, 12, 1), cap=pl.lit(10.0),
+        )
+        # A has only a credit, C has only deferred taxes, and E lacks equity.
+        funda = self.firms.with_columns(
+            indfmt=pl.lit("INDL"), datafmt=pl.lit("STD"), consol=pl.lit("C"), popsrc=pl.lit("D"),
+            seq=pl.when(pl.col("gvkey") != "E").then(5.0),
+            txdb=pl.when(pl.col("gvkey") == "C").then(2.0),
+            itcb=pl.when(pl.col("gvkey") == "A").then(1.0),
+            pstkrv=pl.lit(1.0), pstkl=pl.lit(0), pstk=pl.lit(0),
+        )
+        with patch("eap_pl._characteristics.load_parquet", return_value=funda.lazy()):
+            for frame in (sizes, sizes.lazy()):
+                with self.subTest(frame=type(frame)):
+                    default = build_bm(frame).lazy().sort("permno", "month").collect()
+                    required = build_bm(frame, require_txdb=True).lazy().sort("permno", "month")
+                    optional = build_bm(frame, require_txdb=False)
+                    self.assertIsInstance(optional, type(frame))
+                    assert_frame_equal(default, required.collect())
+                    self.assertEqual(default.select("permno", "bm").unique().rows(), [(30, 0.6)])
+                    ratios = optional.lazy().select("permno", "bm").unique().collect()
+                    self.assertEqual(dict(ratios.iter_rows()), {10: 0.5, 11: 0.5, 12: 0.5, 30: 0.6})
+
     def test_fallback_direction_and_share_classes(self):
         matches = self.matches()
         self.assertEqual(matches[10], ("A", "ccm"))

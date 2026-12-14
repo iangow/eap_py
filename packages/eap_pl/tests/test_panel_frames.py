@@ -49,11 +49,15 @@ class TestPanelFrames(TestCase):
             self.enterContext(patch(f"eap_pl._data.{loader}", return_value=table.lazy()))
 
         expected = build_annual_panel(2001, 2002)
+        self.assertTrue(build.call_args.kwargs["require_txdb"])
         self.assertIsInstance(expected, pl.DataFrame)
         self.assertEqual(expected["BM"].item(), 0.5)
         for source in (betas, betas.lazy()):
             with self.subTest(betas=type(source)):
-                result = build_annual_panel(2001, 2002, annual_betas=source, linktypes=["LC", "LU"])
+                result = build_annual_panel(
+                    2001, 2002, annual_betas=source, linktypes=["LC", "LU"], require_txdb=False,
+                )
                 self.assertEqual(build.call_args.kwargs["linktypes"], ["LC", "LU"])
+                self.assertFalse(build.call_args.kwargs["require_txdb"])
                 self.assertIsInstance(result, type(source))
                 assert_frame_equal(result.lazy().collect(), expected)

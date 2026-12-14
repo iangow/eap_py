@@ -97,6 +97,7 @@ def build_bm(
     ccm_date: CCMDates = "december",
     cusip_fallback: CUSIPFallback | None = "unlinked_permnos",
     one_security_per_firm: bool = False,
+    require_txdb: bool = True,
 ) -> FrameT:
     """Construct monthly book-to-market using prior-year fiscal book equity.
 
@@ -122,6 +123,9 @@ def build_bm(
             the valid CCM link with the earliest start per firm and book year,
             breaking ties with the lowest PERMNO. The default keeps all valid
             links for the monthly analyses.
+        require_txdb: Require nonmissing deferred taxes (`txdb`) as in BEM
+            (p. 178). Pass False to use zero for missing `txdb`. Either way,
+            `seq` is required and missing `itcb` is treated as zero.
 
     Returns:
         (polars.DataFrame or polars.LazyFrame): Stock-month keys, book year,
@@ -131,6 +135,7 @@ def build_bm(
     last = pl.date(2012, 11, 1)
     keys = ["permno", "month"]
 
+    txdb = pl.col("txdb") if require_txdb else pl.col("txdb").fill_null(0)
     funda = (
         load_parquet("funda", "comp")
         .filter(
@@ -141,7 +146,7 @@ def build_bm(
         .select(
             "gvkey", "datadate", year=pl.col("datadate").dt.year(),
             cusip=pl.col("cusip").str.slice(0, 8),
-            be=pl.col("seq") + pl.col("txdb") + pl.col("itcb").fill_null(0)
+            be=pl.col("seq") + txdb + pl.col("itcb").fill_null(0)
             - pl.coalesce("pstkrv", "pstkl", "pstk", pl.lit(0)),
         )
         .filter(pl.col("datadate") == pl.col("datadate").max().over("gvkey", "year"))
