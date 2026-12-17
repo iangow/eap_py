@@ -13,3 +13,9 @@ The loader also supports monthly and annual three-factor data, momentum at all t
 Pass the same `vintage` to `build_annual_panel()`, `monthly_panel()`, or the beta loaders to use an archived release for those calculations.
 
 The [function reference](https://iangow.github.io/eap_py/eap_pl/reference/) describes each function's inputs and outputs.
+
+## Licence
+
+Copyright (c) 2026 Ian Gow.
+The original package software, tests, and documentation are licensed under the [MIT License](LICENSE).
+Bundled third-party data is not covered by that grant; see [third-party notices](THIRD_PARTY.md).

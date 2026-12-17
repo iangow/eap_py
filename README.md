@@ -95,3 +95,10 @@ Push the source and run
 `quarto publish gh-pages --no-render --no-prompt --no-browser`.
 GitHub Pages serves the help site under `eap_pl/` alongside the book.
 Keep licensed inputs, generated Parquet, and `.env` off both public branches.
+
+## Copyright and licensing
+
+The original `eap_pl` software and the Python code examples in the book are licensed under the [MIT License](packages/eap_pl/LICENSE).
+Copyright (c) 2026 Ian Gow.
+All rights reserved in the book's prose, figures, tables, and other copyrightable content except as explicitly licensed.
+See the [repository licensing notice](LICENSE.md) for details, including third-party materials and data.
