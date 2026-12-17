@@ -74,30 +74,28 @@ Use the CPI for the current observation month for both the monthly and the June-
 show_code(build_sizes, "cpi", "cpi_2012", "all_sizes")
 ```
 
+`build_sizes()` returns a `LazyFrame` that includes December 1962 for the book-to-market calculation and December 2012 for the methodologies sample.
+The `common` indicator lets me check common-stock eligibility at portfolio formation while retaining earlier prices for stocks whose share codes change.
+
+For this chapter, I keep only common stocks in the formation months.
+I collect the filtered sample once because I use it for the summary statistics, the concentration plot, and the analysis of returns.
+
 ```{python}
 first = pl.date(1963, 6, 1)
 last = pl.date(2012, 11, 1)
-all_sizes = build_sizes().collect()
-sizes = all_sizes.filter(
-    pl.col("common"), pl.col("month").is_between(first, last),
+sizes = (
+    build_sizes()
+    .filter(pl.col("common"), pl.col("month").is_between(first, last))
+    .collect()
 )
 ```
-
-The table includes the earlier December market equity needed for book-to-market and December 2012 for the methodologies sample.
-It records common-stock eligibility separately so the prior December price remains available when a stock's share code changes.
 
 ```{python}
 #| include: false
 
-import os
-
-from eap_pl import write_eap_table
-
 assert sizes["month"].n_unique() == 594
-assert all_sizes.select(pl.struct("permno", "month").n_unique()).item() == all_sizes.height
-assert all_sizes.filter(pl.col("cap").is_not_null())["cap_real"].null_count() == 0
-if os.environ.get("EAP_WRITE_SIZES") == "1":
-    write_eap_table(all_sizes, "sizes")
+assert sizes.select(pl.struct("permno", "month").n_unique()).item() == sizes.height
+assert sizes.filter(pl.col("cap").is_not_null())["cap_real"].null_count() == 0
 ```
 
 ## Summary Statistics
@@ -106,21 +104,58 @@ The mean of the monthly medians describes the middle stock in a typical month.
 It is not a median calculated once on the pooled stock-month data.
 
 ```{python}
-stats = mean_cross_sections(sizes, {
-    "cap": "`cap`", "cap_real": "`cap_real`",
-    "log_cap": "`log_cap`", "log_cap_real": "`log_cap_real`",
-    "cap_june": "`cap_june`", "cap_june_real": "`cap_june_real`",
-    "log_cap_june": "`log_cap_june`", "log_cap_june_real": "`log_cap_june_real`",
-})
+size_variables = [
+    "cap", "log_cap", "cap_real", "log_cap_real",
+    "cap_june", "log_cap_june", "cap_june_real", "log_cap_june_real",
+]
+stats = mean_cross_sections(sizes, size_variables)
 ```
+
+::: {#tbl-bem9-summary}
 
 ```{python}
-#| label: tbl-bem9-summary
-#| tbl-cap: Monthly summary statistics for size (BEM Table 9.1)
 #| code-fold: true
 
-stats.eap.show_table(decimals={"n": 0})
+labels = {
+    "cap": r"$\mathit{MktCap}$",
+    "log_cap": r"$\mathit{Size}$",
+    "cap_real": r"$\mathit{MktCap}^{CPI}$",
+    "log_cap_real": r"$\mathit{Size}^{CPI}$",
+    "cap_june": r"$\mathit{MktCap}^{FF}$",
+    "log_cap_june": r"$\mathit{Size}^{FF}$",
+    "cap_june_real": r"$\mathit{MktCap}^{FF,CPI}$",
+    "log_cap_june_real": r"$\mathit{Size}^{FF,CPI}$",
+    "beta": r"$\beta$",
+}
+
+rows = []
+for row in stats.iter_rows(named=True):
+    variable = row.pop("Measure")
+    cells = []
+    for statistic, value in row.items():
+        if statistic == "n":
+            cells.append(f"{value:.0f}")
+        elif variable.startswith("cap") and statistic not in ("Skew", "Kurt"):
+            cells.append(format(value, ",.0f" if statistic == "Max" else ".0f"))
+        else:
+            cells.append(f"{value:.2f}")
+    rows.append([labels[variable], *cells])
+
+(
+    pl.DataFrame(rows, schema=stats.columns, orient="row")
+    .rename({"Measure": "", "n": "$n$"})
+    .eap.show_table()
+)
 ```
+
+Summary Statistics
+[Each entry is the average of a monthly cross-sectional statistic for CRSP common stocks from June 1963 through November 2012.
+SD is the standard deviation, Skew is skewness, Kurt is excess kurtosis, and $n$ is the number of stocks with an observation for that variable.
+$\mathit{MktCap}$ is market capitalization at month-end in millions of dollars, and $\mathit{Size}$ is its natural logarithm.
+The superscript $FF$ indicates that I use market capitalization at the end of the most recent June.
+The superscript $CPI$ indicates that I express capitalization in December 2012 dollars before taking logs.]{.table-caption-note}
+
+:::
 
 The average monthly mean market capitalization is much larger than the average monthly median, reflecting the concentration of market capitalization in a few stocks.
 
@@ -171,35 +206,57 @@ shares = (
 ## Correlations {#correlation-and-persistence}
 
 Join the size measures to the twelve-month daily beta from @sec-bem-beta.
-I take the mean of the monthly cross-sectional correlations.
-Below the diagonal are Pearson correlations on winsorized observations, and above it are Spearman correlations on the original ranks.
+Within a month, adjusting for inflation multiplies every stock's capitalization by the same factor and adds the log of that factor to each log capitalization.
+Neither adjustment changes the cross-sectional correlations, so I use only the nominal measures in @tbl-bem9-correlations.
 
 ```{python}
 vintage = "201406"
 panel = monthly_panel(sizes, first, last, vintage=vintage)
-measures = {"cap": "`cap`", "log_cap": "`log_cap`", "cap_june": "`cap_june`",
-            "log_cap_june": "`log_cap_june`", "beta": "Beta"}
+nominal = ["cap", "log_cap", "cap_june", "log_cap_june"]
+measures = [*nominal, "beta"]
 corr = period_correlations(panel, measures, "month").select(pl.exclude("month").mean())
 ```
 
+::: {#tbl-bem9-correlations .size-matrix .rotate-table-headings}
+
 ```{python}
-#| label: tbl-bem9-correlations
-#| tbl-cap: Cross-sectional correlations for size and beta (BEM Table 9.2)
 #| code-fold: true
-correlation_matrix(corr, measures).eap.show_table()
+
+corr_labels = {name: labels[name] for name in measures}
+correlation_matrix(corr, corr_labels).rename({"Measure": ""}).eap.show_table()
 ```
+
+Correlations
+[The entries are time-series averages of monthly cross-sectional correlations among the four nominal size measures and market beta ($\beta$).
+Below the diagonal, I calculate Pearson correlations after winsorizing each variable at the 0.5th and 99.5th percentiles of the paired sample.
+Above the diagonal, I calculate Spearman rank correlations using the original observations.]{.table-caption-note}
+
+:::
 
 ## Persistence
 
 For persistence, match the same stock at a fixed calendar lag, then winsorize both sides within the matched sample at the 0.5th and 99.5th percentiles.
 
 ```{python}
-#| label: tbl-bem9-persistence
-#| tbl-cap: Persistence of nominal size measures (BEM Table 9.3)
-#| code-fold: true
-size_measures = {k: v for k, v in measures.items() if k != "beta"}
-persistence(panel, size_measures, [1, 3, 6, 12, 24, 36, 48, 60, 120]).eap.show_table(decimals=3)
+lags = [1, 3, 6, 12, 24, 36, 48, 60, 120]
+size_persistence = persistence(panel, nominal, lags)
 ```
+
+::: {#tbl-bem9-persistence}
+
+```{python}
+#| code-fold: true
+
+size_persistence.rename({
+    "Lag (months)": r"$\tau$", **{name: labels[name] for name in nominal},
+}).eap.show_table(decimals=3)
+```
+
+Persistence
+[For each lag $\tau$ in months, I match stocks observed in both month $t$ and month $t+\tau$.
+Each entry is the time-series average of the monthly cross-sectional Pearson correlations between the two observations of the indicated size measure.]{.table-caption-note}
+
+:::
 
 ## Size and Stock Returns {#size-and-future-returns}
 
@@ -209,41 +266,120 @@ Sort stocks at the end of month $t$ and measure their excess returns in $t+1$, u
 First use NYSE stocks to calculate the breakpoints, then use all eligible stocks.
 In both cases, assign stocks from the full eligible sample.
 For the June-based sort, the value weights use June capitalization, as in BEM.
-Returns and CAPM alphas are in percent per month.
-The $t$-statistics use six Newey–West lags.
 
 ```{python}
-#| label: tbl-bem9-nyse-deciles
-#| tbl-cap: Size deciles using NYSE breakpoints (BEM Table 9.4)
-#| code-fold: true
-
-def size_deciles(nyse):
-    return pl.concat([
-        univariate_panel(
-            panel.with_columns(total=pl.col(cap).sum().over("month")), cap, nyse,
+def size_deciles(stocks, *, nyse):
+    tables = []
+    for cap, real in [("cap", "cap_real"), ("cap_june", "cap_june_real")]:
+        deciles = univariate_panel(
+            stocks.with_columns(total=pl.col(cap).sum().over("month")), cap, nyse,
             [
-                pl.col(cap).mean().alias("Market cap"),
-                pl.col(real).mean().alias("Market cap, 2012 dollars"),
-                (100 * pl.col(cap).sum() / pl.col("total").first()).alias("% of market cap"),
-                (100 * (pl.col("exchcd") == 1).fill_null(False).mean()).alias("% NYSE"),
-                pl.len().alias("Stocks"), pl.col("beta").mean().alias("Beta"),
+                pl.col(cap, real).mean(),
+                (100 * pl.col(cap).sum() / pl.col("total").first()).alias("pct_cap"),
+                (100 * (pl.col("exchcd") == 1).fill_null(False).mean()).alias("pct_nyse"),
+                pl.len().alias("n"), pl.col("beta").mean(),
             ],
             weight=cap,
-        ).with_columns(pl.lit(label).alias("Sort"))
-        for cap, real, label in [
-            ("cap", "cap_real", "Monthly"), ("cap_june", "cap_june_real", "June"),
-        ]
-    ]).select("Sort", pl.exclude("Sort"))
+            characteristic_formats={cap: ",.0f", real: ",.0f", "n": ".0f"},
+        )
+        tables.append(deciles.with_columns(sort=pl.lit(cap)))
+    return pl.concat(tables)
 
-size_deciles(nyse=True).eap.show_table()
+nyse_deciles = size_deciles(panel, nyse=True)
+all_deciles = size_deciles(panel, nyse=False)
 ```
 
 ```{python}
-#| label: tbl-bem9-all-deciles
-#| tbl-cap: Size deciles using all-stock breakpoints (BEM Table 9.5)
 #| code-fold: true
-size_deciles(nyse=False).eap.show_table()
+
+def decile_panel(deciles, weight=None):
+    statistic = pl.col("Statistic")
+    if weight is None:
+        characteristics = {
+            **labels, "pct_cap": r"$\%\,\mathit{MktCap}$", "pct_nyse": "% NYSE", "n": "$n$",
+        }
+        rows = deciles.filter(statistic.is_in(characteristics.keys())).drop("10–1")
+        stub = statistic.replace_strict(characteristics).alias("Value")
+    else:
+        rows = deciles.filter(statistic.str.starts_with(f"{weight} "))
+        stub = statistic.replace_strict({
+            f"{weight} Excess return": "Excess return",
+            f"{weight} CAPM alpha": r"$\mathrm{CAPM}\ \alpha$",
+        }).alias("Coefficient")
+    return rows.select(
+        pl.when(pl.col("sort").is_first_distinct())
+        .then(pl.col("sort").replace_strict(labels)).alias("Sort Variable"),
+        stub, pl.exclude("sort", "Statistic"),
+    )
 ```
+
+::: {#tbl-bem9-nyse-deciles .value-panels .size-deciles}
+
+[Panel A: Portfolio Characteristics]{.value-panel-heading}
+
+```{python}
+#| echo: false
+decile_panel(nyse_deciles).eap.show_table()
+```
+
+[Panel B: Equal-Weighted Portfolio Returns]{.value-panel-heading}
+
+```{python}
+#| echo: false
+decile_panel(nyse_deciles, "EW").eap.show_table()
+```
+
+[Panel C: Value-Weighted Portfolio Returns]{.value-panel-heading}
+
+```{python}
+#| echo: false
+decile_panel(nyse_deciles, "VW").eap.show_table()
+```
+
+Univariate Portfolio Analysis—NYSE Breakpoints
+[Each month, I sort all eligible stocks into deciles using NYSE breakpoints for month-end ($\mathit{MktCap}$) or June ($\mathit{MktCap}^{FF}$) capitalization.
+Panel A reports average capitalization in millions of dollars, both nominal and in December 2012 dollars ($CPI$).
+The two percentage rows give the decile's share of total capitalization (% $\mathit{MktCap}$) and the percentage of its stocks listed on the NYSE (% NYSE).
+The last two rows for each sort give the number of stocks ($n$) and average market beta ($\beta$).
+Panels B and C report mean next-month excess returns and CAPM alphas in percent per month.
+The 10–1 portfolio buys the largest decile and sells the smallest.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean excess return or alpha.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem9-all-deciles .value-panels .size-deciles}
+
+[Panel A: Portfolio Characteristics]{.value-panel-heading}
+
+```{python}
+#| echo: false
+decile_panel(all_deciles).eap.show_table()
+```
+
+[Panel B: Equal-Weighted Portfolio Returns]{.value-panel-heading}
+
+```{python}
+#| echo: false
+decile_panel(all_deciles, "EW").eap.show_table()
+```
+
+[Panel C: Value-Weighted Portfolio Returns]{.value-panel-heading}
+
+```{python}
+#| echo: false
+decile_panel(all_deciles, "VW").eap.show_table()
+```
+
+Univariate Portfolio Analysis—NYSE/AMEX/NASDAQ Breakpoints
+[Each month, I use all eligible stocks to set decile breakpoints for month-end ($\mathit{MktCap}$) or June ($\mathit{MktCap}^{FF}$) capitalization.
+Panel A reports average capitalization in millions of dollars, both nominal and in December 2012 dollars ($CPI$).
+The two percentage rows give the decile's share of total capitalization (% $\mathit{MktCap}$) and the percentage of its stocks listed on the NYSE (% NYSE).
+The last two rows for each sort give the number of stocks ($n$) and average market beta ($\beta$).
+Panels B and C report mean next-month excess returns and CAPM alphas in percent per month.
+The 10–1 portfolio buys the largest decile and sells the smallest.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean excess return or alpha.]{.table-caption-note}
+
+:::
 
 The equal-weighted large-minus-small spread for monthly size is −0.49% per month with NYSE breakpoints and −1.54% with all-stock breakpoints.
 The difference comes primarily from the smallest decile.
@@ -252,63 +388,188 @@ The difference comes primarily from the smallest decile.
 
 For a dependent sort, form beta quintiles first and compute size breakpoints within each beta quintile.
 For an independent sort, compute beta and size breakpoints separately across the reference universe.
-The rows are size quintiles and the columns are beta quintiles.
-Average portfolios give each constituent portfolio equal weight each month.
+In either case, the rows are market capitalization quintiles and the columns are beta quintiles.
 
 ```{python}
-#| label: tbl-bem9-nyse-dependent
-#| tbl-cap: Dependent beta and size sorts using NYSE breakpoints (BEM Table 9.6)
-#| code-fold: true
-
-def size_quintiles(nyse, dependent):
-    monthly = bivariate_months(panel, "beta", "cap", nyse=nyse, dependent=dependent)
+def size_quintiles(stocks, *, nyse, dependent):
+    monthly = bivariate_months(stocks, "beta", "cap", nyse=nyse, dependent=dependent)
     return pl.concat([
         bivariate_panel(monthly, weight, independent=not dependent)
         .with_columns(pl.lit(weight).alias("Weights"))
         for weight in ("EW", "VW")
-    ]).select("Weights", pl.exclude("Weights")).rename({"Target": "Size"})
+    ])
 
-size_quintiles(nyse=True, dependent=True).eap.show_table()
+nyse_dependent = size_quintiles(panel, nyse=True, dependent=True)
+all_dependent = size_quintiles(panel, nyse=False, dependent=True)
 ```
 
 ```{python}
-#| label: tbl-bem9-all-dependent
-#| tbl-cap: Dependent beta and size sorts using all-stock breakpoints (BEM Table 9.7)
 #| code-fold: true
-size_quintiles(nyse=False, dependent=True).eap.show_table()
+
+def quintile_panel(quintiles, weight):
+    rows = {
+        **{str(i): rf"$\mathit{{MktCap}}\ {i}$" for i in range(1, 6)},
+        "Average": r"$\mathit{MktCap}\ \mathrm{Avg}$",
+        "5–1": r"$\mathit{MktCap}\ \text{5–1}$",
+        "5–1 CAPM alpha": r"$\mathit{MktCap}\ \text{5–1 CAPM }\alpha$",
+    }
+    columns = {
+        **{str(i): rf"$\beta\ {i}$" for i in range(1, 6)},
+        "Control avg.": r"$\beta\ \mathrm{Avg}$",
+        "Control 5–1": r"$\beta\ \text{5–1}$",
+        "Control 5–1 CAPM alpha": r"$\beta\ \text{5–1 CAPM }\alpha$",
+    }
+    return (
+        quintiles.filter(pl.col("Weights") == weight)
+        .select(
+            pl.col("Target").replace_strict(rows).alias(""),
+            pl.exclude("Target", "Weights"),
+        )
+        .rename(columns, strict=False)
+    )
 ```
 
-```{python}
-#| label: tbl-bem9-nyse-independent
-#| tbl-cap: Independent beta and size sorts using NYSE breakpoints (BEM Table 9.8)
-#| code-fold: true
-size_quintiles(nyse=True, dependent=False).eap.show_table()
-```
+::: {#tbl-bem9-nyse-dependent .value-panels .size-matrix}
+
+[Panel A: Equal-Weighted Portfolio Returns]{.value-panel-heading}
 
 ```{python}
-#| label: tbl-bem9-all-independent
-#| tbl-cap: Independent beta and size sorts using all-stock breakpoints (BEM Table 9.9)
-#| code-fold: true
-size_quintiles(nyse=False, dependent=False).eap.show_table()
+#| echo: false
+quintile_panel(nyse_dependent, "EW").eap.show_table()
 ```
+
+[Panel B: Value-Weighted Portfolio Returns]{.value-panel-heading}
+
+```{python}
+#| echo: false
+quintile_panel(nyse_dependent, "VW").eap.show_table()
+```
+
+Bivariate Dependent-Sort Portfolio Analysis—NYSE Breakpoints
+[Each month, I sort stocks into $\beta$ quintiles and then into $\mathit{MktCap}$ quintiles within each $\beta$ quintile, using NYSE breakpoints for both sorts.
+The first five rows report mean next-month excess returns in percent per month.
+The $\beta$ Avg column gives each of the five $\beta$ portfolios in a row equal weight each month.
+The last two rows report the mean return and CAPM alpha from buying the largest stocks and selling the smallest within each $\beta$ quintile.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem9-all-dependent .value-panels .size-matrix}
+
+[Panel A: Equal-Weighted Portfolio Returns]{.value-panel-heading}
+
+```{python}
+#| echo: false
+quintile_panel(all_dependent, "EW").eap.show_table()
+```
+
+[Panel B: Value-Weighted Portfolio Returns]{.value-panel-heading}
+
+```{python}
+#| echo: false
+quintile_panel(all_dependent, "VW").eap.show_table()
+```
+
+Bivariate Dependent-Sort Portfolio Analysis—NYSE/AMEX/NASDAQ Breakpoints
+[Each month, I use all eligible stocks to form $\beta$ quintiles and then form $\mathit{MktCap}$ quintiles within each $\beta$ quintile.
+The first five rows report mean next-month excess returns in percent per month.
+The $\beta$ Avg column gives each of the five $\beta$ portfolios in a row equal weight each month.
+The last two rows report the mean return and CAPM alpha from buying the largest stocks and selling the smallest within each $\beta$ quintile.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+With independent sorts, the same market capitalization breakpoints apply across all five beta quintiles.
+I can therefore compare high- and low-beta portfolios within a common size range.
+
+```{python}
+nyse_independent = size_quintiles(panel, nyse=True, dependent=False)
+all_independent = size_quintiles(panel, nyse=False, dependent=False)
+```
+
+::: {#tbl-bem9-nyse-independent .value-panels .size-matrix .rotate-table-headings}
+
+[Panel A: Equal-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| echo: false
+quintile_panel(nyse_independent, "EW").eap.show_table()
+```
+
+[Panel B: Value-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| echo: false
+quintile_panel(nyse_independent, "VW").eap.show_table()
+```
+
+Bivariate Independent-Sort Portfolio Analysis—NYSE Breakpoints
+[Each month, I form $\beta$ and $\mathit{MktCap}$ quintiles independently using NYSE breakpoints.
+The 25 intersections give mean next-month excess returns in percent per month.
+The $\mathit{MktCap}$ Avg row averages across size quintiles and the $\beta$ Avg column averages across beta quintiles, with equal weights each month.
+The 5–1 rows and columns report the mean return and CAPM alpha from buying the highest quintile and selling the lowest for the indicated variable.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem9-all-independent .value-panels .size-matrix .rotate-table-headings}
+
+[Panel A: Equal-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| echo: false
+quintile_panel(all_independent, "EW").eap.show_table()
+```
+
+[Panel B: Value-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| echo: false
+quintile_panel(all_independent, "VW").eap.show_table()
+```
+
+Bivariate Independent-Sort Portfolio Analysis—NYSE/AMEX/NASDAQ Breakpoints
+[Each month, I form $\beta$ and $\mathit{MktCap}$ quintiles independently using breakpoints calculated from all eligible stocks.
+The 25 intersections give mean next-month excess returns in percent per month.
+The $\mathit{MktCap}$ Avg row averages across size quintiles and the $\beta$ Avg column averages across beta quintiles, with equal weights each month.
+The 5–1 rows and columns report the mean return and CAPM alpha from buying the highest quintile and selling the lowest for the indicated variable.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
 
 ### Fama–MacBeth Regression Analysis {#famamacbeth-regressions}
 
-Regress the next month's excess return on log market capitalization, with and without beta.
-Winsorize the regressors by month at the 0.5th and 99.5th percentiles.
-Apply six Newey–West lags to the time series of monthly coefficient estimates.
+Columns (1) and (2) of @tbl-bem9-fm use `log_cap`, and columns (3) and (4) use `log_cap_june`.
+For each measure, I first regress next month's excess return on log market capitalization alone and then add `beta`.
 
 ```{python}
-#| label: tbl-bem9-fm
-#| tbl-cap: Fama–MacBeth regressions of returns on size (BEM Table 9.10)
-#| code-fold: true
-
 specifications = [
     ["log_cap"], ["log_cap", "beta"], ["log_cap_june"], ["log_cap_june", "beta"],
 ]
-fama_macbeth_table(panel, specifications,
-                             {"log_cap": "Size", "log_cap_june": "Size FF", "beta": "Beta"}).eap.show_table()
+fm_labels = {name: labels[name] for name in ["log_cap", "log_cap_june", "beta"]}
+fm = fama_macbeth_table(panel, specifications, fm_labels)
 ```
+
+::: {#tbl-bem9-fm}
+
+```{python}
+#| code-fold: true
+
+(
+    fm.with_columns(pl.col("Term").replace({"Adjusted R²": r"$\text{Adj. }R^2$", "n": "$n$"}))
+    .rename({"Term": ""})
+    .eap.show_table()
+)
+```
+
+Fama–MacBeth Regression Analysis
+[Each column reports a separate monthly cross-sectional regression of next month's excess stock return, in percent, on the variables listed at left and an intercept.
+$\mathit{Size}$ and $\mathit{Size}^{FF}$ are the natural logs of month-end and June market capitalization, respectively.
+I winsorize each regressor at its monthly 0.5th and 99.5th percentiles.
+Entries are time-series averages of the coefficients, with six-lag Newey–West $t$-statistics for tests of zero mean coefficients in parentheses.
+The last two rows give the average adjusted $R^2$ and the average number of stocks ($n$) per regression.]{.table-caption-note}
+
+:::
 
 ## The Size Factor
 

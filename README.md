@@ -59,8 +59,7 @@ QUARTO_PYTHON="$PWD/.venv/bin/python" \
   quarto render --to html
 ```
 
-Set `EAP_WRITE_SIZES=1` or `EAP_WRITE_BOOK_TO_MARKET=1` to save those tables
-for use outside the book.
+Set `EAP_WRITE_BOOK_TO_MARKET=1` when rendering `value.qmd` to save the book-to-market table for use outside the book.
 
 ## CIZ examples
 
