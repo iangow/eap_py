@@ -648,7 +648,7 @@ r_{i,s}=\alpha_i+\beta_{i,M}\mathrm{MKT}_s+
 <span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>anchors <span class="op">=</span> formation.select(keys)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>I estimate the daily and monthly measures at the formation dates in that panel. The return histories start before the first formation month so those first windows can include earlier observations.</p>
+<p>I use <a href="eap_pl/reference/rolling_skewness.html"><code>rolling_skewness()</code></a> to estimate the daily and monthly measures at the formation dates in that panel. The return histories start before the first formation month so those first windows can include earlier observations.</p>
 <div id="5330b564" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>daily_stocks <span class="op">=</span> load_parquet(<span class="st">"dsf"</span>, <span class="st">"crsp"</span>).<span class="bu">filter</span>(</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    pl.col(<span class="st">"date"</span>).is_between(first.dt.offset_by(<span class="st">"-11mo"</span>), last.dt.month_end()),</span>
@@ -658,7 +658,7 @@ r_{i,s}=\alpha_i+\beta_{i,M}\mathrm{MKT}_s+
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    daily_measures <span class="op">=</span> rolling_skewness(anchors, daily_stocks, daily_factors, daily_windows)</span>
 <span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    monthly_measures <span class="op">=</span> rolling_skewness(anchors, monthly_stocks, monthly_factors, monthly_windows)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display cell-output-markdown">
-<p><strong>Wall time:</strong> 125.986 s</p>
+<p><strong>Wall time:</strong> 125.473 s</p>
 </div>
 </div>
 <p>I also need the one-month Amihud illiquidity control from <a href="liquidity.html" class="quarto-xref"><span>Chapter 13</span></a>. It averages absolute returns per million dollars traded across at least 15 valid days.</p>
@@ -5333,7 +5333,7 @@ r_{i,t+1}={}&amp;\delta_{0,t}+\delta_{1,t}X_{i,t}+\delta_{2,t}\beta_{i,t}
 <span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>    skew_regressions <span class="op">=</span> [fm_panel(<span class="st">"skew"</span>, terms) <span class="cf">for</span> terms <span class="kw">in</span> ({}, controls)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display cell-output-markdown">
-<p><strong>Wall time:</strong> 28.914 s</p>
+<p><strong>Wall time:</strong> 24.676 s</p>
 </div>
 </div>
 <div class="cell" data-execution_count="24">
@@ -5959,7 +5959,7 @@ Table&nbsp;14.13: Fama–MacBeth regressions of returns on total skewness (BEM T
 <span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>    coskew_regressions <span class="op">=</span> [fm_panel(<span class="st">"coskew"</span>, terms) <span class="cf">for</span> terms <span class="kw">in</span> ({}, controls)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display cell-output-markdown">
-<p><strong>Wall time:</strong> 27.181 s</p>
+<p><strong>Wall time:</strong> 25.470 s</p>
 </div>
 </div>
 <div class="cell" data-execution_count="26">
@@ -6585,7 +6585,7 @@ Table&nbsp;14.14: Fama–MacBeth regressions of returns on co-skewness (BEM Tabl
 <span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>    idioskew_regressions <span class="op">=</span> [fm_panel(<span class="st">"idioskew"</span>, terms) <span class="cf">for</span> terms <span class="kw">in</span> ({}, controls)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display cell-output-markdown">
-<p><strong>Wall time:</strong> 27.521 s</p>
+<p><strong>Wall time:</strong> 24.740 s</p>
 </div>
 </div>
 <div class="cell" data-execution_count="28">

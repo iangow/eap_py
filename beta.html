@@ -712,7 +712,7 @@ r_{i,t} = a_i + \sum_{k=-5}^{5} b_i^{k}\,\mathrm{MKT}_{t+k} + e_{i,t}.
 <span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>universe <span class="op">=</span> candidate_months.collect()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The <code>eap_pl</code> package supplies the function <code>load_beta_universe()</code>, which applies this screen for any range of formation months.</p>
+<p>The <code>eap_pl</code> package supplies the function <a href="eap_pl/reference/load_beta_universe.html"><code>load_beta_universe()</code></a>, which applies this screen for any range of formation months.</p>
 <div id="38e38c0d" class="cell" data-execution_count="6">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> eap_pl <span class="im">import</span> load_beta_universe</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -806,13 +806,13 @@ r_{i,t} = a_i + \sum_{k=-5}^{5} b_i^{k}\,\mathrm{MKT}_{t+k} + e_{i,t}.
 <span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>        estimates <span class="op">=</span> monthly_beta(label, months, minimum)</span>
 <span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>        monthly <span class="op">=</span> monthly.join(estimates, on<span class="op">=</span>keys, how<span class="op">=</span><span class="st">"left"</span>, validate<span class="op">=</span><span class="st">"1:1"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display cell-output-markdown">
-<p><strong>Wall time:</strong> 9.167 s</p>
+<p><strong>Wall time:</strong> 10.653 s</p>
 </div>
 </div>
 </section>
 <section id="calculating-daily-betas" class="level3" data-number="8.1.2">
 <h3 data-number="8.1.2" class="anchored" data-anchor-id="calculating-daily-betas"><span class="header-section-number">8.1.2</span> Calculating Daily Betas</h3>
-<p>Five of the seven daily betas use the same slope calculation as the monthly betas. The Scholes–Williams and Dimson estimates also use market returns from neighboring trading days. To prepare the data, <code>load_daily_beta_inputs()</code> first aligns market returns on French’s trading calendar. It loads the factors with <a href="eap_pl/reference/load_ff3.html"><code>load_ff3()</code></a>. In the function excerpt below, <code>mkt_5</code> is the same day’s market excess return, and <code>days_left</code> counts the trading days remaining in the month.</p>
+<p>Five of the seven daily betas use the same slope calculation as the monthly betas. The Scholes–Williams and Dimson estimates also use market returns from neighboring trading days. To prepare the data, <a href="eap_pl/reference/load_daily_beta_inputs.html"><code>load_daily_beta_inputs()</code></a> first aligns market returns on French’s trading calendar. It loads the factors with <a href="eap_pl/reference/load_ff3.html"><code>load_ff3()</code></a>. In the function excerpt below, <code>mkt_5</code> is the same day’s market excess return, and <code>days_left</code> counts the trading days remaining in the month.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>offsets <span class="op">=</span> {k: <span class="ss">f"mkt_</span><span class="sc">{</span>k <span class="op">+</span> <span class="dv">5</span><span class="sc">}</span><span class="ss">"</span> <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="op">-</span><span class="dv">5</span>, <span class="dv">6</span>)}</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>daily_factors <span class="op">=</span> (</span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    load_ff3(<span class="st">"daily"</span>, vintage)</span>
@@ -1188,10 +1188,10 @@ r_{i,t} = a_i + \sum_{k=-5}^{5} b_i^{k}\,\mathrm{MKT}_{t+k} + e_{i,t}.
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> ptime():</span>
 <span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>    daily <span class="op">=</span> daily_betas(universe, daily_excess, daily_factors)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display cell-output-markdown">
-<p><strong>Wall time:</strong> 16.032 s</p>
+<p><strong>Wall time:</strong> 19.891 s</p>
 </div>
 </div>
-<p>Successive formation months use many of the same daily returns, so the function sums regression inputs by stock and month and rolls those sums over each window. With market excess return <span class="math inline">\(x\)</span> and stock excess return <span class="math inline">\(y\)</span>, <code>daily_slope()</code> calculates the slope as <span class="math inline">\([\sum xy-(\sum x)(\sum y)/n]/[\sum x^2-(\sum x)^2/n]\)</span>.</p>
+<p>Successive formation months use many of the same daily returns, so the function sums regression inputs by stock and month and rolls those sums over each window. With market excess return <span class="math inline">\(x\)</span> and stock excess return <span class="math inline">\(y\)</span>, <a href="eap_pl/reference/daily_slope.html"><code>daily_slope()</code></a> calculates the slope as <span class="math inline">\([\sum xy-(\sum x)(\sum y)/n]/[\sum x^2-(\sum x)^2/n]\)</span>.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> daily_slope(market: <span class="bu">str</span>) <span class="op">-&gt;</span> pl.Expr:</span>
 <span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Return the slope of `retrf` on `market` from sums of daily returns."""</span></span>
 <span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> pl.col(<span class="st">"n"</span>)</span>
@@ -1259,7 +1259,7 @@ r_{i,t} = a_i + \sum_{k=-5}^{5} b_i^{k}\,\mathrm{MKT}_{t+k} + e_{i,t}.
 <span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>    .collect()</span>
 <span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>I put these steps in <code>eap_pl.load_annual_betas()</code>, which returns a lazy query and defaults to 1988 through 2012. In <a href="summary-statistics.html" class="quarto-xref"><span>Chapter 2</span></a>, I collect the estimates once and use them for both the annual summary statistics and the stock-year panel.</p>
+<p>I put these steps in <a href="eap_pl/reference/load_annual_betas.html"><code>eap_pl.load_annual_betas()</code></a>, which returns a lazy query and defaults to 1988 through 2012. In <a href="summary-statistics.html" class="quarto-xref"><span>Chapter 2</span></a>, I collect the estimates once and use them for both the annual summary statistics and the stock-year panel.</p>
 <div id="0b45e1dd" class="cell" data-execution_count="37">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> eap_pl <span class="im">import</span> load_annual_betas</span>
 <span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -2148,7 +2148,7 @@ Table&nbsp;8.3: Persistence <span class="table-caption-note">The lag <span class
 <h2 data-number="8.5" class="anchored" data-anchor-id="beta-and-stock-returns"><span class="header-section-number">8.5</span> Beta and Stock Returns</h2>
 <section id="sort-stocks-into-beta-deciles" class="level3" data-number="8.5.1">
 <h3 data-number="8.5.1" class="anchored" data-anchor-id="sort-stocks-into-beta-deciles"><span class="header-section-number">8.5.1</span> Portfolio Analysis</h3>
-<p>For each beta measure, we sort stocks with an available estimate in formation month <span class="math inline">\(t\)</span> into deciles. The default rule in <code>assign_portfolio()</code> puts a stock exactly on a breakpoint in the lower decile.</p>
+<p>For each beta measure, we sort stocks with an available estimate in formation month <span class="math inline">\(t\)</span> into deciles. The default rule in <a href="eap_pl/reference/assign_portfolio.html"><code>assign_portfolio()</code></a> puts a stock exactly on a breakpoint in the lower decile.</p>
 <div id="ed7e7248" class="cell" data-execution_count="50">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>eligible <span class="op">=</span> beta_long.lazy().<span class="bu">filter</span>(pl.col(<span class="st">"beta"</span>).is_not_null())</span>
 <span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>members <span class="op">=</span> assign_portfolio(</span>
@@ -3855,7 +3855,7 @@ r_{i,t+1}=a_{t+1}+b_{t+1}\widehat\beta_{i,t}+u_{i,t+1}.
 <span id="cb58-7"><a href="#cb58-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> b <span class="kw">in</span> beta_labels</span>
 <span id="cb58-8"><a href="#cb58-8" aria-hidden="true" tabindex="-1"></a>    }</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display cell-output-markdown">
-<p><strong>Wall time:</strong> 19.941 s</p>
+<p><strong>Wall time:</strong> 26.919 s</p>
 </div>
 </div>
 <details class="code-fold">

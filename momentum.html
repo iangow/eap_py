@@ -619,7 +619,7 @@ window.Quarto = {
 <span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    .sort(KEYS)</span>
 <span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    .collect()</span>
 <span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Count the nonmissing gross returns before taking their product.</p>
+<p><a href="eap_pl/reference/compound_trailing_return.html"><code>compound_trailing_return()</code></a> counts the nonmissing gross returns before taking their product.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> compound_trailing_return(returns, name, length, skip, minimum):</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Compound gross stock returns over a trailing calendar-month window.</span></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -643,6 +643,7 @@ window.Quarto = {
 <span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>    ).agg(</span>
 <span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>        pl.when(gross.count() <span class="op">&gt;=</span> minimum).then(<span class="dv">100</span> <span class="op">*</span> (gross.product() <span class="op">-</span> <span class="dv">1</span>)).alias(name)</span>
 <span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>    )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The <code>eap_pl</code> function <a href="eap_pl/reference/build_momentum.html"><code>build_momentum()</code></a> applies this calculation to each of the seven windows.</p>
 <div id="3fe6f775" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>first <span class="op">=</span> pl.date(<span class="dv">1963</span>, <span class="dv">6</span>, <span class="dv">1</span>)</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>last <span class="op">=</span> pl.date(<span class="dv">2012</span>, <span class="dv">11</span>, <span class="dv">1</span>)</span>
@@ -1225,7 +1226,7 @@ Table&nbsp;11.3: Momentum-sorted decile portfolios (BEM Table 11.3)
  
 </style>
 
-<div id="tbl-bem11-deciles-1" class="gt_table quarto-float quarto-figure quarto-figure-center anchored" data-quarto-disable-processing="false" data-quarto-bootstrap="false" data-quarto-postprocess="true">
+<div id="tbl-bem11-deciles-1" class="gt_table quarto-float quarto-figure quarto-figure-center anchored" data-quarto-postprocess="true" data-quarto-bootstrap="false" data-quarto-disable-processing="false">
 <figure class="quarto-float quarto-subfloat-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-subfloat-caption quarto-subfloat-tbl" id="tbl-bem11-deciles-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (a) Momentum-sorted portfolio characteristics
@@ -1374,7 +1375,7 @@ Table&nbsp;11.3: Momentum-sorted decile portfolios (BEM Table 11.3)
  
 </style>
 
-<div id="tbl-bem11-deciles-2" class="gt_table quarto-float quarto-figure quarto-figure-center anchored" data-quarto-disable-processing="false" data-quarto-bootstrap="false" data-quarto-postprocess="true">
+<div id="tbl-bem11-deciles-2" class="gt_table quarto-float quarto-figure quarto-figure-center anchored" data-quarto-postprocess="true" data-quarto-bootstrap="false" data-quarto-disable-processing="false">
 <figure class="quarto-float quarto-subfloat-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-subfloat-caption quarto-subfloat-tbl" id="tbl-bem11-deciles-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (b) Portfolio returns and winner-minus-loser spreads
