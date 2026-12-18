@@ -15,7 +15,7 @@ from plotnine_polars import aes
 from eap_pl import build_annual_panel, correlation_matrix, period_correlations
 ```
 
-I use `build_annual_panel()` to assemble the data for BEM's 1988–2012 methodologies sample, as described in @sec-summary-characteristics.
+I use [`build_annual_panel()`](eap_pl/reference/build_annual_panel.html) to assemble the data for BEM's 1988–2012 methodologies sample, as described in @sec-summary-characteristics.
 For each stock-year with a December beta estimate, the panel includes that beta, market capitalization and its log, the signed book-to-market ratio, and the following calendar year's excess return when available.
 
 ```{python}
@@ -49,6 +49,8 @@ $$ {#eq-bem3-spearman}
 
 With ties, give equal values their average rank and compute the Pearson correlation of the two rank vectors.
 This is the calculation used by `pl.corr(method="spearman")`, including when @eq-bem3-spearman applies.
+
+The `eap_pl` function [`period_correlations()`](eap_pl/reference/period_correlations.html) calculates both correlations for each pair of variables in each year.
 
 ```{python}
 variables = ["Beta", "Size", "BM", "excess"]

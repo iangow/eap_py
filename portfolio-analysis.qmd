@@ -20,7 +20,7 @@ In Chapter 5, @bali2016 use portfolio sorts to study how next year's excess retu
 I form portfolios at each December year-end from 1988 to 2012.
 Holding returns run from 1989 to 2012.
 
-I use `build_annual_panel()` to assemble the data for BEM's methodologies sample, as described in @sec-summary-characteristics.
+I use [`build_annual_panel()`](eap_pl/reference/build_annual_panel.html) to assemble the data for BEM's methodologies sample, as described in @sec-summary-characteristics.
 For each stock-year with a December beta estimate, the panel includes that beta, market capitalization and its log, the signed book-to-market ratio, and the following calendar year's excess return when available.
 
 ```{python}
@@ -259,10 +259,10 @@ The function below applies the same steps to each annual sort.
 The `by` argument lists the columns that identify the group, and the remaining columns in `breaks` supply the cutoffs.
 The function selects the expression for the requested tie rule, drops the breakpoint columns after assignment, and expands the portfolio lists when the rule is `"both"`.^[
     The chapter version expects complete sort values and precomputed breakpoints, with cutoff columns named separately from the stock columns.
-    The package version used elsewhere in the book gives a null assignment when a sort value or breakpoint is missing. [`eap_pl.assign_portfolio()`](eap_pl/reference/assign_portfolio.html)
+    Elsewhere in the book I use [`eap_pl.assign_portfolio()`](eap_pl/reference/assign_portfolio.html), which gives a null assignment when a sort value or breakpoint is missing.
 ]
 The stocks and the breakpoints can each be supplied as a `DataFrame` or a `LazyFrame`.
-I use `frame_like(breaks, stocks)` to give the breakpoints the same frame type as the stocks before the join.
+I use [`frame_like(breaks, stocks)`](eap_pl/reference/frame_like.html) to give the breakpoints the same frame type as the stocks before the join.
 
 ```{python}
 def assign_portfolio(

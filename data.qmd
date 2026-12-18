@@ -193,7 +193,7 @@ Copy `.env.example` to `.env` in the book checkout and set `DATA_DIR` to your Pa
 After `uv sync`, run the setup script from that checkout.
 If you already have the source files there, you can skip this step.
 If your WRDS account lacks access to the legacy CRSP tables, use licensed SIZ extracts at the corresponding paths.
-`eap_pl.load_parquet()` reads these files from `DATA_DIR/schema/table.parquet`.
+[`eap_pl.load_parquet()`](eap_pl/reference/load_parquet.html) reads these files from `DATA_DIR/schema/table.parquet`.
 
 ```sh
 uv run scripts/download_wrds_tables.py
@@ -245,8 +245,8 @@ Their 0.5% rule uses the 0.5th and 99.5th percentiles.
 In @sec-bem-correlation, both variables are winsorized for Pearson correlations, and Spearman correlations use ranks of the original values.
 In @sec-bem-annual-fm, the regressors are winsorized and the excess-return outcome is used as observed.
 
-I use `.eap.winsorize(prob=0.005)`, which computes the cutoffs by linear interpolation by default.
-The `eap_pl.winsorized_corr()` helper applies this rule to each variable after keeping pairs with two finite values.
+I use [`.eap.winsorize(prob=0.005)`](eap_pl/reference/EAPExprNamespace.winsorize.html), which computes the cutoffs by linear interpolation by default.
+The [`eap_pl.winsorized_corr()`](eap_pl/reference/winsorized_corr.html) helper applies this rule to each variable after keeping pairs with two finite values.
 In @sec-bem-beta, `.over("month")` computes cutoffs separately for each month's beta estimates.
 I then fit the Fama–MacBeth regressions with `statspai.fama_macbeth()`.
 
@@ -298,12 +298,12 @@ With multiple table arguments, the main input determines the result even if the 
 For example, portfolio assignments follow the frame type of the stocks, and the daily beta estimates follow the frame type of the requested formation dates.
 
 Importing `eap_pl` also registers the `.eap` namespace for Polars expressions and DataFrames.
-For example, `.eap.winsorize()` clips an expression at quantile cutoffs.
+For example, [`.eap.winsorize()`](eap_pl/reference/EAPExprNamespace.winsorize.html) clips an expression at quantile cutoffs.
 For more details, see the [`eap_pl` function reference](eap_pl/reference/index.html).
 
 ### Great Tables
 
-I use Great Tables to format the book's tables, usually through `.eap.show_table()` on a Polars DataFrame.
+I use Great Tables to format the book's tables, usually through [`.eap.show_table()`](eap_pl/reference/EAPDataFrameNamespace.show_table.html) on a Polars DataFrame.
 For tables that need grouped rows or spanning column headings, I use Great Tables methods through `.style`, as in the [table of beta portfolio alphas and factor loadings](portfolio-analysis.qmd#tbl-bem5-risk-adjusted).
 See the [Great Tables documentation](https://posit-dev.github.io/great-tables/).
 

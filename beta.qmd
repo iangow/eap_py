@@ -170,7 +170,7 @@ candidate_months = (
 universe = candidate_months.collect()
 ```
 
-The `eap_pl` package supplies the function `load_beta_universe()`, which applies this screen for any range of formation months.
+The `eap_pl` package supplies the function [`load_beta_universe()`](eap_pl/reference/load_beta_universe.html), which applies this screen for any range of formation months.
 
 ```{python}
 #| eval: false
@@ -297,7 +297,7 @@ with ptime():
 
 Five of the seven daily betas use the same slope calculation as the monthly betas.
 The Scholes–Williams and Dimson estimates also use market returns from neighboring trading days.
-To prepare the data, `load_daily_beta_inputs()` first aligns market returns on French's trading calendar.
+To prepare the data, [`load_daily_beta_inputs()`](eap_pl/reference/load_daily_beta_inputs.html) first aligns market returns on French's trading calendar.
 It loads the factors with [`load_ff3()`](eap_pl/reference/load_ff3.html).
 In the function excerpt below, `mkt_5` is the same day's market excess return, and `days_left` counts the trading days remaining in the month.
 
@@ -482,7 +482,7 @@ with ptime():
 ```
 
 Successive formation months use many of the same daily returns, so the function sums regression inputs by stock and month and rolls those sums over each window.
-With market excess return $x$ and stock excess return $y$, `daily_slope()` calculates the slope as $[\sum xy-(\sum x)(\sum y)/n]/[\sum x^2-(\sum x)^2/n]$.
+With market excess return $x$ and stock excess return $y$, [`daily_slope()`](eap_pl/reference/daily_slope.html) calculates the slope as $[\sum xy-(\sum x)(\sum y)/n]/[\sum x^2-(\sum x)^2/n]$.
 
 ```{python}
 #| echo: false
@@ -597,7 +597,7 @@ annual_beta = (
 )
 ```
 
-I put these steps in `eap_pl.load_annual_betas()`, which returns a lazy query and defaults to 1988 through 2012.
+I put these steps in [`eap_pl.load_annual_betas()`](eap_pl/reference/load_annual_betas.html), which returns a lazy query and defaults to 1988 through 2012.
 In @sec-summary-statistics, I collect the estimates once and use them for both the annual summary statistics and the stock-year panel.
 
 ```{python}
@@ -811,7 +811,7 @@ This difference suggests that, over the same one-year lookback, the daily estima
 ### Portfolio Analysis {#sort-stocks-into-beta-deciles}
 
 For each beta measure, we sort stocks with an available estimate in formation month $t$ into deciles.
-The default rule in `assign_portfolio()` puts a stock exactly on a breakpoint in the lower decile.
+The default rule in [`assign_portfolio()`](eap_pl/reference/assign_portfolio.html) puts a stock exactly on a breakpoint in the lower decile.
 
 ```{python}
 eligible = beta_long.lazy().filter(pl.col("beta").is_not_null())

@@ -89,7 +89,7 @@ colors = {"Normal": "#555555", "Gamma": "#15627c", "Laplace": "#9b552a"}
 ### Periodic Cross-Sectional Summary Statistics {#annual-cross-sections}
 
 Part I of @bali2016 focuses on what they describe as the *methodologies sample*, which covers US common stocks at each December 31 from 1988 through 2012.
-I use `load_annual_betas()` to calculate the December value of the 12-month daily beta as shown in @sec-annual-betas.
+I use [`load_annual_betas()`](eap_pl/reference/load_annual_betas.html) to calculate the December value of the 12-month daily beta as shown in @sec-annual-betas.
 It uses all available daily excess returns in the calendar year and requires at least 200 matched observations.
 I use the June 2014 factor vintage for beta and for the risk-free return.
 
@@ -181,7 +181,7 @@ keys = ["permno", "year"]
 betas = annual_beta.filter(pl.col("year").is_between(start_year, end_year))
 ```
 
-`build_sizes()` provides monthly market capitalization and its log, as described in @sec-size-replication.
+[`build_sizes()`](eap_pl/reference/build_sizes.html) provides monthly market capitalization and its log, as described in @sec-size-replication.
 I keep the December observations and use their calendar year as the formation year.
 
 ```{python}
@@ -194,7 +194,7 @@ capitalizations = (
 )
 ```
 
-`build_bm()` supplies the ratio of prior-year fiscal book equity to prior December market capitalization, as described in @sec-value-replication.
+[`build_bm()`](eap_pl/reference/build_bm.html) supplies the ratio of prior-year fiscal book equity to prior December market capitalization, as described in @sec-value-replication.
 I keep the signed ratio for December, consistent with the negative observations in BEM Table 2.3.
 
 For the annual methods chapters I check the CCM link at the fiscal year-end.
@@ -282,7 +282,7 @@ annual_panel = (
 )
 ```
 
-I have put these steps into the function `build_annual_panel()` in the `eap_pl` package so that later chapters can use the same data for BEM's methodologies sample.
+I have put these steps into the function [`build_annual_panel()`](eap_pl/reference/build_annual_panel.html) in the `eap_pl` package so that later chapters can use the same data for BEM's methodologies sample.
 The function defaults to 1988 through 2012 and can reuse the betas we already calculated.
 
 ```{python}

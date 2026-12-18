@@ -639,7 +639,7 @@ if os.environ.get("EAP_WRITE_BOOK_TO_MARKET") == "1":
     write_eap_table(book_to_market, "book_to_market")
 ```
 
-As in @sec-size-replication, `monthly_panel()` combines formation-month beta and size with the following month's stock and market excess returns.
+As in @sec-size-replication, [`monthly_panel()`](eap_pl/reference/monthly_panel.html) combines formation-month beta and size with the following month's stock and market excess returns.
 I join book-to-market by stock and formation month, retaining stocks without book-to-market so they can help determine the beta and size breakpoints below.
 
 ```{python}
@@ -773,7 +773,7 @@ value_panel = (
 )
 ```
 
-I use `mean_cross_sections()` to apply the two steps in @sec-summary-statistics to monthly data.
+I use [`mean_cross_sections()`](eap_pl/reference/mean_cross_sections.html) to apply the two steps in @sec-summary-statistics to monthly data.
 I calculate each statistic across stocks within a month and then average the monthly statistics, giving each month the same weight.
 
 ```{python}
@@ -830,7 +830,7 @@ Availability depends on finding both a fiscal book value and a prior December ca
 
 ## Correlations {#correlation-and-persistence}
 
-As in @sec-bem-correlation, I use `period_correlations()` to calculate the correlations for each pair of variables separately.
+As in @sec-bem-correlation, I use [`period_correlations()`](eap_pl/reference/period_correlations.html) to calculate the correlations for each pair of variables separately.
 I then average the monthly correlations over time.
 The Pearson correlations use 0.5% winsorization at both ends of each pair's monthly sample.
 The Spearman correlations use the original ranks.
@@ -867,7 +867,7 @@ Book-to-market updates once a year, so I start the persistence analysis at a lag
 Shorter lags would often compare the same book-to-market observation with itself.
 Each share class enters the correlation separately when its `permno` has a positive book-to-market ratio in both months.
 As in @sec-bem-persistence, I winsorize each side after matching the observations.
-For each lag, `persistence()` averages the monthly cross-sectional correlations.
+For each lag, [`persistence()`](eap_pl/reference/persistence.html) averages the monthly cross-sectional correlations.
 
 ```{python}
 lags = [12, 24, 36, 48, 60, 120]
@@ -998,7 +998,7 @@ Subtracting the rounded returns in the first and last deciles can give a slightl
 
 Does the difference in returns between high and low book-to-market stocks persist among stocks of similar beta or size?
 I use the two sorts in @sec-bem-portfolio-analysis.
-For the dependent sort, `bivariate_months()` first forms quintiles of beta or market capitalization, then calculates book-to-market breakpoints within each control quintile.
+For the dependent sort, [`bivariate_months()`](eap_pl/reference/bivariate_months.html) first forms quintiles of beta or market capitalization, then calculates book-to-market breakpoints within each control quintile.
 I use `panel` here because a stock can enter the first sort even when I cannot calculate its book-to-market ratio.
 
 As in [Chapter 5](portfolio-analysis.qmd#returns-spreads-and-average-portfolios), I form the spreads and average portfolios each period before estimating their mean returns and alphas.
