@@ -215,7 +215,11 @@ vintage = "201406"
 panel = monthly_panel(sizes, first, last, vintage=vintage)
 nominal = ["cap", "log_cap", "cap_june", "log_cap_june"]
 measures = [*nominal, "beta"]
-corr = period_correlations(panel, measures, "month").select(pl.exclude("month").mean())
+
+corr = (
+    period_correlations(panel, measures, "month")
+    .select(pl.exclude("month").mean())
+)
 ```
 
 ::: {#tbl-bem9-correlations .size-matrix .rotate-table-headings}
@@ -224,7 +228,12 @@ corr = period_correlations(panel, measures, "month").select(pl.exclude("month").
 #| code-fold: true
 
 corr_labels = {name: labels[name] for name in measures}
-correlation_matrix(corr, corr_labels).rename({"Measure": ""}).eap.show_table()
+
+(
+    correlation_matrix(corr, corr_labels)
+    .rename({"Measure": ""})
+    .eap.show_table()
+)
 ```
 
 Correlations
@@ -248,9 +257,14 @@ size_persistence = persistence(panel, nominal, lags)
 ```{python}
 #| code-fold: true
 
-size_persistence.rename({
-    "Lag (months)": r"$\tau$", **{name: labels[name] for name in nominal},
-}).eap.show_table(decimals=3)
+(
+    size_persistence
+    .rename({
+        "Lag (months)": r"$\tau$",
+        **{name: labels[name] for name in nominal},
+    })
+    .eap.show_table(decimals=3)
+)
 ```
 
 Persistence
@@ -266,7 +280,9 @@ Each entry is the time-series average of the monthly cross-sectional Pearson cor
 Sort stocks at the end of month $t$ and measure their excess returns in $t+1$, using the delisting rules in @sec-bem-returns.
 First use NYSE stocks to calculate the breakpoints, then use all eligible stocks.
 In both cases, assign stocks from the full eligible sample.
-For the June-based sort, the value weights use June capitalization, as in BEM.
+In Panel C of @tbl-bem9-nyse-deciles, I weight stocks by the same measure of market capitalization I use to sort them.^[In BEM's Table 9.4, the last two rows of Panel B on p. 157 belong in Panel C.
+As BEM explain on p. 159, these rows give the value-weighted excess returns and CAPM alphas for portfolios sorted on $\mathit{MktCap}$.]
+For the June-based sort, this means using June capitalization as the weight.
 
 ```{python}
 def size_deciles(stocks, *, nyse):
