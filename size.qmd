@@ -20,65 +20,217 @@ from plotnine_polars import aes
 
 from eap_pl import (
     bivariate_months, bivariate_panel, build_sizes, correlation_matrix,
-    fama_macbeth_table, mean_cross_sections, monthly_panel, period_correlations,
-    persistence, plot_factor, univariate_panel,
+    fama_macbeth_table, get_cpi, load_parquet, mean_cross_sections,
+    monthly_panel, period_correlations, persistence, plot_factor,
+    univariate_panel,
 )
-```
-
-```{python}
-#| include: false
-
-from eap_pl.excerpts import show_code
 ```
 
 ## Calculating Market Capitalization {#reconstruct-the-published-sample}
 
-The book was published in 2016, well before CRSP's CIZ format.
-This replication uses the legacy (SIZ) monthly stock and names files, not the CIZ files used in the earlier chapters.
-I use a newer legacy snapshot than the authors, with the same sample dates.
-See @tbl-data-vintages for the embedded update dates.
+How large was Bancorp Rhode Island at the end of November 2011?
+BEM's two measures of size give different answers.
+For $\mathit{MktCap}$ they use the market value of the stock at the end of November.
+For $\mathit{MktCap}^{FF}$ they use its market value at the end of June 2011.
+I work through both calculations for Bancorp Rhode Island (`permno` 85857), which we encountered in the [discussion of delisting returns](crsp.qmd#delisting-returns).
 
-Use the share code in force at the end of each month.
-Keep share codes 10 and 11, without adding an exchange screen.
-The book's measure uses the absolute alternate price and shares outstanding.
-CRSP records shares in thousands; dividing their product by 1,000 gives market capitalization in millions of dollars.
-Treat zeros as missing.
+### Monthly Market Capitalization
 
-```{python}
-#| echo: false
-#| output: asis
+As in @sec-bem-crsp, I use the legacy (SIZ) CRSP files listed in @tbl-data-vintages.
+These files are from a later vintage than those available to BEM.
 
-show_code(build_sizes, "prices", "names", "classified_months")
-```
+I use [`load_parquet()`](eap_pl/reference/load_parquet.html) to read the monthly stock file, `crsp.msf`.
+In `prices`, each row gives the stock's market capitalization (`cap`) for one month.
+I label the month by its first day so that I can match observations from different files even when the last trading day falls before the last calendar day.
 
-For the annual measure, join each stock to its capitalization at the most recent June.
-A stock without a record for that particular June has no annual value.
-I do not carry forward an older June observation.
+I multiply the absolute value of the alternate price (`altprc`) by shares outstanding (`shrout`).
+CRSP reports shares in thousands, so dividing the product by 1,000 gives millions of dollars.
+If the price is missing or zero, or if shares outstanding are missing or nonpositive, I keep the row and leave `cap` missing.
 
 ```{python}
-#| echo: false
-#| output: asis
-
-show_code(build_sizes, "june_caps", "june_year", "stock_months")
+prices = (
+    load_parquet("msf", "crsp")
+    .filter(pl.col("permno") == 85857)
+    .select(
+        "permno",
+        month=pl.col("date").dt.month_start(),
+        cap=pl.when((pl.col("altprc") != 0) & (pl.col("shrout") > 0))
+        .then((pl.col("altprc") * pl.col("shrout")).abs() / 1000),
+    )
+)
 ```
 
-[]{#compare-four-measures-of-size-and-their-logs}
+For example, in November 2011 the price was \$43.26 and Bancorp Rhode Island had 4,687,000 shares outstanding.
+This gives $43.26 \times 4{,}687 / 1{,}000$, or \$202.76 million.
 
-Convert nominal market capitalization to December 2012 dollars using the [BLS CPI-U, not seasonally adjusted](https://fred.stlouisfed.org/series/CPIAUCNS).
-Use the CPI for the current observation month for both the monthly and the June-based measures, as in the book.
+### Matching Share Codes with `.join_asof()` {#sec-join-asof}
+
+Was Bancorp Rhode Island in the [common stock sample](crsp.qmd#build-the-monthly-common-stock-sample) at the end of November?
+To answer this question, I need the share code (`shrcd`) in effect on November 30.
+I also keep the exchange code (`exchcd`) to identify NYSE stocks when I calculate portfolio breakpoints.
+In the CRSP names file, `crsp.msenames`, each row gives the codes for a period running from `namedt` through `nameendt`.
 
 ```{python}
-#| echo: false
-#| output: asis
-
-show_code(build_sizes, "cpi", "cpi_2012", "all_sizes")
+names = (
+    load_parquet("msenames", "crsp")
+    .filter(pl.col("permno") == 85857)
+    .select("permno", "namedt", "nameendt", "shrcd", "exchcd")
+    .sort("namedt")
+)
 ```
 
-[`build_sizes()`](eap_pl/reference/build_sizes.html) returns a `LazyFrame` that includes December 1962 for the book-to-market calculation and December 2012 for the methodologies sample.
-The `common` indicator lets me check common-stock eligibility at portfolio formation while retaining earlier prices for stocks whose share codes change.
+Joining on `permno` alone would match each month to all four records for Bancorp Rhode Island in `names`.
+Requiring the start date of the record to equal the last day of the month would miss records that began earlier.
+In @sec-bem-crsp I dealt with this problem by expanding each names record into a row for each month it covered.
+Here I use an *as-of join*.
 
-For this chapter, I keep only common stocks in the formation months.
-I collect the filtered sample once because I use it for the summary statistics, the concentration plot, and the analysis of returns.
+I use `.dt.month_end()` to get the last calendar day of each month in `prices`.
+In the call to [`.join_asof()`](https://docs.pola.rs/api/python/stable/reference/lazyframe/api/polars.LazyFrame.join_asof.html), `by="permno"` restricts the search to records for the same stock.
+The arguments `left_on` and `right_on` specify the dates to compare.
+By default, Polars searches backward from each `month_end` in `prices` and selects the row of `names` with the latest `namedt` on or before that date.
+If there is no such row, Polars keeps the stock-month and leaves the columns from `names` missing.
+
+The dates must be in ascending order within each `permno`.
+I sorted `names` by `namedt` above and sort the rows from `prices` by `month_end` below.^[I set `check_sortedness=False` because Polars's in-memory engine cannot check the ordering within groups when I specify `by="permno"`.]
+The call to `.collect()` runs the two lazy queries and the join, giving us one row in `matched_months` for each row of `prices`.
+
+```{python}
+matched_months = (
+    prices
+    .with_columns(month_end=pl.col("month").dt.month_end())
+    .sort("month_end")
+    .join_asof(
+        names, left_on="month_end", right_on="namedt",
+        by="permno", check_sortedness=False,
+    )
+    .collect()
+)
+```
+
+I use [`.eap.show_table()`](eap_pl/reference/EAPDataFrameNamespace.show_table.html) to display the last two months for which Bancorp Rhode Island appears in `crsp.msf`.
+
+```{python}
+(
+    matched_months
+    .select("month_end", "namedt", "nameendt", "shrcd")
+    .tail(2)
+    .rename(lambda name: f"`{name}`")
+    .eap.show_table()
+)
+```
+
+The join finds the same record for both months because it checks only the start date.
+The record began on June 30, 2006, and was still in effect on November 30, 2011.
+But it ended on December 30, the last trading day of the year, one day short of the calendar month-end.
+
+In `classified_months`, I set `common` to true if the record covers the last calendar day of the month and the share code is 10 or 11.
+I keep the exchange code only while the record is in effect.
+If the join found no record, `.fill_null(False)` makes the stock ineligible for that month.
+
+```{python}
+in_force = pl.col("month_end").is_between("namedt", "nameendt")
+classified_months = matched_months.select(
+    "permno", "month", "cap",
+    common=(in_force & pl.col("shrcd").is_in([10, 11])).fill_null(False),
+    exchcd=pl.when(in_force).then(pl.col("exchcd")),
+)
+```
+
+### June Market Capitalization
+
+I take the June observations from `classified_months` before imposing any restriction on `common`.
+This lets me use a June price even if the stock's share code subsequently changed.
+In `june_caps` I call the date `june` and the capitalization `cap_june` so that I can keep both the June and current values when I join the two tables.
+
+```{python}
+june_caps = (
+    classified_months
+    .filter(pl.col("month").dt.month() == 6)
+    .select("permno", june="month", cap_june="cap")
+)
+```
+
+Which June do we want?
+For May 2011 we want June 2010, but for both June and July 2011 we want June 2011.
+In the calculation of `june_year`, Polars treats the result of the comparison as one for January through May and zero for June through December.
+
+This time I want an exact match on `permno` and `june`.
+If the stock has no record for June 2011, a backward as-of join could give me its capitalization from June 2010.
+The left join below keeps the stock-month in `stock_months` and leaves `cap_june` missing in that case.
+Using `validate="m:1"` checks that each combination of `permno` and `june` occurs at most once in `june_caps`.
+
+```{python}
+june_year = pl.col("month").dt.year() - (pl.col("month").dt.month() < 6)
+stock_months = (
+    classified_months
+    .with_columns(june=pl.date(june_year, 6, 1))
+    .join(june_caps, on=["permno", "june"], how="left", validate="m:1")
+    .drop("june")
+)
+```
+
+### Adjusting for Inflation {#compare-four-measures-of-size-and-their-logs}
+
+I use [`get_cpi()`](eap_pl/reference/get_cpi.html) to obtain one observation per month on the [BLS Consumer Price Index for All Urban Consumers](https://fred.stlouisfed.org/series/CPIAUCNS), without seasonal adjustment.
+I use `.item()` to extract the single value of the index for December 2012, the base month BEM use for both measures.
+
+```{python}
+cpi = get_cpi()
+cpi_2012 = cpi.filter(pl.col("month") == pl.date(2012, 12, 1))["cpi"].item()
+```
+
+I match each row of `stock_months` to the CPI for that month to express the two measures in December 2012 dollars.
+For example, in November 2011 I multiply *both* the November and June capitalizations by the ratio of the December 2012 CPI to the November 2011 CPI.
+
+```{python}
+capitalizations = (
+    stock_months
+    .join(cpi, on="month", how="left", validate="m:1")
+    .with_columns(
+        cap_real=pl.col("cap") * cpi_2012 / pl.col("cpi"),
+        cap_june_real=pl.col("cap_june") * cpi_2012 / pl.col("cpi"),
+    )
+    .drop("cpi")
+)
+```
+
+BEM use $\mathit{Size}$ for the natural log of $\mathit{MktCap}$.
+I select the four capitalization columns in a single `pl.col()` expression and take the natural log of each.
+Adding the prefix `log_` to the new column names lets me keep both the levels and the logs in `all_sizes`.
+
+```{python}
+all_sizes = capitalizations.with_columns(
+    pl.col("cap", "cap_real", "cap_june", "cap_june_real")
+    .log()
+    .name.prefix("log_")
+)
+```
+
+To see when each measure changes, consider the last eight months for Bancorp Rhode Island.
+
+```{python}
+(
+    all_sizes
+    .sort("month")
+    .tail(8)
+    .select("month", "common", "exchcd", "cap", "cap_june", "cap_june_real")
+    .rename(lambda name: f"`{name}`")
+    .eap.show_table()
+)
+```
+
+In May, `cap_june` still gives the June 2010 value of \$122.46 million.
+In June it rises to \$212.32 million and stays there even as `cap_june_real` changes.
+Thus, at the end of November, $\mathit{MktCap}$ is \$202.76 million and $\mathit{MktCap}^{FF}$ is \$212.32 million.
+The last two rows also show why we checked `nameendt`.
+Bancorp Rhode Island qualifies for the November portfolio and drops out in December.
+
+### The Full Sample
+
+[`build_sizes()`](eap_pl/reference/build_sizes.html) performs these calculations for all stocks and returns a Polars `LazyFrame`.
+It includes December 1962 for the [book-to-market calculation](value.qmd#calculate-book-to-market) and December 2012 for the annual analyses in Part I.
+For this chapter, I keep common stocks on all exchanges from June 1963 through November 2012.
+I collect the filtered sample once because I use `sizes` for the summary statistics, the concentration plot, and the analysis of returns.
 
 ```{python}
 first = pl.date(1963, 6, 1)
@@ -93,6 +245,13 @@ sizes = (
 ```{python}
 #| include: false
 
+from polars.testing import assert_frame_equal
+
+assert_frame_equal(
+    all_sizes.filter("common").sort("month"),
+    sizes.filter(pl.col("permno") == 85857).sort("month"),
+    check_column_order=False,
+)
 assert sizes["month"].n_unique() == 594
 assert sizes.select(pl.struct("permno", "month").n_unique()).item() == sizes.height
 assert sizes.filter(pl.col("cap").is_not_null())["cap_real"].null_count() == 0
@@ -100,9 +259,10 @@ assert sizes.filter(pl.col("cap").is_not_null())["cap_real"].null_count() == 0
 
 ## Summary Statistics
 
-I use [`mean_cross_sections()`](eap_pl/reference/mean_cross_sections.html) to calculate each statistic across stocks within a month and then average the monthly values.
+In @sec-summary-statistics I calculated summary statistics across stocks each year.
+Here I use [`mean_cross_sections()`](eap_pl/reference/mean_cross_sections.html) to calculate each statistic across stocks within a month and then average the monthly values.
+The result, `stats`, has one row for each of the four measures of capitalization and one for each of their logs.
 The mean of the monthly medians describes the middle stock in a typical month.
-It is not a median calculated once on the pooled stock-month data.
 
 ```{python}
 size_variables = [
@@ -160,18 +320,28 @@ The superscript $CPI$ indicates that I express capitalization in December 2012 d
 
 The average monthly mean market capitalization is much larger than the average monthly median, reflecting the concentration of market capitalization in a few stocks.
 
-Within each month I rank stocks by market capitalization and calculate the share held by the largest 1%, 5%, 10%, and 25%.
+What fraction of total market capitalization do the largest 1% of stocks account for?
+I first drop stocks with missing `cap` and sort the remaining stocks from largest to smallest within each month, breaking ties by `permno`.
+In `caps`, `.cum_count()` assigns rank 1 to the largest stock and starts the count over each month.
 
 ```{python}
-#| code-fold: true
-
-caps = sizes.filter(pl.col("cap").is_not_null()).sort(
-    ["month", "cap", "permno"], descending=[False, True, False],
+caps = (
+    sizes
+    .select("month", "permno", "cap")
+    .drop_nulls("cap")
+    .sort(["month", "cap", "permno"], descending=[False, True, False])
+    .with_columns(rank=pl.col("cap").cum_count().over("month"))
 )
+```
+
+For example, if there are 4,000 stocks in a month, I sum `cap` for the first 40 stocks and divide by the sum for all 4,000.
+For each fraction `p`, I round `p * pl.len()` to the nearest whole number of stocks.
+This gives `shares` one row per month and one column for each of the four fractions.
+
+```{python}
 fractions = [.01, .05, .10, .25]
 shares = (
     caps
-    .with_columns(rank=pl.col("cap").cum_count().over("month"))
     .group_by("month")
     .agg(
         (pl.col("cap").filter(pl.col("rank") <= (p * pl.len()).round()).sum()
@@ -192,11 +362,16 @@ shares = (
 (
     shares
     .unpivot(index="month", variable_name="group", value_name="share")
-    .with_columns(pl.col("group").cast(pl.Enum([f"Largest {p:.0%}" for p in fractions])))
+    .with_columns(
+        pl.col("group").cast(pl.Enum([f"Largest {p:.0%}" for p in fractions]))
+    )
     .ggplot(aes(x="month", y="share", color="group"))
     .geom_line()
     .scale_x_date(date_breaks="10 years", date_labels="%Y")
-    .scale_y_continuous(limits=(0, 1), labels=lambda values: [f"{value:.0%}" for value in values])
+    .scale_y_continuous(
+        limits=(0, 1),
+        labels=lambda values: [f"{value:.0%}" for value in values],
+    )
     .scale_color_brewer(type="qual", palette="Dark2")
     .labs(x="Month", y="Share of market capitalization", color="")
     .theme_minimal()
@@ -206,20 +381,32 @@ shares = (
 
 ## Correlations {#correlation-and-persistence}
 
-I use [`monthly_panel()`](eap_pl/reference/monthly_panel.html) to join the size measures to the twelve-month daily beta from @sec-bem-beta and the following month's excess returns.
-Within a month, adjusting for inflation multiplies every stock's capitalization by the same factor and adds the log of that factor to each log capitalization.
-Neither adjustment changes the cross-sectional correlations, so I use only the nominal measures in @tbl-bem9-correlations.
+I use [`monthly_panel()`](eap_pl/reference/monthly_panel.html) to match the size measures to the twelve-month daily beta from @sec-bem-beta by `permno` and `month`.
+For the return analyses below, the function also adds the stock and market excess returns for the *following* month, both in percent.
+For example, the November 2011 row for Bancorp Rhode Island pairs November's size measures and beta with December's excess return.
+As in the preceding chapter, I use the [June 2014 vintage of the Fama–French factors](data.qmd#fama-french-factors-ff).
 
 ```{python}
 vintage = "201406"
 panel = monthly_panel(sizes, first, last, vintage=vintage)
+```
+
+Within a month, adjusting for inflation multiplies every stock's capitalization by the same factor and adds the log of that factor to each log capitalization.
+Neither adjustment changes the cross-sectional correlations, so I use only the nominal measures in @tbl-bem9-correlations.
+Following @sec-bem-correlation, I use [`period_correlations()`](eap_pl/reference/period_correlations.html) to calculate Pearson and Spearman correlations for each pair of variables.
+With `"month"` as the grouping variable, `monthly_corr` has one row per month.
+
+```{python}
 nominal = ["cap", "log_cap", "cap_june", "log_cap_june"]
 measures = [*nominal, "beta"]
+monthly_corr = period_correlations(panel, measures, "month")
+```
 
-corr = (
-    period_correlations(panel, measures, "month")
-    .select(pl.exclude("month").mean())
-)
+I average each column except `month` to get a single row of correlations.
+[`correlation_matrix()`](eap_pl/reference/correlation_matrix.html) puts the Pearson averages below the diagonal of @tbl-bem9-correlations and the Spearman averages above it.
+
+```{python}
+corr = monthly_corr.select(pl.exclude("month").mean())
 ```
 
 ::: {#tbl-bem9-correlations .size-matrix .rotate-table-headings}
@@ -245,7 +432,10 @@ Above the diagonal, I calculate Spearman rank correlations using the original ob
 
 ## Persistence
 
-For each lag, [`persistence()`](eap_pl/reference/persistence.html) matches stocks across months and winsorizes each month's values at the 0.5th and 99.5th percentiles of the matched sample.
+In @sec-bem-persistence we matched stocks across years.
+Here [`persistence()`](eap_pl/reference/persistence.html) matches each stock to itself a specified number of months later.
+For each pair of months, it winsorizes each month's values at the 0.5th and 99.5th percentiles of the matched sample and calculates the correlation across stocks.
+Each row of `size_persistence` gives the average of these correlations for one lag.
 
 ```{python}
 lags = [1, 3, 6, 12, 24, 36, 48, 60, 120]
@@ -277,9 +467,29 @@ Each entry is the time-series average of the monthly cross-sectional Pearson cor
 
 ### Univariate Portfolio Analysis
 
-Sort stocks at the end of month $t$ and measure their excess returns in $t+1$, using the delisting rules in @sec-bem-returns.
-First use NYSE stocks to calculate the breakpoints, then use all eligible stocks.
-In both cases, assign stocks from the full eligible sample.
+I use the [univariate sorts](portfolio-analysis.qmd#univariate-sorts) from @sec-bem-portfolio-analysis to form size deciles at the end of month $t$.
+I measure their excess returns in $t+1$, using the delisting rules in @sec-bem-returns.
+
+Two of the characteristics in Panel A of @tbl-bem9-nyse-deciles are percentages with quite different denominators.
+For `pct_cap`, I divide the capitalization of the stocks in a decile by the capitalization of *all* stocks that month and multiply by 100.
+For `pct_nyse`, I calculate the percentage of stocks *in the decile* that trade on the NYSE (`exchcd` equal to 1).
+
+```{python}
+def decile_characteristics(cap, real):
+    on_nyse = (pl.col("exchcd") == 1).fill_null(False)
+    return [
+        pl.col(cap, real).mean(),
+        (100 * pl.col(cap).sum() / pl.col("total").first()).alias("pct_cap"),
+        (100 * on_nyse.mean()).alias("pct_nyse"),
+        pl.len().alias("n"),
+        pl.col("beta").mean(),
+    ]
+```
+
+I call [`univariate_panel()`](eap_pl/reference/univariate_panel.html) twice, first sorting on `cap` and then on `cap_june`.
+Before each sort, `.over("month")` puts the same monthly total on every stock's row, so `.first()` above retrieves that total within any decile.
+I label the two sets of results with the name of the sort variable and stack them using `pl.concat()`.
+
 In Panel C of @tbl-bem9-nyse-deciles, I weight stocks by the same measure of market capitalization I use to sort them.^[In BEM's Table 9.4, the last two rows of Panel B on p. 157 belong in Panel C.
 As BEM explain on p. 159, these rows give the value-weighted excess returns and CAPM alphas for portfolios sorted on $\mathit{MktCap}$.]
 For the June-based sort, this means using June capitalization as the weight.
@@ -288,20 +498,21 @@ For the June-based sort, this means using June capitalization as the weight.
 def size_deciles(stocks, *, nyse):
     tables = []
     for cap, real in [("cap", "cap_real"), ("cap_june", "cap_june_real")]:
+        with_total = stocks.with_columns(total=pl.col(cap).sum().over("month"))
         deciles = univariate_panel(
-            stocks.with_columns(total=pl.col(cap).sum().over("month")), cap, nyse,
-            [
-                pl.col(cap, real).mean(),
-                (100 * pl.col(cap).sum() / pl.col("total").first()).alias("pct_cap"),
-                (100 * (pl.col("exchcd") == 1).fill_null(False).mean()).alias("pct_nyse"),
-                pl.len().alias("n"), pl.col("beta").mean(),
-            ],
+            with_total, cap, nyse, decile_characteristics(cap, real),
             weight=cap,
             characteristic_formats={cap: ",.0f", real: ",.0f", "n": ".0f"},
         )
         tables.append(deciles.with_columns(sort=pl.lit(cap)))
     return pl.concat(tables)
+```
 
+The two calls below differ only in which stocks set the [breakpoints](portfolio-analysis.qmd#breakpoints-and-membership).
+For `nyse_deciles` I use NYSE stocks and for `all_deciles` I use all eligible stocks.
+In both cases I assign all eligible stocks to deciles.
+
+```{python}
 nyse_deciles = size_deciles(panel, nyse=True)
 all_deciles = size_deciles(panel, nyse=False)
 ```
@@ -313,9 +524,14 @@ def decile_panel(deciles, weight=None):
     statistic = pl.col("Statistic")
     if weight is None:
         characteristics = {
-            **labels, "pct_cap": r"$\%\,\mathit{MktCap}$", "pct_nyse": "% NYSE", "n": "$n$",
+            **labels, "pct_cap": r"$\%\,\mathit{MktCap}$",
+            "pct_nyse": "% NYSE", "n": "$n$",
         }
-        rows = deciles.filter(statistic.is_in(characteristics.keys())).drop("10–1")
+        rows = (
+            deciles
+            .filter(statistic.is_in(characteristics.keys()))
+            .drop("10–1")
+        )
         stub = statistic.replace_strict(characteristics).alias("Value")
     else:
         rows = deciles.filter(statistic.str.starts_with(f"{weight} "))
@@ -403,19 +619,31 @@ The difference comes primarily from the smallest decile.
 
 ### Bivariate Portfolio Analysis {#sort-on-beta-and-size}
 
-For a dependent sort, form beta quintiles first and compute size breakpoints within each beta quintile.
-For an independent sort, compute beta and size breakpoints separately across the reference universe.
-In either case, the rows are market capitalization quintiles and the columns are beta quintiles.
+How do the returns on large and small stocks compare when we hold beta roughly constant?
+For the [dependent sort](portfolio-analysis.qmd#bivariate-dependent-sorts), I form beta quintiles first and calculate size breakpoints within each beta quintile.
+For the [independent sort](portfolio-analysis.qmd#bivariate-independent-sorts), I calculate the two sets of breakpoints separately across the same sample.
+
+[`bivariate_months()`](eap_pl/reference/bivariate_months.html) gives me one row in `monthly` for each month and each nonempty combination of beta and size quintiles.
+Each row contains both the equal-weighted (`EW`) and value-weighted (`VW`) excess returns for the following month.
+I use [`bivariate_panel()`](eap_pl/reference/bivariate_panel.html) to summarize each return series, putting size quintiles in the rows and beta quintiles in the columns.
+The `Weights` column identifies the two panels after I stack them.
 
 ```{python}
 def size_quintiles(stocks, *, nyse, dependent):
-    monthly = bivariate_months(stocks, "beta", "cap", nyse=nyse, dependent=dependent)
+    monthly = bivariate_months(
+        stocks, "beta", "cap", nyse=nyse, dependent=dependent,
+    )
     return pl.concat([
         bivariate_panel(monthly, weight, independent=not dependent)
         .with_columns(pl.lit(weight).alias("Weights"))
         for weight in ("EW", "VW")
     ])
+```
 
+I start with the dependent sorts.
+For example, in the lowest beta quintile, `nyse_dependent` uses just the NYSE stocks in that quintile to set the size breakpoints, whereas `all_dependent` uses all stocks in the quintile.
+
+```{python}
 nyse_dependent = size_quintiles(panel, nyse=True, dependent=True)
 all_dependent = size_quintiles(panel, nyse=False, dependent=True)
 ```
@@ -496,8 +724,9 @@ Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean retu
 
 :::
 
-With independent sorts, the same market capitalization breakpoints apply across all five beta quintiles.
+With `dependent=False`, the same market capitalization breakpoints apply across all five beta quintiles.
 I can therefore compare high- and low-beta portfolios within a common size range.
+The additional columns in `nyse_independent` and `all_independent` report these high-minus-low beta spreads and their CAPM alphas.
 
 ```{python}
 nyse_independent = size_quintiles(panel, nyse=True, dependent=False)
@@ -558,11 +787,20 @@ Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean retu
 
 Columns (1) and (2) of @tbl-bem9-fm use `log_cap`, and columns (3) and (4) use `log_cap_june`.
 For each measure, I first regress next month's excess return on log market capitalization alone and then add `beta`.
+Each list in `specifications` gives the regressors for one column.
 
 ```{python}
 specifications = [
-    ["log_cap"], ["log_cap", "beta"], ["log_cap_june"], ["log_cap_june", "beta"],
+    ["log_cap"], ["log_cap", "beta"],
+    ["log_cap_june"], ["log_cap_june", "beta"],
 ]
+```
+
+[`fama_macbeth_table()`](eap_pl/reference/fama_macbeth_table.html) applies the two steps in @sec-bem-annual-fm to monthly data.
+It fits each regression separately each month and then averages the coefficients across months.
+I use `fm_labels` to put the regressors in the same order in `fm` as in BEM's table.
+
+```{python}
 fm_labels = {name: labels[name] for name in ["log_cap", "log_cap_june", "beta"]}
 fm = fama_macbeth_table(panel, specifications, fm_labels)
 ```
@@ -573,7 +811,11 @@ fm = fama_macbeth_table(panel, specifications, fm_labels)
 #| code-fold: true
 
 (
-    fm.with_columns(pl.col("Term").replace({"Adjusted R²": r"$\text{Adj. }R^2$", "n": "$n$"}))
+    fm.with_columns(
+        pl.col("Term").replace({
+            "Adjusted R²": r"$\text{Adj. }R^2$", "n": "$n$",
+        })
+    )
     .rename({"Term": ""})
     .eap.show_table()
 )
@@ -594,7 +836,7 @@ The last two rows give the average adjusted $R^2$ and the average number of stoc
 The three portfolios in each size group cover low, middle, and high book-to-market.
 Using the same book-to-market groups on both sides reduces the factor's exposure to the value spread.
 
-For the historical factor series I use the monthly Fama–French `smb` from July 1926 through December 2012.
+I use [`plot_factor()`](eap_pl/reference/plot_factor.html) to plot both the compounded return and the sum of log returns on the monthly Fama–French `smb` factor from July 1926 through December 2012.
 
 ```{python}
 #| label: fig-bem9-smb
