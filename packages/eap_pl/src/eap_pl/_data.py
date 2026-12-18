@@ -207,8 +207,8 @@ def monthly_panel(
 ) -> FrameT:
     """Join formation-month characteristics to next-month excess returns.
 
-    Estimates beta on demand and reads `crsp/msf` and `crsp/msedelist` from
-    the local Parquet repository. By default, it also reads `ff/factors_monthly`.
+    Estimates beta on demand and reads `crsp.msf` and `crsp.msedelist` from the local Parquet repository.
+    By default, it also reads `ff.factors_monthly`.
     On a delisting, the recorded delisting return replaces the usual stock
     return. Missing delisting returns use −30% for poor performance and
     −100% otherwise.
