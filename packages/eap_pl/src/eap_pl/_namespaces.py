@@ -43,7 +43,7 @@ class EAPExprNamespace(EraExpr):
 
         Args:
             prob: Probability on the scale from 0 to 1.
-            method: `"linear"` uses Polars' linear quantile (R type 7).
+            method: `"linear"` uses Polars's linear quantile (R type 7).
                 `"stata"` and `"r"` follow StatsPAI 1.47.0's implementations
                 of Stata's `_pctile` and R's `quantile(type = 2)`. They can
                 differ at some percentiles because of floating-point rounding.
@@ -62,7 +62,7 @@ class EAPExprNamespace(EraExpr):
 
         Notes:
             The NumPy, R, and Stata calculations omit nulls and NaNs.
-            Linear interpolation follows Polars' missing-value handling.
+            Linear interpolation follows Polars's missing-value handling.
             Filter infinite values before calling if they should be
             excluded from the reference sample.
             With `"stata"`, the probability's decimal representation is
@@ -114,7 +114,7 @@ class EAPExprNamespace(EraExpr):
                 Use `None` with an explicit probability for one-sided clipping.
             p_low: Override the lower cutoff probability.
             p_high: Override the upper cutoff probability.
-            quantile_method: `"linear"` (the default) uses Polars' linear
+            quantile_method: `"linear"` (the default) uses Polars's linear
                 interpolation. `"type2"` uses the `era_pl` calculation.
                 See [`EAPExprNamespace.quantile()`](EAPExprNamespace.quantile.html)
                 for the additional StatsPAI and NumPy method names, including
