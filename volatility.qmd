@@ -8,7 +8,8 @@ aliases:
 
 {{< include _draft-warning.qmd >}}
 
-I follow Chapter 15 of @bali2016. I examine whether stocks with more volatile factor-model residuals earn lower returns in the next month, and how the relation changes with portfolio weighting, delisting adjustments, and controls.
+I follow Chapter 15 of @bali2016.
+I examine whether stocks with more volatile factor-model residuals earn lower returns in the next month, and how the relation changes with portfolio weighting, delisting adjustments, and controls.
 
 ```{python}
 from itertools import combinations
@@ -26,7 +27,9 @@ from eap_pl import (
 
 ## Measuring Total Volatility
 
-Let $R_{i,s}$ be a decimal stock return, $n$ the number of observations in the estimation window, and $m$ the number of periods per year. I use $m=252$ for daily returns and $m=12$ for monthly returns. Total volatility is the annualized sample standard deviation, in percent.
+Let $R_{i,s}$ be a decimal stock return, $n$ the number of observations in the estimation window, and $m$ the number of periods per year.
+I use $m=252$ for daily returns and $m=12$ for monthly returns.
+Total volatility is the annualized sample standard deviation, in percent.
 
 $$
 \operatorname{Vol}_i = 100\sqrt{m}\,\sqrt{\frac{\sum_{s=1}^{n}(R_{i,s}-\bar R_i)^2}{n-1}}.
@@ -40,7 +43,8 @@ $$ {#eq-bem15-vol-ss}
 
 ## Measuring Idiosyncratic Volatility
 
-I regress the stock return in excess of the risk-free rate, $r_{i,s}$, on factor returns at the same frequency. The Fama–French three-factor model uses market, size, and value returns.
+I regress the stock return in excess of the risk-free rate, $r_{i,s}$, on factor returns at the same frequency.
+The Fama–French three-factor model uses market, size, and value returns.
 
 $$
 r_{i,s}=\alpha_i+\beta_{i,M}\mathrm{MKT}_s+\beta_{i,S}\mathrm{SMB}_s
@@ -60,7 +64,8 @@ r_{i,s}=\alpha_i+\beta_{i,M}\mathrm{MKT}_s+\beta_{i,S}\mathrm{SMB}_s
 +\beta_{i,H}\mathrm{HML}_s+\beta_{i,U}\mathrm{MOM}_s+\varepsilon_{i,s}.
 $$ {#eq-bem15-ffc}
 
-Let $k$ denote the number of estimated coefficients, including the intercept. Here $k$ equals 4 for FF, 2 for CAPM, and 5 for FFC.
+Let $k$ denote the number of estimated coefficients, including the intercept.
+Here $k$ equals 4 for FF, 2 for CAPM, and 5 for FFC.
 
 $$
 \operatorname{RSE}_i=\sqrt{\frac{\sum_{s=1}^{n}\widehat\varepsilon_{i,s}^{2}}{n-k}}.
@@ -72,7 +77,12 @@ $$
 \operatorname{IdioVol}_i=100\sqrt{m}\,\operatorname{RSE}_i.
 $$ {#eq-bem15-idiovol}
 
-Formation months run from June 1963 through November 2012. Each window ends in the formation month. The daily windows of 1, 3, 6, and 12 months require 15, 50, 100, and 200 observations. The monthly windows of 1, 2, 3, and 5 years require 10, 20, 24, and 24 observations. For factor models, the minimum applies to matched observations. I use CRSP's reported stock returns to estimate volatility and download the June 2014 vintage of the factors, including daily momentum, with [`get_ff_factors()`](eap_pl/reference/get_ff_factors.html).
+Formation months run from June 1963 through November 2012.
+Each window ends in the formation month.
+The daily windows of 1, 3, 6, and 12 months require 15, 50, 100, and 200 observations.
+The monthly windows of 1, 2, 3, and 5 years require 10, 20, 24, and 24 observations.
+For factor models, the minimum applies to matched observations.
+I use CRSP's reported stock returns to estimate volatility and download the June 2014 vintage of the factors, including daily momentum, with [`get_ff_factors()`](eap_pl/reference/get_ff_factors.html).
 
 ```{python}
 first = pl.date(1963, 6, 1)
@@ -159,7 +169,8 @@ volatility = (
 )
 ```
 
-I use the 12-month daily market beta, one-month Amihud illiquidity from @sec-liquidity-replication, and the five-year monthly co-skewness and idiosyncratic skewness measures from @sec-skewness-replication. I use log market capitalization (`log_cap`), the cumulative return over the preceding 11 months (`mom`), and the formation-month return (`rev`) as controls.
+I use the 12-month daily market beta, one-month Amihud illiquidity from @sec-liquidity-replication, and the five-year monthly co-skewness and idiosyncratic skewness measures from @sec-skewness-replication.
+I use log market capitalization (`log_cap`), the cumulative return over the preceding 11 months (`mom`), and the formation-month return (`rev`) as controls.
 
 ```{python}
 with ptime():
@@ -232,48 +243,102 @@ with ptime():
     )
 
 controls = {
-    "beta": "Beta", "log_cap": "Size", "bm": "BM", "mom": "Momentum",
-    "rev": "Reversal", "illiq": "Illiquidity",
-    "coskew_5y": "Co-skewness", "idioskew_5y": "Idiosyncratic skewness",
+    "beta": r"$\beta$", "log_cap": r"$\mathit{Size}$", "bm": r"$\mathit{BM}$",
+    "mom": r"$\mathit{Mom}$", "rev": r"$\mathit{Rev}$", "illiq": r"$\mathit{Illiq}$",
+    "coskew_5y": r"$\mathit{CoSkew}$", "idioskew_5y": r"$\mathit{IdioSkew}$",
 }
-families = {"vol": "`vol`", "vol_ss": "`vol_ss`", "iv_capm": "`iv_capm`",
-            "iv_ff": "`iv_ff`", "iv_ffc": "`iv_ffc`"}
+families = {
+    "vol": ("Vol", ""), "vol_ss": ("Vol", "SS"), "iv_capm": ("IdioVol", "CAPM"),
+    "iv_ff": ("IdioVol", "FF"), "iv_ffc": ("IdioVol", "FFC"),
+}
+
+def volatility_label(family, window=""):
+    name, model = families[family]
+    superscript = ",".join(part for part in (model, window.upper()) if part)
+    suffix = "^{" + superscript + "}" if superscript else ""
+    return rf"$\mathit{{{name}}}{suffix}$"
+
 labels = {
-    family: {f"{family}_{window}": window.upper() for window in windows}
+    family: {f"{family}_{w}": volatility_label(family, w) for w in windows}
     for family in families
 }
 ```
 
 ## Summary Statistics
 
-I compute each statistic across stocks in a formation month and average each statistic over months. Missing factor returns or insufficient observations can change the number of usable stocks across measures.
+I compute each statistic across stocks in a formation month and average each statistic over months.
+Missing factor returns or insufficient observations can change the number of usable stocks across measures.
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem15-summary
-#| tbl-cap: Cross-sectional volatility summary statistics (BEM Table 15.1)
-#| tbl-subcap:
-#|   - Total volatility
-#|   - Total volatility from squared returns
-#|   - CAPM idiosyncratic volatility
-#|   - Three-factor idiosyncratic volatility
-#|   - Four-factor idiosyncratic volatility
 
-for terms in labels.values():
-    mean_cross_sections(panel, terms).eap.show_table(decimals={"n": 0})
+def summary_panel(family):
+    return (
+        mean_cross_sections(panel, labels[family])
+        .rename({"Measure": "", "n": "$n$"})
+    )
 ```
+
+::: {#tbl-bem15-summary .value-panels .stock-summary}
+
+[Panel A: $\mathit{Vol}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+summary_panel("vol").eap.show_table(decimals={"$n$": 0})
+```
+
+[Panel B: $\mathit{Vol}^{SS}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+summary_panel("vol_ss").eap.show_table(decimals={"$n$": 0})
+```
+
+[Panel C: $\mathit{IdioVol}^{CAPM}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+summary_panel("iv_capm").eap.show_table(decimals={"$n$": 0})
+```
+
+[Panel D: $\mathit{IdioVol}^{FF}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+summary_panel("iv_ff").eap.show_table(decimals={"$n$": 0})
+```
+
+[Panel E: $\mathit{IdioVol}^{FFC}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+summary_panel("iv_ffc").eap.show_table(decimals={"$n$": 0})
+```
+
+Summary Statistics
+[Each entry is the average of a monthly cross-sectional statistic for CRSP common stocks from June 1963 through November 2012.
+Volatility is annualized and expressed in percent.
+Panels A and B use the sample standard deviation and the root mean square of returns, respectively.
+Panels C through E use the residual standard error from the CAPM, three-factor (FF), and four-factor (FFC) regressions.
+The suffix $M$ indicates months of daily returns and $Y$ indicates years of monthly returns.
+SD denotes the standard deviation, Skew the skewness, Kurt the excess kurtosis, and $n$ the number of stocks with a valid observation.]{.table-caption-note}
+
+:::
 
 ## Correlations
 
-Within each formation month, I use stocks with both measures available and winsorize each variable at the 0.5th and 99.5th percentiles. Each table averages the resulting correlations across months. The square tables put Pearson coefficients below the diagonal and Spearman coefficients above it.
+Within each formation month, I use stocks with both measures available and winsorize each variable at the 0.5th and 99.5th percentiles.
+Each table averages the resulting correlations across months.
+The square tables put Pearson coefficients below the diagonal and Spearman coefficients above it.
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem15-total-correlations
-#| tbl-cap: Correlations among total volatility measures (BEM Table 15.2)
-#| tbl-subcap:
-#|   - Sample standard deviation
-#|   - Root mean square
 
 def average_pairs(pairs):
     expressions = []
@@ -295,86 +360,199 @@ def average_pairs(pairs):
 
 def within_family(family):
     terms = labels[family]
-    return correlation_matrix(average_pairs(combinations(terms, 2)), terms)
-
-for family in ("vol", "vol_ss"):
-    within_family(family).eap.show_table()
+    means = average_pairs(combinations(terms, 2))
+    return correlation_matrix(means, terms).rename({"Measure": ""})
 ```
+
+::: {#tbl-bem15-total-correlations .value-panels .size-matrix .rotate-table-headings}
+
+[Panel A: $\mathit{Vol}$]{.value-panel-heading}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem15-idio-correlations
-#| tbl-cap: Correlations among idiosyncratic volatility measures (BEM Table 15.3)
-#| tbl-subcap:
-#|   - CAPM
-#|   - Fama–French three-factor model
-#|   - Fama–French–Carhart four-factor model
 
-for family in ("iv_capm", "iv_ff", "iv_ffc"):
-    within_family(family).eap.show_table()
+within_family("vol").eap.show_table()
 ```
+
+[Panel B: $\mathit{Vol}^{SS}$]{.value-panel-heading}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem15-cross-correlations
-#| tbl-cap: Correlations between measures with the same estimation window (BEM Table 15.4)
-#| tbl-subcap:
-#|   - Pearson
-#|   - Spearman
+
+within_family("vol_ss").eap.show_table()
+```
+
+Correlations—Total Volatility
+[Each panel gives time-series averages of monthly cross-sectional correlations between estimates of total volatility over different windows.
+Pearson correlations appear below the diagonal and Spearman correlations above it.
+Panel A uses the sample standard deviation and Panel B the root mean square of returns.
+The suffix $M$ indicates months of daily returns and $Y$ indicates years of monthly returns.
+I winsorize both variables at the 0.5th and 99.5th percentiles of each monthly paired sample before calculating either correlation.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem15-idio-correlations .value-panels .size-matrix .rotate-table-headings}
+
+[Panel A: $\mathit{IdioVol}^{CAPM}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+within_family("iv_capm").eap.show_table()
+```
+
+[Panel B: $\mathit{IdioVol}^{FF}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+within_family("iv_ff").eap.show_table()
+```
+
+[Panel C: $\mathit{IdioVol}^{FFC}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+within_family("iv_ffc").eap.show_table()
+```
+
+Correlations—Idiosyncratic Volatility
+[Each panel gives time-series averages of monthly cross-sectional correlations between estimates of idiosyncratic volatility over different windows.
+Pearson correlations appear below the diagonal and Spearman correlations above it.
+Panels A through C use residuals from the CAPM, three-factor (FF), and four-factor (FFC) regressions, respectively.
+The suffix $M$ indicates months of daily returns and $Y$ indicates years of monthly returns.
+I winsorize both variables at the 0.5th and 99.5th percentiles of each monthly paired sample before calculating either correlation.]{.table-caption-note}
+
+:::
+
+```{python}
+#| code-fold: true
 
 family_pairs = list(combinations(families, 2))
 matched_pairs = [(f"{a}_{w}", f"{b}_{w}") for a, b in family_pairs for w in windows]
 cross = average_pairs(matched_pairs).row(0, named=True)
-for method in ("Pearson", "Spearman"):
-    pl.DataFrame([
-        {"Pair": f"{families[a]} and {families[b]}",
-         **{w.upper(): f"{cross[f'{method} {a}_{w}–{b}_{w}']:.3f}" for w in windows}}
+
+def pair_panel(method):
+    names = {k: volatility_label(k).strip("$") for k in families}
+    return pl.DataFrame([
+        {
+            "Correlation Between": rf"${names[a]}\text{{ and }}{names[b]}$",
+            **{w.upper(): cross[f"{method} {a}_{w}–{b}_{w}"] for w in windows},
+        }
         for a, b in family_pairs
-    ]).eap.show_table()
+    ])
 ```
+
+::: {#tbl-bem15-cross-correlations .value-panels}
+
+[Panel A: Pearson Correlations]{.value-panel-heading}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem15-controls-correlations
-#| tbl-cap: Idiosyncratic volatility and other characteristics (BEM Table 15.5)
-#| tbl-subcap:
-#|   - Pearson
-#|   - Spearman
+
+pair_panel("Pearson").eap.show_table(decimals=3)
+```
+
+[Panel B: Spearman Correlations]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+pair_panel("Spearman").eap.show_table(decimals=3)
+```
+
+Correlations—Total and Idiosyncratic Volatility
+[Each entry is the average monthly cross-sectional correlation between two volatility measures estimated over the same window.
+Columns 1M through 12M use daily returns and columns 1Y through 5Y use monthly returns.
+I winsorize both variables at the 0.5th and 99.5th percentiles of each monthly paired sample before calculating either correlation.]{.table-caption-note}
+
+:::
+
+```{python}
+#| code-fold: true
 
 iv_labels = labels["iv_ff"]
-with_controls = average_pairs([(term, control) for term in iv_labels for control in controls]).row(0, named=True)
-for method in ("Pearson", "Spearman"):
-    pl.DataFrame([
-        {"Window": window,
+with_controls = average_pairs([
+    (term, control) for term in iv_labels for control in controls
+]).row(0, named=True)
+
+def control_panel(method):
+    return pl.DataFrame([
+        {"": label,
          **{name: with_controls[f"{method} {term}–{control}"]
             for control, name in controls.items()}}
-        for term, window in iv_labels.items()
-    ]).eap.show_table()
+        for term, label in iv_labels.items()
+    ])
 ```
+
+::: {#tbl-bem15-controls-correlations .value-panels .size-matrix .rotate-table-headings}
+
+[Panel A: Pearson Correlations]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+control_panel("Pearson").eap.show_table()
+```
+
+[Panel B: Spearman Correlations]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+control_panel("Spearman").eap.show_table()
+```
+
+Correlations—Idiosyncratic Volatility and Other Variables
+[Each row gives average monthly cross-sectional correlations of three-factor idiosyncratic volatility with the characteristics in the column headings.
+$\mathit{Size}$ is log market capitalization, $\mathit{Illiq}$ is one-month illiquidity, and $\mathit{CoSkew}$ and $\mathit{IdioSkew}$ use five years of monthly returns.
+I winsorize both variables at the 0.5th and 99.5th percentiles of each monthly paired sample before calculating either correlation.]{.table-caption-note}
+
+:::
 
 ## Persistence
 
-I match each stock's volatility to its value an exact number of months later and average the monthly winsorized Pearson correlations. I omit lags shorter than the volatility window so the two estimates use disjoint sets of returns.
+I match each stock's volatility to its value an exact number of months later and average the monthly winsorized Pearson correlations.
+I omit lags shorter than the volatility window so the two estimates use disjoint sets of returns.
+
+::: {#tbl-bem15-persistence .size-matrix .rotate-table-headings .persistence-table}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem15-persistence
-#| tbl-cap: Persistence of three-factor idiosyncratic volatility (BEM Table 15.6)
 
 lags = [1, 3, 6, 12, 24, 36, 48, 60, 120]
-persistence(panel, iv_labels, lags).with_columns(
-    pl.when(pl.col("Lag (months)") >= months).then(pl.col(w.upper())).alias(w.upper())
-    for w, (months, _) in windows.items()
-).eap.show_table(decimals=3)
+(
+    persistence(panel, iv_labels, lags)
+    .with_columns(
+        pl.when(pl.col("Lag (months)") >= months).then(pl.col(label))
+        for label, (months, _) in zip(iv_labels.values(), windows.values())
+    )
+    .rename({"Lag (months)": r"$\tau$"})
+    .eap.show_table(decimals=3)
+)
 ```
+
+Persistence
+[For each stock I match three-factor idiosyncratic volatility in months $t$ and $t+\tau$.
+Each entry gives the average monthly cross-sectional Pearson correlation after winsorizing both variables at the 0.5th and 99.5th percentiles of the paired sample.
+Blank cells indicate overlapping estimation windows.]{.table-caption-note}
+
+:::
 
 ## Idiosyncratic Volatility and Stock Returns
 
 ### Univariate Portfolio Analysis
 
-I sort each formation month's eligible stocks into deciles and calculate equal- and value-weighted next-month excess returns. Value weights use formation-month market capitalization. The spread buys the highest-volatility decile and sells the lowest. I compare returns with the delisting adjustments in @sec-bem-returns to returns from CRSP's unadjusted monthly stock file.
+I sort each formation month's eligible stocks into deciles and calculate equal- and value-weighted next-month excess returns.
+Value weights use formation-month market capitalization.
+The spread buys the highest-volatility decile and sells the lowest.
+I compare returns with the delisting adjustments in @sec-bem-returns to returns from CRSP's unadjusted monthly stock file.
 
-I run the spread regressions on July 1963 through December 2012 holding returns. The FFCPS model augments the four-factor model with the Pástor–Stambaugh traded liquidity factor bundled with the package. For FFCPS the sample starts in January 1968, when that factor first becomes available. Inference uses six-lag Newey–West standard errors [@neweywest1987].
+I run the spread regressions on July 1963 through December 2012 holding returns.
+The FFCPS model augments the four-factor model with the Pástor–Stambaugh traded liquidity factor bundled with the package.
+For FFCPS the sample starts in January 1968, when that factor first becomes available.
+Inference uses six-lag Newey–West standard errors [@neweywest1987].
 
 ```{python}
 factor_returns = (
@@ -393,7 +571,8 @@ models["FFCPS α"] = [*models["FFC α"], "ps"]
 
 I fit the spread regressions on holding-month returns and factors.
 
-I use the same decile assignments and table calculations for both return series. The return column determines whether the delisting adjustment enters the portfolio outcome.
+I use the same decile assignments and table calculations for both return series.
+The return column determines whether the delisting adjustment enters the portfolio outcome.
 
 ```{python}
 def decile_returns(return_column):
@@ -412,11 +591,10 @@ unadjusted_deciles = decile_returns("raw_excess")
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem15-adjusted
-#| tbl-cap: Idiosyncratic volatility decile returns using delisting adjustments (BEM Table 15.7)
-#| tbl-subcap:
-#|   - Value-weighted returns
-#|   - Equal-weighted returns
+
+alphas = {
+    "FFC α": r"$\mathrm{FFC}\ \alpha$", "FFCPS α": r"$\mathrm{FFCPS}\ \alpha$",
+}
 
 def spread_statistics(series, weight):
     sample = (
@@ -437,39 +615,81 @@ def univariate_table(monthly_returns, weight):
         means = monthly_return.group_by("portfolio").agg(pl.col(weight).mean()).sort("portfolio")
         estimates = spread_statistics(spread(monthly_return, 10, 1, "portfolio", weight), weight)
         rows.append({
-            "Window": iv_labels[term],
+            "Sort Variable": iv_labels[term],
             **{str(decile): value for decile, value in means.iter_rows()},
             "10–1": estimates.pop("Return"),
             **estimates,
         })
-    return pl.DataFrame(rows)
-
-for weight in ("VW", "EW"):
-    univariate_table(adjusted_deciles, weight).eap.show_table()
+    return pl.DataFrame(rows).rename(alphas)
 ```
+
+::: {#tbl-bem15-adjusted .value-panels .stock-deciles}
+
+[Panel A: Value-Weighted Portfolios]{.value-panel-heading}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem15-unadjusted
-#| tbl-cap: Idiosyncratic volatility decile returns without delisting adjustments (BEM Table 15.8)
-#| tbl-subcap:
-#|   - Value-weighted returns
-#|   - Equal-weighted returns
 
-for weight in ("VW", "EW"):
-    univariate_table(unadjusted_deciles, weight).eap.show_table()
+univariate_table(adjusted_deciles, "VW").eap.show_table()
 ```
+
+[Panel B: Equal-Weighted Portfolios]{.value-panel-heading}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem15-decile-characteristics
-#| tbl-cap: Mean formation-month characteristics of one-month idiosyncratic volatility deciles (BEM Table 15.9)
+
+univariate_table(adjusted_deciles, "EW").eap.show_table()
+```
+
+Univariate Portfolio Analysis
+[Each month I sort eligible stocks into deciles of three-factor idiosyncratic volatility for each estimation window.
+The first ten columns report mean next-month excess returns and the last three give the mean return and alphas of the high-minus-low portfolio (10–1), in percent per month.
+These returns include the delisting adjustment.
+The four-factor model (FFC) uses July 1963 through December 2012.
+FFCPS adds the traded liquidity factor and starts in January 1968.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem15-unadjusted .value-panels .stock-deciles}
+
+[Panel A: Value-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+univariate_table(unadjusted_deciles, "VW").eap.show_table()
+```
+
+[Panel B: Equal-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+univariate_table(unadjusted_deciles, "EW").eap.show_table()
+```
+
+Univariate Portfolio Analysis—Unadjusted Returns
+[Each month I sort eligible stocks into deciles of three-factor idiosyncratic volatility for each estimation window.
+The first ten columns report mean next-month excess returns and the last three give the mean return and alphas of the high-minus-low portfolio (10–1), in percent per month.
+These returns exclude the delisting adjustment.
+The four-factor model (FFC) uses July 1963 through December 2012.
+FFCPS adds the traded liquidity factor and starts in January 1968.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem15-decile-characteristics .stock-deciles}
+
+```{python}
+#| code-fold: true
 
 target = "iv_ff_1m"
-characteristics = {target: "`iv_ff_1m`",
-                   **{("cap" if term == "log_cap" else term):
-                      ("Market cap ($ millions)" if term == "log_cap" else name)
-                      for term, name in controls.items()}}
+sort_controls = {
+    "beta": controls["beta"], "cap": r"$\mathit{MktCap}$",
+    **{k: v for k, v in controls.items() if k not in ("beta", "log_cap")},
+}
+characteristics = {target: iv_labels[target], **sort_controls}
 members = assign_portfolio(panel.filter(pl.col(target).is_finite()), target, 10, "month")
 trait_means = (
     members
@@ -480,37 +700,45 @@ trait_means = (
     .sort("portfolio")
 )
 pl.DataFrame({
-    "Characteristic": list(characteristics.values()),
+    "Value": list(characteristics.values()),
     **{str(row[0]): list(row[1:]) for row in trait_means.iter_rows()},
 }).eap.show_table()
 ```
 
+Portfolio Characteristics—$\mathit{IdioVol}^{FF,1M}$
+[Each month I sort eligible stocks into deciles of one-month three-factor idiosyncratic volatility.
+Entries are time-series averages of the monthly mean characteristics of the stocks in each decile.
+Volatility is in percent per year, $\mathit{MktCap}$ in millions of dollars, and momentum and reversal in percent.
+Co-skewness and idiosyncratic skewness use five years of monthly returns.]{.table-caption-note}
+
+:::
+
 ### Bivariate Portfolio Analysis
 
-I sort on a control and one-month FF idiosyncratic volatility, using stocks with both variables available. In the dependent sort, I form control quintiles and then sort on volatility within each control quintile. In the independent sort, I form both sets of quintiles from the same monthly sample and intersect them. I report the volatility 5–1 spread within each control quintile and the 5–1 spread after averaging returns across control quintiles.
+I sort on a control and one-month FF idiosyncratic volatility, using stocks with both variables available.
+In the dependent sort, I form control quintiles and then sort on volatility within each control quintile.
+In the independent sort, I form both sets of quintiles from the same monthly sample and intersect them.
+I report the volatility 5–1 spread within each control quintile and the 5–1 spread after averaging returns across control quintiles.
+
+::: {#tbl-bem15-dependent-vw .volatility-spreads}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem15-dependent-vw
-#| tbl-cap: Value-weighted dependent-sort portfolios (BEM Table 15.10)
 
 def two_way_table(dependent, weight):
     rows = []
-    sort_controls = {("cap" if term == "log_cap" else term):
-                     ("Market cap" if term == "log_cap" else name)
-                     for term, name in controls.items()}
     for control, name in sort_controls.items():
         sample = panel.filter(pl.all_horizontal(pl.col(control, target).is_finite()))
         cells = bivariate_months(sample, control, target, nyse=False, dependent=dependent)
         groups = cells.partition_by("control", as_dict=True)
         groups_by_name = {f"Control {i}": groups[i,] for i in range(1, 6)}
-        groups_by_name["Control avg."] = cells.group_by("month", "target").agg(
+        groups_by_name["Control Avg"] = cells.group_by("month", "target").agg(
             pl.col(weight).mean(), pl.col("market").first(),
         )
         estimates = {label: spread_statistics(spread(group, 5, 1, "target", weight), weight)
                      for label, group in groups_by_name.items()}
         rows.extend({
-            "Characteristic": name, "Estimate": statistic,
+            "Control": name, "Value": alphas.get(statistic, statistic),
             **{label: results[statistic] for label, results in estimates.items()},
         } for statistic in models)
     return pl.DataFrame(rows)
@@ -518,33 +746,74 @@ def two_way_table(dependent, weight):
 two_way_table(dependent=True, weight="VW").eap.show_table()
 ```
 
+Bivariate Dependent-Sort Portfolio Analysis—Value-Weighted
+[Each month I form quintiles of one-month three-factor idiosyncratic volatility within each quintile of the indicated control.
+I report the mean return and alphas of the value-weighted portfolio that buys volatility quintile 5 and sells quintile 1, in percent per month.
+The last column gives the available control quintiles equal weight each month.
+The four-factor model (FFC) uses July 1963 through December 2012.
+FFCPS adds the traded liquidity factor and starts in January 1968.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem15-dependent-ew .volatility-spreads}
+
 ```{python}
 #| code-fold: true
-#| label: tbl-bem15-dependent-ew
-#| tbl-cap: Equal-weighted dependent-sort portfolios (BEM Table 15.11)
 
 two_way_table(dependent=True, weight="EW").eap.show_table()
 ```
 
+Bivariate Dependent-Sort Portfolio Analysis—Equal-Weighted
+[Each month I form quintiles of one-month three-factor idiosyncratic volatility within each quintile of the indicated control.
+I report the mean return and alphas of the equal-weighted portfolio that buys volatility quintile 5 and sells quintile 1, in percent per month.
+The last column gives the available control quintiles equal weight each month.
+The four-factor model (FFC) uses July 1963 through December 2012.
+FFCPS adds the traded liquidity factor and starts in January 1968.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem15-independent-vw .volatility-spreads}
+
 ```{python}
 #| code-fold: true
-#| label: tbl-bem15-independent-vw
-#| tbl-cap: Value-weighted independent-sort portfolios (BEM Table 15.12)
 
 two_way_table(dependent=False, weight="VW").eap.show_table()
 ```
 
+Bivariate Independent-Sort Portfolio Analysis—Value-Weighted
+[Each month I intersect independently formed quintiles of one-month three-factor idiosyncratic volatility and the indicated control.
+I report the mean return and alphas of the value-weighted portfolio that buys volatility quintile 5 and sells quintile 1, in percent per month.
+The last column gives the available control quintiles equal weight each month.
+The four-factor model (FFC) uses July 1963 through December 2012.
+FFCPS adds the traded liquidity factor and starts in January 1968.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem15-independent-ew .volatility-spreads}
+
 ```{python}
 #| code-fold: true
-#| label: tbl-bem15-independent-ew
-#| tbl-cap: Equal-weighted independent-sort portfolios (BEM Table 15.13)
 
 two_way_table(dependent=False, weight="EW").eap.show_table()
 ```
 
+Bivariate Independent-Sort Portfolio Analysis—Equal-Weighted
+[Each month I intersect independently formed quintiles of one-month three-factor idiosyncratic volatility and the indicated control.
+I report the mean return and alphas of the equal-weighted portfolio that buys volatility quintile 5 and sells quintile 1, in percent per month.
+The last column gives the available control quintiles equal weight each month.
+The four-factor model (FFC) uses July 1963 through December 2012.
+FFCPS adds the traded liquidity factor and starts in January 1968.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
 ### Fama–MacBeth Regressions
 
-I regress next-month excess returns on volatility and the available controls, using a separate cross-section each month. The full specification is
+I regress next-month excess returns on volatility and the available controls, using a separate cross-section each month.
+The full specification is
 
 $$
 \begin{aligned}
@@ -555,53 +824,98 @@ r_{i,t+1} ={}& a_t + b_t X_{i,t} + c_{1,t}\beta_{i,t} + c_{2,t}\mathrm{Size}_{i,
 \end{aligned}
 $$ {#eq-bem15-fm}
 
-where $X_{i,t}$ is either idiosyncratic or total volatility. I winsorize regressors within each month's complete cases at the 0.5th and 99.5th percentiles. The tables report time-series means of monthly coefficients with six-lag Newey–West $t$-statistics.
+where $X_{i,t}$ is either idiosyncratic or total volatility.
+I winsorize regressors within each month's complete cases at the 0.5th and 99.5th percentiles.
+The tables report time-series means of monthly coefficients with six-lag Newey–West $t$-statistics.
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem15-fm-controls
-#| tbl-cap: One-month FF idiosyncratic volatility without controls, with each control, and with all controls (BEM Table 15.14)
 
-short_label = {target: "`iv_ff_1m`"} | controls
+def regression_panel(fm):
+    return (
+        fm.with_columns(
+            pl.col("Term").replace({"Adjusted R²": r"$\text{Adj. }R^2$", "n": "$n$"})
+        )
+        .rename({"Term": ""})
+    )
+```
+
+::: {#tbl-bem15-fm-controls .stock-deciles}
+
+```{python}
+#| code-fold: true
+
+short_label = {target: iv_labels[target]} | controls
 specifications = [[target], *([target, term] for term in controls), [target, *controls]]
 
 fits = [
     fama_macbeth_table(panel.drop_nulls(["excess", *terms]), [terms], short_label, digits=3)
     for terms in specifications
 ]
-fits[0].select("Term").with_columns(
+fm = fits[0].select("Term").with_columns(
     fit["(1)"].alias(f"({i})") for i, fit in enumerate(fits, 1)
-).eap.show_table()
+)
+regression_panel(fm).eap.show_table()
 ```
+
+Fama–MacBeth Regression Analysis
+[I regress next month's excess stock return, in percent, on one-month three-factor idiosyncratic volatility.
+Column (1) includes only volatility and an intercept, columns (2) through (9) add one control at a time, and column (10) includes all eight controls.
+I winsorize each regressor at the 0.5th and 99.5th percentiles each month.
+Entries are time-series means of the monthly coefficients, with six-lag Newey–West $t$-statistics in parentheses.
+The last two rows give the mean adjusted $R^2$ and the mean number of stocks ($n$) per regression.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem15-fm-idio}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem15-fm-idio
-#| tbl-cap: Full Fama–MacBeth regressions by idiosyncratic volatility window (BEM Table 15.15)
 
 def horizon_regressions(family):
-    table = {"Term": [families[family], *controls.values(), "Intercept", "Adjusted R²", "n"]}
-    for term, window in labels[family].items():
+    label = volatility_label(family)
+    table = {"Term": [label, *controls.values(), "Intercept", "Adjusted R²", "n"]}
+    for window in windows:
+        term = f"{family}_{window}"
         terms = [term, *controls]
         fit = fama_macbeth_table(panel.drop_nulls(["excess", *terms]), [terms],
-                                 {term: families[family]} | controls, digits=3)
-        table[window] = fit["(1)"]
-    return pl.DataFrame(table)
+                                 {term: label} | controls, digits=3)
+        table[window.upper()] = fit["(1)"]
+    return regression_panel(pl.DataFrame(table))
 
 horizon_regressions("iv_ff").eap.show_table()
 ```
 
+Fama–MacBeth Regression Analysis—$\mathit{IdioVol}^{FF}$
+[Each column gives a separate monthly cross-sectional regression of next month's excess stock return, in percent, on three-factor idiosyncratic volatility and the eight controls.
+Columns 1M through 12M use daily stock returns to estimate volatility and columns 1Y through 5Y use monthly returns.
+I winsorize each regressor at the 0.5th and 99.5th percentiles each month.
+Entries are time-series means of the monthly coefficients, with six-lag Newey–West $t$-statistics in parentheses.
+The last two rows give the mean adjusted $R^2$ and the mean number of stocks ($n$) per regression.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem15-fm-total}
+
 ```{python}
 #| code-fold: true
-#| label: tbl-bem15-fm-total
-#| tbl-cap: Full Fama–MacBeth regressions by total volatility window (BEM Table 15.16)
 
 horizon_regressions("vol").eap.show_table()
 ```
 
+Fama–MacBeth Regression Analysis—Total Volatility
+[Each column gives a separate monthly cross-sectional regression of next month's excess stock return, in percent, on total volatility and the eight controls.
+Columns 1M through 12M use daily stock returns to estimate volatility and columns 1Y through 5Y use monthly returns.
+I winsorize each regressor at the 0.5th and 99.5th percentiles each month.
+Entries are time-series means of the monthly coefficients, with six-lag Newey–West $t$-statistics in parentheses.
+The last two rows give the mean adjusted $R^2$ and the mean number of stocks ($n$) per regression.]{.table-caption-note}
+
+:::
+
 ### Cumulative Returns
 
-The low-minus-high portfolio buys the lowest and sells the highest one-month idiosyncratic volatility decile, with value weights in each leg. If $r_s$ is its decimal return for holding month $s$, its cumulative simple and log returns, both expressed in percent, are
+The low-minus-high portfolio buys the lowest and sells the highest one-month idiosyncratic volatility decile, with value weights in each leg.
+If $r_s$ is its decimal return for holding month $s$, its cumulative simple and log returns, both expressed in percent, are
 
 $$
 C_t = 100\left[\prod_{s\le t}(1+r_s)-1\right],

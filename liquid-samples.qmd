@@ -8,7 +8,8 @@ aliases:
 
 {{< include _draft-warning.qmd >}}
 
-Following Chapter 16 of @bali2016, I examine how price and size screens change the distribution of stock characteristics and their relation to future returns. I use June 1963 through November 2012 as formation months and July 1963 through December 2012 as holding months.
+Following Chapter 16 of @bali2016, I examine how price and size screens change the distribution of stock characteristics and their relation to future returns.
+I use June 1963 through November 2012 as formation months and July 1963 through December 2012 as holding months.
 
 ```{python}
 import polars as pl
@@ -24,7 +25,9 @@ from eap_pl import (
 
 ## Screens
 
-The CRSP sample consists of US common stocks. Let $P_{i,t}$ be the absolute value of the month-end alternate price (`altprc`), $C_{i,t}$ the month-end market capitalization, and $q_{0.10,t}^{\mathrm{NYSE}}$ the 10th percentile of capitalization among NYSE common stocks in the full CRSP sample. The screens are
+The CRSP sample consists of US common stocks.
+Let $P_{i,t}$ be the absolute value of the month-end alternate price (`altprc`), $C_{i,t}$ the month-end market capitalization, and $q_{0.10,t}^{\mathrm{NYSE}}$ the 10th percentile of capitalization among NYSE common stocks in the full CRSP sample.
+The screens are
 
 $$
 \begin{aligned}
@@ -33,7 +36,9 @@ $$
 \end{aligned}
 $$ {#eq-bem16-screens}
 
-where $\mathcal U_t$ is the CRSP sample in month $t$. The price screen uses nominal dollars. Compute the NYSE breakpoint before applying the price screen.
+where $\mathcal U_t$ is the CRSP sample in month $t$.
+The price screen uses nominal dollars.
+Compute the NYSE breakpoint before applying the price screen.
 
 ```{python}
 first = pl.date(1963, 6, 1)
@@ -55,7 +60,10 @@ daily = (
 )
 ```
 
-The characteristic definitions follow the preceding chapters. I use the 12-month daily beta, one-month Amihud illiquidity, five-year monthly co-skewness and idiosyncratic skewness, and one-month daily Fama–French idiosyncratic volatility. Size is the natural logarithm of nominal market capitalization in millions of dollars. Next-month excess returns include the delisting adjustments described in @sec-bem-returns.
+The characteristic definitions follow the preceding chapters.
+I use the 12-month daily beta, one-month Amihud illiquidity, five-year monthly co-skewness and idiosyncratic skewness, and one-month daily Fama–French idiosyncratic volatility.
+Size is the natural logarithm of nominal market capitalization in millions of dollars.
+Next-month excess returns include the delisting adjustments described in @sec-bem-returns.
 
 ```{python}
 with ptime():
@@ -109,7 +117,8 @@ with ptime():
     )
 ```
 
-With the full panel assembled, I calculate the monthly NYSE size cutoff. I then apply the price screen and impose the size cutoff within that sample.
+With the full panel assembled, I calculate the monthly NYSE size cutoff.
+I then apply the price screen and impose the size cutoff within that sample.
 
 ```{python}
 nyse_cutoff = (
@@ -176,80 +185,183 @@ The figure shows the fractions of stocks and market capitalization retained each
 
 ## Summary Statistics
 
-I compute descriptive statistics within each formation month, then average across months. Each row uses all available observations of that characteristic within the stated sample.
+I compute descriptive statistics within each formation month, then average across months.
+Each row uses all available observations of that characteristic within the stated sample.
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem16-summary
-#| tbl-cap: Cross-sectional summary statistics by sample (BEM Table 16.1)
-#| tbl-subcap:
-#|   - CRSP sample
-#|   - Price sample
-#|   - Size sample
 
 variables = {
-    "beta": "Beta", "cap": "Market cap ($ millions)", "log_cap": "Size",
-    "bm": "Book-to-market", "mom": "Momentum", "rev": "Reversal",
-    "illiq": "Illiquidity", "coskew_5y": "Co-skewness",
-    "idioskew_5y": "Idiosyncratic skewness", "idio_vol": "Idiosyncratic volatility",
+    "beta": r"$\beta$", "cap": r"$\mathit{MktCap}$", "log_cap": r"$\mathit{Size}$",
+    "bm": r"$\mathit{BM}$", "mom": r"$\mathit{Mom}$", "rev": r"$\mathit{Rev}$",
+    "illiq": r"$\mathit{Illiq}$", "coskew_5y": r"$\mathit{CoSkew}$",
+    "idioskew_5y": r"$\mathit{IdioSkew}$", "idio_vol": r"$\mathit{IdioVol}$",
 }
 regressors = {term: label for term, label in variables.items() if term != "cap"}
 
-for sample in samples.values():
-    mean_cross_sections(sample, variables).eap.show_table(decimals={"n": 0})
+def summary_panel(sample):
+    return (
+        mean_cross_sections(sample, variables)
+        .rename({"Measure": "", "n": "$n$"})
+    )
 ```
 
-## Correlations and Persistence
+::: {#tbl-bem16-summary .value-panels .stock-summary}
 
-For each sample I average cross-sectional correlations across formation months. Pearson correlations are based on pairwise complete cases and winsorize each characteristic at the 0.5th and 99.5th percentiles. Spearman correlations use the original ranks.^[BEM’s Table 16.2 caption describes annual cross-sections. I use formation months, which reproduce the published Size-sample Pearson correlation of 0.36 between beta and idiosyncratic volatility to two decimal places.]
+[Panel A: CRSP Sample]{.value-panel-heading}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem16-correlations
-#| tbl-cap: Mean cross-sectional correlations by sample (BEM Table 16.2)
-#| tbl-subcap:
-#|   - CRSP sample
-#|   - Price sample
-#|   - Size sample
 
-for sample in samples.values():
+summary_panel(samples["CRSP"]).eap.show_table(decimals={"$n$": 0})
+```
+
+[Panel B: Price Sample]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+summary_panel(samples["Price"]).eap.show_table(decimals={"$n$": 0})
+```
+
+[Panel C: Size Sample]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+summary_panel(samples["Size"]).eap.show_table(decimals={"$n$": 0})
+```
+
+Summary Statistics
+[Entries are time-series averages of monthly cross-sectional statistics from June 1963 through November 2012.
+Panel A uses CRSP common stocks.
+Panel B retains stocks with month-end prices from \$5 to \$1,000.
+Panel C also requires market capitalization at or above the 10th percentile for NYSE stocks.
+$\mathit{MktCap}$ is market capitalization in millions of dollars and $\mathit{Size}$ is its natural log.
+SD denotes the standard deviation, Skew the skewness, Kurt the excess kurtosis, and $n$ the number of stocks with a valid observation.]{.table-caption-note}
+
+:::
+
+## Correlations and Persistence
+
+For each sample I average cross-sectional correlations across formation months.
+Pearson correlations are based on pairwise complete cases and winsorize each characteristic at the 0.5th and 99.5th percentiles.
+Spearman correlations use the original ranks.^[BEM's Table 16.2 caption describes annual cross-sections.
+I use formation months, which reproduce the published Size-sample Pearson correlation of 0.36 between beta and idiosyncratic volatility to two decimal places.]
+
+```{python}
+#| code-fold: true
+
+def correlation_panel(sample):
     means = (
         period_correlations(sample, regressors, "month")
         .select(pl.exclude("month").mean())
     )
-    correlation_matrix(means, regressors).eap.show_table()
+    return correlation_matrix(means, regressors).rename({"Measure": ""})
 ```
 
-For persistence, match each stock's characteristic in month $t$ to its value in month $t+\tau$ within the same sample. Average the monthly winsorized Pearson correlations. Omit lags shorter than a characteristic's measurement window.
+::: {#tbl-bem16-correlations .value-panels .size-matrix .rotate-table-headings}
+
+[Panel A: CRSP Sample]{.value-panel-heading}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem16-persistence
-#| tbl-cap: Persistence of stock characteristics by sample (BEM Table 16.3)
-#| tbl-subcap:
-#|   - CRSP sample
-#|   - Price sample
-#|   - Size sample
+
+correlation_panel(samples["CRSP"]).eap.show_table()
+```
+
+[Panel B: Price Sample]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+correlation_panel(samples["Price"]).eap.show_table()
+```
+
+[Panel C: Size Sample]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+correlation_panel(samples["Size"]).eap.show_table()
+```
+
+Correlations
+[Each panel shows average monthly cross-sectional correlations for the indicated sample.
+Pearson correlations appear below the diagonal and Spearman correlations above it.
+I winsorize both variables at the 0.5th and 99.5th percentiles of each monthly paired sample for Pearson correlations.
+Spearman correlations use the original ranks.]{.table-caption-note}
+
+:::
+
+For persistence, match each stock's characteristic in month $t$ to its value in month $t+\tau$ within the same sample.
+Average the monthly winsorized Pearson correlations.
+Omit lags shorter than a characteristic's measurement window.
+
+```{python}
+#| code-fold: true
 
 lags = [1, 3, 6, 12, 24, 36, 48, 60, 120]
 shortest = {"beta": 12, "mom": 12, "coskew_5y": 60, "idioskew_5y": 60}
-for sample in samples.values():
-    persistence(sample, variables, lags).with_columns(
+
+def persistence_panel(sample):
+    return persistence(sample, variables, lags).with_columns(
         pl.when(pl.col("Lag (months)") >= minimum)
         .then(pl.col(variables[term])).alias(variables[term])
         for term, minimum in shortest.items()
-    ).eap.show_table(decimals=3)
+    ).rename({"Lag (months)": r"$\tau$"})
 ```
+
+::: {#tbl-bem16-persistence .value-panels .size-matrix .rotate-table-headings .persistence-table}
+
+[Panel A: CRSP Sample]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+persistence_panel(samples["CRSP"]).eap.show_table(decimals=3)
+```
+
+[Panel B: Price Sample]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+persistence_panel(samples["Price"]).eap.show_table(decimals=3)
+```
+
+[Panel C: Size Sample]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+persistence_panel(samples["Size"]).eap.show_table(decimals=3)
+```
+
+Persistence
+[I match stocks in the same sample in months $t$ and $t+\tau$.
+Each cell gives the mean monthly cross-sectional Pearson correlation of the indicated characteristic across the two dates.
+At each date I winsorize the characteristic at the 0.5th and 99.5th percentiles of the paired sample.
+Blank cells indicate lags shorter than the measurement window.]{.table-caption-note}
+
+:::
 
 ## Portfolio Returns
 
-Sort each sample into deciles every month using its own breakpoints. For each holding month, the high-minus-low portfolio return is
+Sort each sample into deciles every month using its own breakpoints.
+For each holding month, the high-minus-low portfolio return is
 
 $$
 D_{t+1} = r_{10,t+1} - r_{1,t+1},
 $$ {#eq-bem16-spread}
 
-where $r_{j,t+1}$ is the excess return on decile $j$. I form both value-weighted and equal-weighted portfolios. The Fama–French–Carhart alpha regresses $D_{t+1}$ on the market, size, value, and momentum factors. The liquidity-augmented model adds the traded Pástor–Stambaugh factor. For portfolios sorted on market capitalization, book-to-market, or momentum, I omit the corresponding factor from both models. Inference uses six Newey–West lags. The traded liquidity factor begins in January 1968, so the FFCPS regressions use holding months from January 1968 through December 2012.
+where $r_{j,t+1}$ is the excess return on decile $j$.
+I form both value-weighted and equal-weighted portfolios.
+The Fama–French–Carhart alpha regresses $D_{t+1}$ on the market, size, value, and momentum factors.
+The liquidity-augmented model adds the traded Pástor–Stambaugh factor.
+For portfolios sorted on market capitalization, book-to-market, or momentum, I omit the corresponding factor from both models.
+Inference uses six Newey–West lags.
+The traded liquidity factor begins in January 1968, so the FFCPS regressions use holding months from January 1968 through December 2012.
 
 ```{python}
 momentum_factor = get_ff_factors("momentum", vintage=vintage)
@@ -269,11 +381,6 @@ Within each screened sample, I form the deciles and estimate the high-minus-low 
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem16-crsp-portfolios
-#| tbl-cap: Univariate portfolios in the CRSP sample (BEM Table 16.4)
-#| tbl-subcap:
-#|   - Value-weighted portfolios
-#|   - Equal-weighted portfolios
 
 def portfolio_tables(sample):
     rows = {"VW": [], "EW": []}
@@ -290,46 +397,122 @@ def portfolio_tables(sample):
                 .join(factor_returns, on="month", validate="1:1")
                 .sort("month")
             )
-            models = {"10–1": [], "FFC alpha": factors, "FFCPS alpha": [*factors, "ps"]}
+            models = {
+                "10–1": [],
+                r"$\mathrm{FFC}\ \alpha$": factors,
+                r"$\mathrm{FFCPS}\ \alpha$": [*factors, "ps"],
+            }
             results = {
                 name: format_fit(hac(f"{weight} ~ " + (" + ".join(terms) or "1"),
                                      series.drop_nulls([weight, *terms])), "Intercept")
                 for name, terms in models.items()
             }
             rows[weight].append({
-                "Sort variable": label,
-                **{str(group): f"{value:.2f}" for group, value in means.select("portfolio", weight).iter_rows()},
+                "Sort Variable": label,
+                **{str(group): f"{value:.2f}"
+                   for group, value in means.select("portfolio", weight).iter_rows()},
                 **results,
             })
-    return [frame_like(pl.DataFrame(rows[weight]), sample) for weight in ("VW", "EW")]
+    return {weight: frame_like(pl.DataFrame(values), sample) for weight, values in rows.items()}
 
-for table in portfolio_tables(samples["CRSP"]):
-    table.eap.show_table()
+crsp_portfolios = portfolio_tables(samples["CRSP"])
 ```
+
+::: {#tbl-bem16-crsp-portfolios .value-panels .stock-deciles}
+
+[Panel A: Value-Weighted Portfolios]{.value-panel-heading}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem16-price-portfolios
-#| tbl-cap: Univariate portfolios in the Price sample (BEM Table 16.5)
-#| tbl-subcap:
-#|   - Value-weighted portfolios
-#|   - Equal-weighted portfolios
 
-for table in portfolio_tables(samples["Price"]):
-    table.eap.show_table()
+crsp_portfolios["VW"].eap.show_table()
 ```
+
+[Panel B: Equal-Weighted Portfolios]{.value-panel-heading}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem16-size-portfolios
-#| tbl-cap: Univariate portfolios in the Size sample (BEM Table 16.6)
-#| tbl-subcap:
-#|   - Value-weighted portfolios
-#|   - Equal-weighted portfolios
 
-for table in portfolio_tables(samples["Size"]):
-    table.eap.show_table()
+crsp_portfolios["EW"].eap.show_table()
 ```
+
+Univariate Portfolio Analysis—CRSP Sample
+[I form monthly deciles using all eligible stocks in the CRSP sample.
+The first ten columns show mean next-month excess returns and the last three show the return and alphas of the high-minus-low portfolio (10–1), in percent per month.
+FFC uses market, size, value, and momentum factors.
+FFCPS adds the traded liquidity factor and starts in January 1968.
+I omit the corresponding factor from both models for sorts on capitalization, book-to-market, or momentum.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+```{python}
+#| code-fold: true
+
+price_portfolios = portfolio_tables(samples["Price"])
+```
+
+::: {#tbl-bem16-price-portfolios .value-panels .stock-deciles}
+
+[Panel A: Value-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+price_portfolios["VW"].eap.show_table()
+```
+
+[Panel B: Equal-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+price_portfolios["EW"].eap.show_table()
+```
+
+Univariate Portfolio Analysis—Price Sample
+[I form monthly deciles using stocks with month-end prices from \$5 to \$1,000.
+The first ten columns show mean next-month excess returns and the last three show the return and alphas of the high-minus-low portfolio (10–1), in percent per month.
+FFC uses market, size, value, and momentum factors.
+FFCPS adds the traded liquidity factor and starts in January 1968.
+I omit the corresponding factor from both models for sorts on capitalization, book-to-market, or momentum.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+```{python}
+#| code-fold: true
+
+size_portfolios = portfolio_tables(samples["Size"])
+```
+
+::: {#tbl-bem16-size-portfolios .value-panels .stock-deciles}
+
+[Panel A: Value-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+size_portfolios["VW"].eap.show_table()
+```
+
+[Panel B: Equal-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+size_portfolios["EW"].eap.show_table()
+```
+
+Univariate Portfolio Analysis—Size Sample
+[I form monthly deciles within the Price sample after excluding stocks below the NYSE 10th percentile of market capitalization.
+The first ten columns show mean next-month excess returns and the last three show the return and alphas of the high-minus-low portfolio (10–1), in percent per month.
+FFC uses market, size, value, and momentum factors.
+FFCPS adds the traded liquidity factor and starts in January 1968.
+I omit the corresponding factor from both models for sorts on capitalization, book-to-market, or momentum.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
 
 ## Fama–MacBeth Regressions
 
@@ -339,11 +522,13 @@ $$
 r_{i,t+1} = a_t + \mathbf{x}_{i,t}^{\mathsf T}\mathbf{b}_t + \varepsilon_{i,t+1}.
 $$ {#eq-bem16-fama-macbeth}
 
-I fit a separate univariate regression for each characteristic and one regression with all nine characteristics. Within each specification, I winsorize regressors at the 0.5th and 99.5th percentiles among that month's complete cases. I report the time-series averages of the coefficients, adjusted $R^2$, and sample size, with six-lag Newey–West t-statistics on the average coefficients.
+I fit a separate univariate regression for each characteristic and one regression with all nine characteristics.
+Within each specification, I winsorize regressors at the 0.5th and 99.5th percentiles among that month's complete cases.
+I report the time-series averages of the coefficients, adjusted $R^2$, and sample size, with six-lag Newey–West $t$-statistics on the average coefficients.
 
 ```{python}
 def regression_tables(sample):
-    statistics = pl.DataFrame({"Statistic": ["Slope", "Intercept", "Adjusted R²", "n"]})
+    statistics = pl.DataFrame({"": ["Slope", "Intercept", r"$\text{Adj. }R^2$", "$n$"]})
     univariate = [frame_like(statistics, sample)]
     for term, label in regressors.items():
         fit = fama_macbeth_table(
@@ -358,24 +543,74 @@ def regression_tables(sample):
     multivariate = full_fit.select(
         pl.col("(1)").filter(pl.col("Term") == label).first().alias(label) for label in headers
     )
-    return [pl.concat(univariate, how="horizontal"), multivariate]
+    multivariate = multivariate.rename({"Adjusted R²": r"$\text{Adj. }R^2$", "n": "$n$"})
+    return pl.concat(univariate, how="horizontal"), multivariate
 
 with ptime():
-    regressions = [table for sample in samples.values() for table in regression_tables(sample)]
+    regressions = {name: regression_tables(sample) for name, sample in samples.items()}
 ```
+
+::: {#tbl-bem16-fama-macbeth .value-panels .stock-deciles}
+
+[Panel A: CRSP Sample]{.value-panel-heading}
+
+[Univariate Specifications]{.specification-heading}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem16-fama-macbeth
-#| tbl-cap: Fama–MacBeth regressions by stock sample (BEM Table 16.7)
-#| tbl-subcap:
-#|   - CRSP sample, univariate
-#|   - CRSP sample, multivariate
-#|   - Price sample, univariate
-#|   - Price sample, multivariate
-#|   - Size sample, univariate
-#|   - Size sample, multivariate
 
-for table in regressions:
-    table.eap.show_table()
+regressions["CRSP"][0].eap.show_table()
 ```
+
+[Multivariate Specification]{.specification-heading}
+
+```{python}
+#| code-fold: true
+
+regressions["CRSP"][1].eap.show_table()
+```
+
+[Panel B: Price Sample]{.value-panel-heading}
+
+[Univariate Specifications]{.specification-heading}
+
+```{python}
+#| code-fold: true
+
+regressions["Price"][0].eap.show_table()
+```
+
+[Multivariate Specification]{.specification-heading}
+
+```{python}
+#| code-fold: true
+
+regressions["Price"][1].eap.show_table()
+```
+
+[Panel C: Size Sample]{.value-panel-heading}
+
+[Univariate Specifications]{.specification-heading}
+
+```{python}
+#| code-fold: true
+
+regressions["Size"][0].eap.show_table()
+```
+
+[Multivariate Specification]{.specification-heading}
+
+```{python}
+#| code-fold: true
+
+regressions["Size"][1].eap.show_table()
+```
+
+Fama–MacBeth Regression Analysis
+[For each sample I regress next month's excess stock return, in percent, on the characteristics in the column headings.
+In the univariate specifications each column gives a separate regression.
+In the multivariate specification the columns give coefficients from the same regression and the last two columns report its mean adjusted $R^2$ and mean number of stocks ($n$).
+Within each specification I winsorize regressors at the monthly 0.5th and 99.5th percentiles of the complete cases.
+Coefficients are time-series averages with six-lag Newey–West $t$-statistics in parentheses.]{.table-caption-note}
+
+:::

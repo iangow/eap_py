@@ -72,8 +72,10 @@ last = pl.date(2012, 11, 1)
 vintage = "201406"
 keys = ["permno", "month"]
 signals = {
-    "mom": "`mom`", "lag12": "Rₜ₋₁₂:ₜ₋₁", "lag6": "Rₜ₋₆:ₜ₋₁",
-    "r12m": "`r12m`", "r9m": "`r9m`", "r6m": "`r6m`", "r3m": "`r3m`",
+    "mom": r"$\mathit{Mom}$",
+    "lag12": r"$R^{t-12:t-1}$", "lag6": r"$R^{t-6:t-1}$",
+    "r12m": "$R^{12M}$", "r9m": "$R^{9M}$",
+    "r6m": "$R^{6M}$", "r3m": "$R^{3M}$",
 }
 
 sizes = build_sizes()
@@ -95,13 +97,26 @@ Holding-month excess returns use the delisting treatment in @sec-bem-returns.
 Compute the statistics separately each month and then average them across months.
 The final column gives the average number of available observations for the signal.
 
+::: {#tbl-bem11-summary .stock-summary}
+
 ```{python}
-#| label: tbl-bem11-summary
-#| tbl-cap: Monthly summary statistics for momentum measures (BEM Table 11.1)
 #| code-fold: true
 
-mean_cross_sections(panel, signals).eap.show_table(decimals={"n": 0})
+(
+    mean_cross_sections(panel, signals)
+    .rename({"Measure": "", "n": "$n$"})
+    .eap.show_table(decimals={"$n$": 0})
+)
 ```
+
+Summary Statistics
+[Each entry is the average of a monthly cross-sectional statistic for CRSP common stocks from June 1963 through November 2012.
+SD denotes the standard deviation, Skew the skewness, Kurt the excess kurtosis, and $n$ the number of stocks with a valid observation.
+$\mathit{Mom}$ compounds returns from $t-11$ through $t-1$.
+$R^{t-12:t-1}$ and $R^{t-6:t-1}$ also skip month $t$, whereas $R^{12M}$, $R^{9M}$, $R^{6M}$, and $R^{3M}$ include it.
+Returns are in percent.]{.table-caption-note}
+
+:::
 
 ## Correlations
 
@@ -111,26 +126,50 @@ The Spearman correlations use the original ranks.
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem11-correlations
-#| tbl-cap: Correlations of momentum with beta, size, and book-to-market (BEM Table 11.2)
 
-controls = {"beta": "Beta", "log_cap": "Size", "bm": "`bm`"}
+controls = {"beta": r"$\beta$", "log_cap": r"$\mathit{Size}$", "bm": r"$\mathit{BM}$"}
 correlations = (
     period_correlations(panel, [*controls, *signals], "month")
     .select(pl.exclude("month").mean())
     .row(0, named=True)
 )
 
-pl.DataFrame([
-    {
-        "Method": method, "Characteristic": label,
-        **{name: correlations[f"{method} {control}–{signal}"]
-           for signal, name in signals.items()},
-    }
-    for method in ("Pearson", "Spearman")
-    for control, label in controls.items()
-]).eap.show_table()
+
+def momentum_correlations(method):
+    return pl.DataFrame([
+        {
+            "": label,
+            **{name: correlations[f"{method} {control}–{signal}"]
+               for signal, name in signals.items()},
+        }
+        for control, label in controls.items()
+    ])
 ```
+
+::: {#tbl-bem11-correlations .value-panels .size-matrix .rotate-table-headings}
+
+[Panel A: Pearson Correlations]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+momentum_correlations("Pearson").eap.show_table()
+```
+
+[Panel B: Spearman Correlations]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+momentum_correlations("Spearman").eap.show_table()
+```
+
+Correlations
+[Each entry is the average monthly cross-sectional correlation of a momentum measure with market beta ($\beta$), log market capitalization ($\mathit{Size}$), or book-to-market ($\mathit{BM}$).
+I winsorize both variables at the 0.5th and 99.5th percentiles of each monthly paired sample for Pearson correlations.
+Spearman correlations use the original ranks.]{.table-caption-note}
+
+:::
 
 `mom` is more strongly correlated with size than with beta or book-to-market.
 
@@ -156,7 +195,7 @@ factors = (
     )
 )
 ff3 = ["market", "smb", "hml"]
-weights = {"VW": "Value weighted", "EW": "Equal weighted"}
+weights = ["VW", "EW"]
 ```
 
 I match each spread to the factors in the month when the return is earned, then fit the chosen set of models.
@@ -185,11 +224,6 @@ decile_returns = {
 ```
 
 ```{python}
-#| label: tbl-bem11-deciles
-#| tbl-cap: Momentum-sorted decile portfolios (BEM Table 11.3)
-#| tbl-subcap:
-#|   - Momentum-sorted portfolio characteristics
-#|   - Portfolio returns and winner-minus-loser spreads
 #| code-fold: true
 
 def spread_statistics(series, weight, *, ff_factors=ff3, capm=True):
@@ -208,7 +242,10 @@ def spread_statistics(series, weight, *, ff_factors=ff3, capm=True):
         for name, rhs in models.items()
     }
 
-characteristics = {"mom": "`mom`", "beta": "Beta", "cap": "Market cap (millions)", "bm": "`bm`"}
+characteristics = {
+    "mom": signals["mom"], "beta": controls["beta"],
+    "cap": r"$\mathit{MktCap}$", "bm": controls["bm"],
+}
 mom_groups = (
     members["mom"]
     .drop("cap")
@@ -219,23 +256,62 @@ mom_groups = (
     .agg(pl.col(*characteristics).mean())
     .sort("portfolio")
 )
-pl.DataFrame([
-    {"Characteristic": label, **dict(zip(deciles, mom_groups[column]))}
-    for column, label in characteristics.items()
-]).eap.show_table()
 
-decile_rows = []
-for weight, label in weights.items():
-    for signal, name in signals.items():
+metrics = {
+    "Return": "Return", "CAPM α": r"$\mathrm{CAPM}\ \alpha$",
+    "FF α": r"$\mathrm{FF}\ \alpha$",
+}
+
+def decile_panel(weight):
+    rows = []
+    for signal, label in signals.items():
         monthly = decile_returns[signal]
         means = monthly.group_by("portfolio").agg(pl.col(weight).mean()).sort("portfolio")
         stats = spread_statistics(spread(monthly, 10, 1, "portfolio", weight), weight)
-        decile_rows.append({
-            "Weights": label, "Signal": name, **dict(zip(deciles, means[weight])),
-            "10–1": stats["Return"], "CAPM α": stats["CAPM α"], "FF α": stats["FF α"],
+        rows.append({
+            "Sort Variable": label, **dict(zip(deciles, means[weight])),
+            "10–1": stats["Return"], metrics["CAPM α"]: stats["CAPM α"],
+            metrics["FF α"]: stats["FF α"],
         })
-pl.DataFrame(decile_rows).eap.show_table()
+    return pl.DataFrame(rows)
 ```
+
+::: {#tbl-bem11-deciles .value-panels .stock-deciles}
+
+[Panel A: $\mathit{Mom}$-Sorted Portfolio Characteristics]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+pl.DataFrame([
+    {"Value": label, **dict(zip(deciles, mom_groups[column]))}
+    for column, label in characteristics.items()
+]).eap.show_table()
+```
+
+[Panel B: Value-Weighted Portfolio Returns]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+decile_panel("VW").eap.show_table()
+```
+
+[Panel C: Equal-Weighted Portfolio Returns]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+decile_panel("EW").eap.show_table()
+```
+
+Univariate Portfolio Analysis
+[Each month I sort all eligible stocks into deciles of the indicated momentum measure.
+Panel A gives the average characteristics of the $\mathit{Mom}$ deciles, with market capitalization ($\mathit{MktCap}$) in millions of dollars.
+Panels B and C report mean next-month excess returns and the return, CAPM alpha, and Fama–French three-factor (FF) alpha of the winner-minus-loser portfolio (10–1), in percent per month.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
 
 The `mom` winner-minus-loser spread averages 1.94% per month with value weights and 1.14% with equal weights.
 
@@ -256,8 +332,6 @@ holding_returns = (
 ```
 
 ```{python}
-#| label: tbl-bem11-horizons
-#| tbl-cap: Winner-minus-loser returns and FF alphas by horizon (BEM Table 11.4)
 #| code-fold: true
 
 def returns_at_horizon(stocks, k):
@@ -281,16 +355,44 @@ for signal, stocks in members.items():
                 high_minus_low, weight, capm=False,
             )
 
-pl.DataFrame([
-    {
-        "Weights": label, "Signal": name, "Statistic": metric,
-        **{f"t+{k}": horizon_results[signal, weight, k][metric] for k in range(1, 13)},
-    }
-    for weight, label in weights.items()
-    for signal, name in signals.items()
-    for metric in ("Return", "FF α")
-]).eap.show_table()
+def horizon_panel(weight):
+    return pl.DataFrame([
+        {
+            "Sort Variable": label,
+            "Value": metrics[metric],
+            **{f"$r_{{t+{k}}}$": horizon_results[signal, weight, k][metric]
+               for k in range(1, 13)},
+        }
+        for signal, label in signals.items()
+        for metric in ("Return", "FF α")
+    ])
 ```
+
+::: {#tbl-bem11-horizons .value-panels .stock-deciles}
+
+[Panel A: Value-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+horizon_panel("VW").eap.show_table()
+```
+
+[Panel B: Equal-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+horizon_panel("EW").eap.show_table()
+```
+
+Univariate Portfolio Analysis—$k$-Month-Ahead Returns
+[For each momentum measure I buy decile 10 and sell decile 1 at the end of month $t$.
+Column $r_{t+k}$ gives the mean return and FF alpha in month $t+k$ alone, in percent, using the original decile assignments and formation weights.
+Returns run through December 2012.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
 
 The value-weighted `mom` spread turns negative at the longer horizons, reaching −0.63% in month $t+12$.
 Its FF alpha in that month is close to zero.
@@ -313,8 +415,6 @@ size_momentum = bivariate_months(sort_panel, "cap", "mom", nyse=False, dependent
 ```
 
 ```{python}
-#| label: tbl-bem11-size
-#| tbl-cap: Dependent sorts on capitalization and momentum (BEM Table 11.5)
 #| code-fold: true
 
 def two_way_results(
@@ -332,7 +432,7 @@ def two_way_results(
     if show_cells:
         for target in range(1, 6):
             rows.append({
-                "Statistic": f"`mom` {target}",
+                "Statistic": rf"$\mathit{{Mom}}\ {target}$",
                 **{label: f'{cell.filter(pl.col("target") == target)[weight].mean():.2f}'
                    for label, cell in series.items()},
             })
@@ -347,16 +447,58 @@ def two_way_results(
         for label, cell in series.items()
     }
     rows.extend({
-        "Statistic": f"5–1 {metric}",
-        **{label: value[metric] for label, value in stats.items()},
-    } for metric in ("Return", "CAPM α", "FF α"))
-    return [{"Weights": weights[weight], **row} for row in rows]
+        "Statistic": label, **{col: value[metric] for col, value in stats.items()},
+    } for metric, label in metrics.items())
+    return rows
 
-pl.DataFrame([
-    row for weight in weights
-    for row in two_way_results(size_momentum, weight, quintiles, show_cells=True)
-]).eap.show_table()
+def size_panel(monthly, weight, *, small=False):
+    if small:
+        columns = [rf"$\mathit{{MktCap}}\ \text{{Pctls {i}–{i+5}}}$"
+                   for i in range(0, 20, 5)]
+    else:
+        columns = [rf"$\mathit{{MktCap}}\ {i}$" for i in quintiles]
+    rows = two_way_results(
+        monthly, weight, columns, show_cells=True, show_average=not small,
+    )
+    return frame_like(
+        pl.DataFrame(rows).with_columns(
+            pl.col("Statistic").replace({
+                "Return": r"$\mathit{Mom}\ \text{5–1}$",
+                metrics["CAPM α"]: r"$\mathit{Mom}\ \text{5–1 CAPM }\alpha$",
+                metrics["FF α"]: r"$\mathit{Mom}\ \text{5–1 FF }\alpha$",
+            })
+        ).rename({"Statistic": "", "Average": r"$\mathit{MktCap}\ \mathrm{Avg}$"},
+                 strict=False),
+        monthly,
+    )
 ```
+
+::: {#tbl-bem11-size .value-panels .size-matrix .rotate-table-headings}
+
+[Panel A: Value-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+size_panel(size_momentum, "VW").eap.show_table()
+```
+
+[Panel B: Equal-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+size_panel(size_momentum, "EW").eap.show_table()
+```
+
+Bivariate Dependent-Sort Portfolio Analysis—Control for $\mathit{MktCap}$
+[Each month I form market capitalization quintiles and sort stocks within each into momentum quintiles.
+The first five rows give mean next-month excess returns.
+The last three give the mean return, CAPM alpha, and FF alpha of the high-minus-low momentum portfolio (5–1), in percent per month.
+The last column gives each size quintile equal weight each month.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
 
 ### Momentum Among Small Stocks
 
@@ -365,22 +507,38 @@ Split that group into four portfolios and sort each portfolio into `mom` quintil
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem11-small
-#| tbl-cap: Dependent momentum sorts within the smallest capitalization quintile (BEM Table 11.6)
 
 small = sort_panel.filter(pl.col("cap") <= pl.col("cap").quantile(0.20).over("month"))
 small = assign_portfolio(small, "cap", 4, "month", label="control")
 small = assign_portfolio(small, "mom", 5, ["month", "control"], label="target")
 small_momentum = portfolio_months(small.drop_nulls("target"), ["control", "target"])
-
-pl.DataFrame([
-    row for weight in weights
-    for row in two_way_results(
-        small_momentum, weight, ["0–5%", "5–10%", "10–15%", "15–20%"],
-        show_cells=True, show_average=False,
-    )
-]).eap.show_table()
 ```
+
+::: {#tbl-bem11-small .value-panels .size-matrix .rotate-table-headings .small-stocks}
+
+[Panel A: Value-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+size_panel(small_momentum, "VW", small=True).eap.show_table()
+```
+
+[Panel B: Equal-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+size_panel(small_momentum, "EW", small=True).eap.show_table()
+```
+
+Bivariate Dependent-Sort Portfolio Analysis—Small Stocks
+[I divide the smallest fifth of stocks by market capitalization into four groups and form momentum quintiles within each.
+Column headings give percentile ranges in the full size distribution.
+The first five rows give mean next-month excess returns and the last three give the mean return and alphas of the high-minus-low momentum portfolio, in percent per month.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
 
 ### Controlling for Beta and Book-to-Market
 
@@ -389,62 +547,108 @@ The independent sorts use the intersection of two sets of breakpoints computed s
 The tables show the high-minus-low `mom` spread within each control quintile and its average across the control quintiles.
 
 ```{python}
-sort_variables = {"beta": "Beta", "cap": "Market cap", "bm": "`bm`"}
+sort_variables = {key: characteristics[key] for key in ("beta", "cap", "bm")}
 ```
 
 ```{python}
-#| label: tbl-bem11-dependent
-#| tbl-cap: Momentum spreads from dependent sorts controlling for beta or book-to-market (BEM Table 11.7)
 #| code-fold: true
 
 def two_way_spreads(pairs, *, dependent, momentum_first=False):
+    stub = "Second Sort Variable" if momentum_first else "Control"
     rows = []
     for control, target in pairs:
         monthly = bivariate_months(sort_panel, control, target, nyse=False, dependent=dependent)
         omit = {"cap": "smb", "bm": "hml"}.get(target)
         ff_factors = [factor for factor in ff3 if factor != omit]
-        characteristic = target if momentum_first else control
+        label = sort_variables[target if momentum_first else control]
         for weight in weights:
-            rows.extend(
-                {"Characteristic": sort_variables[characteristic], **row}
-                for row in two_way_results(monthly, weight, quintiles, ff_factors=ff_factors)
-            )
-    return pl.DataFrame(rows)
+            results = two_way_results(monthly, weight, quintiles, ff_factors=ff_factors)
+            rows.extend({stub: label, "Weights": weight, **row} for row in results)
+    prefix = r"\mathit{Mom}" if momentum_first else r"\text{Control}"
+    return pl.DataFrame(rows).rename({
+        "Statistic": "Value",
+        **{i: rf"${prefix}\ {i}$" for i in quintiles},
+        "Average": rf"${prefix}\ \mathrm{{Avg}}$",
+    })
+```
+
+::: {#tbl-bem11-dependent .spread-table}
+
+```{python}
+#| code-fold: true
 
 two_way_spreads([("beta", "mom"), ("bm", "mom")], dependent=True).eap.show_table()
 ```
 
+Bivariate Dependent-Sort Portfolio Analysis
+[Each month I form quintiles of $\beta$ or $\mathit{BM}$ and sort stocks into momentum quintiles within each control quintile.
+For each control quintile I report the mean return, CAPM alpha, and FF alpha of the high-minus-low momentum portfolio (5–1), in percent per month.
+VW and EW denote value and equal weights within portfolios.
+The last column weights the five control quintiles equally each month.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem11-independent .spread-table}
+
 ```{python}
-#| label: tbl-bem11-independent
-#| tbl-cap: Momentum spreads from independent sorts controlling for beta, capitalization, or book-to-market (BEM Table 11.8)
 #| code-fold: true
 
 two_way_spreads([(control, "mom") for control in sort_variables], dependent=False).eap.show_table()
 ```
 
+Bivariate Independent-Sort Portfolio Analysis
+[Each month I intersect independently formed quintiles of momentum and the indicated control ($\beta$, $\mathit{MktCap}$, or $\mathit{BM}$).
+For each control quintile I report the mean return, CAPM alpha, and FF alpha of the high-minus-low momentum portfolio (5–1), in percent per month.
+VW and EW denote value and equal weights within portfolios.
+The last column weights the five control quintiles equally each month.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
 ### Controlling for Momentum
 
 Reverse the sort order to ask whether differences associated with beta, capitalization, or `bm` remain within `mom` quintiles.
-For Table 11.9, I follow BEM's discussion and calculate the second set of breakpoints within each `mom` quintile.
+In @tbl-bem11-reverse-dependent I calculate the second set of breakpoints within each `mom` quintile, as in BEM's discussion and the title of Table 11.9.^[The note to BEM's Table 11.9 describes the independent sorts used in Table 11.10.]
 For capitalization spreads, omit `smb` from the FF regression.
 For `bm` spreads, omit `hml`.
 
+::: {#tbl-bem11-reverse-dependent .spread-table}
+
 ```{python}
-#| label: tbl-bem11-reverse-dependent
-#| tbl-cap: Characteristic spreads from dependent sorts controlling for momentum (BEM Table 11.9)
 #| code-fold: true
 
 reverse_pairs = [("mom", target) for target in sort_variables]
 two_way_spreads(reverse_pairs, dependent=True, momentum_first=True).eap.show_table()
 ```
 
+Bivariate Dependent-Sort Portfolio Analysis—Control for $\mathit{Mom}$
+[I form quintiles of $\beta$, $\mathit{MktCap}$, or $\mathit{BM}$ separately within each monthly momentum quintile.
+For each momentum quintile I report the mean return, CAPM alpha, and FF alpha of the high-minus-low second-sort portfolio (5–1), in percent per month.
+I omit SMB for capitalization spreads and HML for book-to-market spreads from the FF model.
+VW and EW denote value and equal weights within portfolios.
+The last column weights the five momentum quintiles equally each month.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem11-reverse-independent .spread-table}
+
 ```{python}
-#| label: tbl-bem11-reverse-independent
-#| tbl-cap: Characteristic spreads from independent sorts controlling for momentum (BEM Table 11.10)
 #| code-fold: true
 
 two_way_spreads(reverse_pairs, dependent=False, momentum_first=True).eap.show_table()
 ```
+
+Bivariate Independent-Sort Portfolio Analysis—Control for $\mathit{Mom}$
+[I intersect monthly momentum quintiles with independently formed quintiles of $\beta$, $\mathit{MktCap}$, or $\mathit{BM}$.
+For each momentum quintile I report the mean return, CAPM alpha, and FF alpha of the high-minus-low second-sort portfolio (5–1), in percent per month.
+I omit SMB for capitalization spreads and HML for book-to-market spreads from the FF model.
+VW and EW denote value and equal weights within portfolios.
+The last column weights the five momentum quintiles equally each month.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
 
 ### Fama–MacBeth Regressions
 
@@ -452,19 +656,34 @@ Regress next month's excess return on `mom` and combinations of beta, log capita
 Winsorize the regressors at 0.5% in each tail within each month.
 Report the average monthly coefficients and estimate their standard errors using six Newey–West lags.
 
+::: {#tbl-bem11-fama-macbeth}
+
 ```{python}
 #| code-fold: true
-#| label: tbl-bem11-fama-macbeth
-#| tbl-cap: Monthly Fama–MacBeth regressions of next-month excess returns (BEM Table 11.11)
 
-terms = {"mom": "`mom`", **controls}
+terms = {"mom": signals["mom"], **controls}
 specifications = [
     ["mom", *subset]
     for n in range(len(controls) + 1)
     for subset in combinations(controls, n)
 ]
-fama_macbeth_table(panel, specifications, terms, digits=3).eap.show_table()
+fm = fama_macbeth_table(panel, specifications, terms, digits=3)
+(
+    fm.with_columns(
+        pl.col("Term").replace({"Adjusted R²": r"$\text{Adj. }R^2$", "n": "$n$"})
+    )
+    .rename({"Term": ""})
+    .eap.show_table()
+)
 ```
+
+Fama–MacBeth Regressions
+[Each column reports a separate monthly cross-sectional regression of next month's excess stock return, in percent, on momentum and the indicated controls.
+I winsorize each regressor at the 0.5th and 99.5th percentiles each month.
+Entries are time-series means of the monthly coefficients, with six-lag Newey–West $t$-statistics in parentheses.
+The last two rows give the mean adjusted $R^2$ and the mean number of stocks ($n$) per regression.]{.table-caption-note}
+
+:::
 
 In the full specification, a 100-percentage-point difference in `mom` corresponds to about 0.70 percentage points in next month's fitted excess return.
 

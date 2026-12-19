@@ -9,7 +9,9 @@ aliases:
 {{< include _draft-warning.qmd >}}
 
 Following Chapter 13 of @bali2016, I ask whether less liquid stocks earn higher subsequent returns.
-I estimate Amihud illiquidity from legacy CRSP daily data and examine the Pástor–Stambaugh liquidity factors separately. The former measures how much an individual stock's price moves for a given trading volume. The latter measure marketwide liquidity and exposure to changes in it.
+I estimate Amihud illiquidity from legacy CRSP daily data and examine the Pástor–Stambaugh liquidity factors separately.
+The former measures how much an individual stock's price moves for a given trading volume.
+The latter measure marketwide liquidity and exposure to changes in it.
 
 ```{python}
 import polars as pl
@@ -34,8 +36,11 @@ $$
 \frac{|R_{i,d}|}{P_{i,d}Q_{i,d}/10^6}.
 $$ {#eq-bem13-amihud}
 
-$R_{i,d}$ is the decimal CRSP return, $P_{i,d}$ is the closing trade price, and $Q_{i,d}$ is the number of shares traded. I require a finite return and strictly positive price and volume. A negative CRSP price denotes a bid–ask average, which BEM exclude for this measure.
-The minimum counts for the one-, three-, six-, and twelve-month windows are 15, 50, 100, and 200 usable days. I also use $\log(1+\operatorname{Illiq}_{i,t}^{(k)})$, which reduces the influence of large values without changing their ranks.
+$R_{i,d}$ is the decimal CRSP return, $P_{i,d}$ is the closing trade price, and $Q_{i,d}$ is the number of shares traded.
+I require a finite return and strictly positive price and volume.
+A negative CRSP price denotes a bid–ask average, which BEM exclude for this measure.
+The minimum counts for the one-, three-, six-, and twelve-month windows are 15, 50, 100, and 200 usable days.
+I also use $\log(1+\operatorname{Illiq}_{i,t}^{(k)})$, which reduces the influence of large values without changing their ranks.
 
 ```{python}
 keys = ["permno", "month"]
@@ -43,12 +48,13 @@ first = pl.date(1963, 6, 1)
 last = pl.date(2012, 11, 1)
 vintage = "201406"
 minimum_days = {1: 15, 3: 50, 6: 100, 12: 200}
-raw = {f"illiq{k}": f"`illiq{k}`" for k in minimum_days}
-logged = {f"log_{term}": f"`log_{term}`" for term in raw}
+raw = {f"illiq{k}": rf"$\mathit{{Illiq}}^{{{k}M}}$" for k in minimum_days}
+logged = {f"log_illiq{k}": rf"$\ln\mathit{{Illiq}}^{{{k}M}}$" for k in minimum_days}
 measures = raw | logged
 ```
 
-I prepare the size and book-to-market controls and read the monthly stock and factor returns. I use the reported stock returns to construct the unadjusted excess-return series for comparison.
+I prepare the size and book-to-market controls and read the monthly stock and factor returns.
+I use the reported stock returns to construct the unadjusted excess-return series for comparison.
 
 ```{python}
 sizes = build_sizes()
@@ -90,7 +96,8 @@ formation = (
 ```
 
 Pool the daily ratios and counts over each window so that each usable day receives equal weight.
-The rolling windows use elapsed calendar months. Months without a usable day contribute zero to the sum and count.
+The rolling windows use elapsed calendar months.
+Months without a usable day contribute zero to the sum and count.
 
 ```{python}
 daily = load_parquet("dsf", "crsp").filter(
@@ -134,48 +141,85 @@ panel = panel.with_columns(pl.col(*raw).log1p().name.prefix("log_"))
 
 ## Summary Statistics, Correlations, and Persistence
 
-The sample comprises the June 1963 through November 2012 formation months. I compute each descriptive statistic within month and then average over months.
+The sample comprises the June 1963 through November 2012 formation months.
+I compute each descriptive statistic within month and then average over months.
+
+::: {#tbl-bem13-summary .stock-summary}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem13-summary
-#| tbl-cap: Cross-sectional summary statistics for the illiquidity measures (BEM Table 13.1)
 
-summary = mean_cross_sections(panel, measures)
-summary.eap.show_table(decimals={"n": 0})
+(
+    mean_cross_sections(panel, measures)
+    .rename({"Measure": "", "n": "$n$"})
+    .eap.show_table(decimals={"$n$": 0})
+)
 ```
 
-For Pearson correlations I winsorize each variable at the 0.5th and 99.5th percentiles of the paired monthly sample. Spearman correlations use the original ranks.
+Summary Statistics
+[Each entry is the average of a monthly cross-sectional statistic for CRSP common stocks from June 1963 through November 2012.
+$\mathit{Illiq}^{kM}$ is the mean absolute daily return per million dollars traded over the last $k$ months.
+Following BEM's definition on p. 276, $\ln\mathit{Illiq}^{kM}$ denotes the natural log of one plus this measure.
+SD denotes the standard deviation, Skew the skewness, Kurt the excess kurtosis, and $n$ the number of stocks with a valid observation.]{.table-caption-note}
+
+:::
+
+For Pearson correlations I winsorize each variable at the 0.5th and 99.5th percentiles of the paired monthly sample.
+Spearman correlations use the original ranks.
+
+::: {#tbl-bem13-correlations .size-matrix .rotate-table-headings .stock-summary}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem13-correlations
-#| tbl-cap: Average monthly Pearson correlations below the diagonal and Spearman correlations above it (BEM Table 13.2)
 
-controls = {"beta": "Beta", "log_cap": "Size", "bm": "`bm`", "mom": "`mom`", "rev": "`rev`"}
+controls = {
+    "beta": r"$\beta$", "log_cap": r"$\mathit{Size}$", "bm": r"$\mathit{BM}$",
+    "mom": r"$\mathit{Mom}$", "rev": r"$\mathit{Rev}$",
+}
 variables = measures | controls
 correlations = period_correlations(panel, list(variables), "month")
-correlation_matrix(correlations.select(pl.exclude("month").mean()), variables).eap.show_table()
+(
+    correlation_matrix(correlations.select(pl.exclude("month").mean()), variables)
+    .rename({"Measure": ""})
+    .eap.show_table()
+)
 ```
 
-For persistence, I match the same stock across an exact calendar-month lag and average the cross-sectional correlations. I omit lags shorter than the estimation window to avoid overlap in the daily observations used to measure illiquidity.
+Correlations
+[The entries below and above the diagonal are the time-series means of monthly cross-sectional Pearson and Spearman correlations, respectively.
+I winsorize both variables at the 0.5th and 99.5th percentiles of each monthly paired sample for Pearson correlations.
+Spearman correlations use the original ranks.]{.table-caption-note}
+
+:::
+
+For persistence, I match the same stock across an exact calendar-month lag and average the cross-sectional correlations.
+I omit lags shorter than the estimation window to avoid overlap in the daily observations used to measure illiquidity.
+
+::: {#tbl-bem13-persistence .size-matrix}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem13-persistence
-#| tbl-cap: Average monthly cross-sectional illiquidity correlations at nonoverlapping lags (BEM Table 13.3)
 
 lags = [1, 3, 6, 12, 24, 36, 48, 60, 120]
 persistence_table = persistence(panel, measures, lags)
 persistence_table.with_columns(
     pl.when(pl.col("Lag (months)") >= k).then(pl.col(label)).alias(label)
     for k in minimum_days for label in (raw[f"illiq{k}"], logged[f"log_illiq{k}"])
-).eap.show_table(decimals=3)
+).rename({"Lag (months)": r"$\tau$"}).eap.show_table(decimals=3)
 ```
+
+Persistence
+[For each measure I match the same stock in months $t$ and $t+\tau$.
+Each entry is the time-series mean of monthly cross-sectional Pearson correlations after winsorizing each variable at the 0.5th and 99.5th percentiles of the paired sample.
+Blank cells indicate overlapping measurement windows.]{.table-caption-note}
+
+:::
 
 ## Illiquidity and Stock Returns
 
-I use next-month excess returns, including the delisting treatment in @sec-bem-returns. One panel of @tbl-bem13-univariate uses unadjusted CRSP returns to show the effect of including delistings. The risk models are the four-factor model in @eq-bem11-ffc and that model augmented by the short-term reversal factor in @eq-bem12-str.
+I use next-month excess returns, including the delisting treatment in @sec-bem-returns.
+Panel C of @tbl-bem13-univariate uses unadjusted CRSP returns to show the effect of including delistings.
+The risk models are the four-factor model in @eq-bem11-ffc and that model augmented by the short-term reversal factor in @eq-bem12-str.
 
 ```{python}
 momentum_factor = get_ff_factors("momentum", vintage=vintage).select(
@@ -200,13 +244,17 @@ The regression helper shifts each portfolio's formation month to its holding mon
 
 ### Univariate Portfolio Analysis
 
-I form monthly deciles using all eligible stocks with each measure, then compute equal- and value-weighted returns. Value weights use formation-month capitalization. The 10–1 portfolio buys the least liquid decile and sells the most liquid decile.
+I form monthly deciles using all eligible stocks with each measure, then compute equal- and value-weighted returns.
+Value weights use formation-month capitalization.
+The 10–1 portfolio buys the least liquid decile and sells the most liquid decile.
 
 ```{python}
 deciles = [str(i) for i in range(1, 11)]
-characteristics = {"illiq12": raw["illiq12"], "log_illiq12": logged["log_illiq12"],
-                   "beta": "Beta", "cap": "Market cap ($ millions)",
-                   "bm": "`bm`", "mom": "`mom`", "rev": "`rev`"}
+characteristics = {
+    "illiq12": raw["illiq12"], "log_illiq12": logged["log_illiq12"],
+    "beta": controls["beta"], "cap": r"$\mathit{MktCap}$",
+    "bm": controls["bm"], "mom": controls["mom"], "rev": controls["rev"],
+}
 decile_results = {}
 for term in raw:
     members = assign_portfolio(panel.filter(pl.col(term).is_finite()), term, 10, "month")
@@ -218,14 +266,6 @@ for term in raw:
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem13-univariate
-#| tbl-cap: Characteristics, returns, and alphas of illiquidity deciles (BEM Table 13.4)
-#| tbl-subcap:
-#|   - Twelve-month illiquidity decile characteristics
-#|   - Equal-weighted returns
-#|   - Equal-weighted returns before delisting adjustment
-#|   - Value-weighted returns
-#|   - Five-factor alphas and loadings of value-weighted one-month illiquidity deciles
 
 def factor_fit(series, weight, rhs):
     sample = (
@@ -247,41 +287,102 @@ means = (
     .agg(pl.col(*characteristics.values()).mean())
     .sort("portfolio")
 )
-pl.DataFrame([
-    {"Characteristic": label, **dict(zip(deciles, means[label]))}
-    for label in characteristics.values()
-]).eap.show_table()
 
-for weight in ("EW", "EW unadjusted", "VW"):
+alphas = {
+    f"{model} α": rf"$\mathrm{{{model}}}\ \alpha$"
+    for model in ("FF", "FFC", "FFSTR", "FFCSTR")
+}
+
+def decile_panel(weight):
     rows = []
     for term, label in raw.items():
         monthly = decile_results[term].rename({weight: "outcome"})
         means = monthly.group_by("portfolio").agg(pl.col("outcome").mean()).sort("portfolio")
         long_short = spread(monthly, 10, 1, "portfolio", "outcome")
         statistics = spread_statistics(long_short, "outcome", models)
-        rows.append({"Sort variable": label, **dict(zip(deciles, means["outcome"])),
+        rows.append({"Sort Variable": label, **dict(zip(deciles, means["outcome"])),
                      "10–1": statistics.pop("Return"), **statistics})
-    pl.DataFrame(rows).eap.show_table()
+    return pl.DataFrame(rows).rename(alphas, strict=False)
+```
+
+::: {#tbl-bem13-univariate .value-panels .stock-deciles}
+
+[Panel A: $\mathit{Illiq}^{12M}$-Sorted Portfolio Characteristics]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+pl.DataFrame([
+    {"Value": label, **dict(zip(deciles, means[label]))}
+    for label in characteristics.values()
+]).eap.show_table()
+```
+
+[Panel B: Equal-Weighted Portfolio Returns]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+decile_panel("EW").eap.show_table()
+```
+
+[Panel C: Equal-Weighted Portfolio Unadjusted Returns]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+decile_panel("EW unadjusted").eap.show_table()
+```
+
+[Panel D: Value-Weighted Portfolio Returns]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+decile_panel("VW").eap.show_table()
+```
+
+[Panel E: Value-Weighted $\mathit{Illiq}^{1M}$-Sorted Portfolio FFCSTR Factor Sensitivities]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
 
 monthly = decile_results["illiq1"]
 groups = monthly.partition_by("portfolio", as_dict=True)
 fits = {str(i): factor_fit(groups[i,], "VW", ffcstr) for i in range(1, 11)}
 fits["10–1"] = factor_fit(spread(monthly, 10, 1, "portfolio", "VW"), "VW", ffcstr)
-terms = {"Intercept": "FFCSTR α", "mkt": "`mkt`", "smb": "`smb`", "hml": "`hml`",
-         "mom_factor": "`mom_factor`", "str_factor": "`str_factor`"}
+terms = {
+    "Intercept": alphas["FFCSTR α"], "mkt": r"$\beta_{\mathrm{MKT}}$",
+    "smb": r"$\beta_{\mathrm{SMB}}$", "hml": r"$\beta_{\mathrm{HML}}$",
+    "mom_factor": r"$\beta_{\mathrm{MOM}}$", "str_factor": r"$\beta_{\mathrm{STR}}$",
+}
 pl.DataFrame([
-    {"Statistic": label, **{decile: format_fit(fit, term) for decile, fit in fits.items()}}
+    {"Value": label, **{decile: format_fit(fit, term) for decile, fit in fits.items()}}
     for term, label in terms.items()
 ]).eap.show_table()
 ```
 
+Univariate Portfolio Analysis
+[Each month I sort all eligible stocks into deciles of the indicated illiquidity measure.
+Panel A reports average characteristics at formation, with $\mathit{MktCap}$ in millions of dollars.
+Panels B through D give mean next-month excess returns and the return and alphas of the least liquid minus most liquid portfolio (10–1), in percent per month.
+Only Panel C omits the delisting adjustment.
+FFCSTR adds short-term reversal to the four-factor model (FFC).
+Panel E gives the FFCSTR intercept and loadings for the value-weighted one-month illiquidity portfolios.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return, alpha, or loading.]{.table-caption-note}
+
+:::
 
 The twelve-month illiquidity spread is 0.77% per month with equal weights and 0.27% with value weights.
 Using the unadjusted stock returns raises the equal-weighted spread to 1.01%.
 
 ### Bivariate Portfolio Analysis
 
-Each two-way sort uses stocks with both characteristics available. I form quintiles first on a control variable, then on twelve-month illiquidity. In dependent sorts, I calculate the second set of cutoffs within each control quintile. In independent sorts, I calculate both sets of cutoffs from the monthly cross-section and intersect the groups. The average column weights the available control cells equally within each month and illiquidity quintile.
+Each two-way sort uses stocks with both characteristics available.
+I form quintiles first on a control variable, then on twelve-month illiquidity.
+In dependent sorts, I calculate the second set of cutoffs within each control quintile.
+In independent sorts, I calculate both sets of cutoffs from the monthly cross-section and intersect the groups.
+The average column weights the available control cells equally within each month and illiquidity quintile.
 
 ```{python}
 quintiles = [f"Q{i}" for i in range(1, 6)]
@@ -292,11 +393,6 @@ For each control and illiquidity sort, I estimate the spreads and alphas for bot
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem13-size
-#| tbl-cap: Illiquidity portfolios within size quintiles (BEM Table 13.5)
-#| tbl-subcap:
-#|   - Equal-weighted excess returns and 5–1 alphas
-#|   - Mean formation-month capitalization in millions of dollars
 
 def spread_by_control(monthly, weight):
     groups = [monthly.filter(pl.col("control") == i) for i in range(1, 6)]
@@ -336,7 +432,9 @@ def size_grid(value):
         grid
         .join(month_averages, on="target", validate="1:1")
         .sort("target")
-        .select(pl.format("`illiq12` {}", pl.col("target")).alias("Portfolio"), *group_labels)
+        .select(pl.col("target").replace_strict({
+            i: rf"$\mathit{{Illiq}}^{{12M}}\ {i}$" for i in range(1, 6)
+        }).alias("Portfolio"), *group_labels)
     )
 
 
@@ -346,20 +444,61 @@ return_rows = [
     {"Portfolio": label, **{group: f"{value:.2f}" for group, value in zip(group_labels, values)}}
     for label, *values in size_grid("EW").iter_rows()
 ]
+spread_labels = {
+    "Return": r"$\mathit{Illiq}^{12M}\ \text{5–1}$",
+    "FFC α": r"$\mathit{Illiq}^{12M}\ \text{5–1 FFC }\alpha$",
+    "FFCSTR α": r"$\mathit{Illiq}^{12M}\ \text{5–1 FFCSTR }\alpha$",
+}
 return_rows.extend(
-    {"Portfolio": f"5–1 {statistic}", **{group: result[statistic] for group, result in size_spreads.items()}}
+    {
+        "Portfolio": spread_labels[statistic],
+        **{group: result[statistic] for group, result in size_spreads.items()},
+    }
     for statistic in models
 )
-pl.DataFrame(return_rows).eap.show_table()
-size_grid("size").with_columns(pl.col(group_labels).round().cast(pl.Int64)).eap.show_table()
+size_columns = {
+    "Portfolio": "", "Average": r"$\mathit{MktCap}\ \mathrm{Avg}$",
+    **{f"Q{i}": rf"$\mathit{{MktCap}}\ {i}$" for i in range(1, 6)},
+}
 ```
+
+::: {#tbl-bem13-size .value-panels .size-matrix .rotate-table-headings}
+
+[Panel A: Portfolio Returns]{.value-panel-heading}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem13-dependent
-#| tbl-cap: Illiquidity spreads from dependent sorts (BEM Table 13.6)
 
-def two_way_spreads(pairs, dependent, model_overrides=None):
+pl.DataFrame(return_rows).rename(size_columns).eap.show_table()
+```
+
+[Panel B: Average $\mathit{MktCap}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+(
+    size_grid("size")
+    .with_columns(pl.col(group_labels).round().cast(pl.Int64))
+    .rename(size_columns)
+    .eap.show_table()
+)
+```
+
+Bivariate Dependent-Sort Portfolio Analysis—Control for $\mathit{MktCap}$
+[Each month I form market capitalization quintiles and sort stocks within each into quintiles of twelve-month illiquidity.
+Panel A gives mean equal-weighted next-month excess returns and the return and alphas of the high-minus-low illiquidity portfolio (5–1), in percent per month.
+Panel B gives mean market capitalization in millions of dollars.
+The last column gives equal weight to the size quintiles each month.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+```{python}
+#| code-fold: true
+
+def two_way_spreads(pairs, *, dependent, reverse=False, model_overrides=None):
+    stub = "Second Sort Variable" if reverse else "Control"
     model_overrides = model_overrides or {}
     rows = []
     for control, target, label in pairs:
@@ -370,76 +509,165 @@ def two_way_spreads(pairs, dependent, model_overrides=None):
             spreads = {group: spread_statistics(series, weight, specifications)
                        for group, series in spread_by_control(monthly, weight).items()}
             for statistic in specifications:
-                rows.append({"Characteristic": label, "Weights": weight, "Statistic": statistic,
-                             **{group: values[statistic] for group, values in spreads.items()}})
-    return pl.DataFrame(rows)
+                rows.append({
+                    stub: label, "Weights": weight,
+                    "Value": alphas.get(statistic, statistic),
+                    **{group: values[statistic] for group, values in spreads.items()},
+                })
+    prefix = r"\mathit{Illiq}^{12M}" if reverse else r"\text{Control}"
+    return pl.DataFrame(rows).rename({
+        **{f"Q{i}": rf"${prefix}\ {i}$" for i in range(1, 6)},
+        "Average": rf"${prefix}\ \mathrm{{Avg}}$",
+    })
 
 sort_controls = {term: controls[term] for term in ("beta", "bm", "mom", "rev")}
 illiq_spreads = [(term, "illiq12", label) for term, label in sort_controls.items()]
-two_way_spreads(illiq_spreads, dependent=True).eap.show_table()
 ```
+
+::: {#tbl-bem13-dependent .spread-table}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem13-independent
-#| tbl-cap: Illiquidity spreads from independent sorts (BEM Table 13.7)
+
+two_way_spreads(illiq_spreads, dependent=True).eap.show_table()
+```
+
+Bivariate Dependent-Sort Portfolio Analysis
+[Each month I sort stocks into quintiles of twelve-month illiquidity within each quintile of the indicated control.
+I report the mean return, four-factor alpha (FFC), and alpha after adding short-term reversal (FFCSTR) for the high-minus-low illiquidity portfolio (5–1), in percent per month.
+EW and VW denote equal and value weights within portfolios.
+The last column equally weights the available control quintiles each month.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem13-independent .spread-table}
+
+```{python}
+#| code-fold: true
 
 two_way_spreads(illiq_spreads, dependent=False).eap.show_table()
 ```
 
-Reversing the roles of the sort variables shows whether the other characteristics predict returns within illiquidity quintiles. The independent sorts use the same intersections as @tbl-bem13-independent and take the spread along the other dimension.
-The benchmark omits `hml` for the book-to-market spread and the momentum factor for the momentum spread. For the reversal spread I report the four-factor alpha.
+Bivariate Independent-Sort Portfolio Analysis
+[Each month I intersect independently formed quintiles of twelve-month illiquidity and the indicated control.
+I report the mean return, four-factor alpha (FFC), and alpha after adding short-term reversal (FFCSTR) for the high-minus-low illiquidity portfolio (5–1), in percent per month.
+EW and VW denote equal and value weights within portfolios.
+The last column equally weights the available control quintiles each month.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+Reversing the roles of the sort variables shows whether the other characteristics predict returns within illiquidity quintiles.
+The independent sorts use the same intersections as @tbl-bem13-independent and take the spread along the other dimension.
+The benchmark omits `hml` for the book-to-market spread and the momentum factor for the momentum spread.
+For the reversal spread I report the four-factor alpha.
+
+::: {#tbl-bem13-control-dependent .spread-table}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem13-control-dependent
-#| tbl-cap: Characteristic spreads within illiquidity quintiles using dependent sorts (BEM Table 13.8)
 
 control_spreads = [("illiq12", term, label) for term, label in sort_controls.items()]
 without_hml = "mkt + smb + mom_factor"
 reverse_models = {
-    "bm": {"Return": "1", "FFC ex `hml` α": without_hml, "FFCSTR ex `hml` α": f"{without_hml} + str_factor"},
+    "bm": {"Return": "1", "FFC α": without_hml, "FFCSTR α": f"{without_hml} + str_factor"},
     "mom": {"Return": "1", "FF α": ff, "FFSTR α": f"{ff} + str_factor"},
     "rev": {"Return": "1", "FFC α": ffc},
 }
-two_way_spreads(control_spreads, dependent=True, model_overrides=reverse_models).eap.show_table()
+two_way_spreads(
+    control_spreads, dependent=True, reverse=True, model_overrides=reverse_models,
+).eap.show_table()
 ```
+
+Bivariate Dependent-Sort Portfolio Analysis—Control for $\mathit{Illiq}^{12M}$
+[Each month I form quintiles of the second variable within each quintile of twelve-month illiquidity.
+I report the mean return and alphas of the high-minus-low portfolio for the second variable (5–1) in percent per month.
+I omit HML for book-to-market spreads, MOM for momentum spreads, and STR for reversal spreads.
+EW and VW denote equal and value weights within portfolios.
+The last column equally weights the available illiquidity quintiles each month.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem13-control-independent .spread-table}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem13-control-independent
-#| tbl-cap: Characteristic spreads within illiquidity quintiles using independent sorts (BEM Table 13.9)
 
-two_way_spreads(control_spreads, dependent=False, model_overrides=reverse_models).eap.show_table()
+two_way_spreads(
+    control_spreads, dependent=False, reverse=True, model_overrides=reverse_models,
+).eap.show_table()
 ```
+
+Bivariate Independent-Sort Portfolio Analysis—Control for $\mathit{Illiq}^{12M}$
+[Each month I intersect independently formed quintiles of twelve-month illiquidity and the second variable.
+I report the mean return and alphas of the high-minus-low portfolio for the second variable (5–1) in percent per month.
+I omit HML for book-to-market spreads, MOM for momentum spreads, and STR for reversal spreads.
+EW and VW denote equal and value weights within portfolios.
+The last column equally weights the available illiquidity quintiles each month.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
 
 ### Fama–MacBeth Regressions
 
-I regress subsequent excess returns on the formation-month characteristics separately each month. For each specification I keep complete cases before winsorizing the regressors at the 0.5th and 99.5th percentiles within month. I use six-lag Newey–West standard errors for the average coefficients. The raw and log illiquidity measures produce the same ranks but need not produce the same regression results.
+I regress subsequent excess returns on the formation-month characteristics separately each month.
+For each specification I keep complete cases before winsorizing the regressors at the 0.5th and 99.5th percentiles within month.
+I use six-lag Newey–West standard errors for the average coefficients.
+The raw and log illiquidity measures produce the same ranks but need not produce the same regression results.
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem13-fm-controls
-#| tbl-cap: Twelve-month illiquidity with each control and with all controls (BEM Table 13.10)
-#| tbl-subcap:
-#|   - Raw twelve-month illiquidity
-#|   - Log-transformed twelve-month illiquidity
 
 def illiquidity_regressions(specifications, labels):
     tables = [
         fama_macbeth_table(panel.drop_nulls(["excess", *terms]), [terms], labels, digits=3)
         for terms in specifications
     ]
-    return tables[0].select("Term").with_columns(
+    fm = tables[0].select("Term").with_columns(
         table["(1)"].alias(f"({i})") for i, table in enumerate(tables, 1)
     )
-
+    return (
+        fm.with_columns(
+            pl.col("Term").replace({"Adjusted R²": r"$\text{Adj. }R^2$", "n": "$n$"})
+        )
+        .rename({"Term": ""})
+    )
 
 control_sets = [[], *([term] for term in controls), list(controls)]
-for term in ("illiq12", "log_illiq12"):
+
+def control_panel(term):
     specifications = [[term, *terms] for terms in control_sets]
-    illiquidity_regressions(specifications, {term: measures[term]} | controls).eap.show_table()
+    return illiquidity_regressions(specifications, {term: measures[term]} | controls)
 ```
+
+::: {#tbl-bem13-fm-controls .value-panels}
+
+[Panel A: $\mathit{Illiq}^{12M}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+control_panel("illiq12").eap.show_table()
+```
+
+[Panel B: $\ln\mathit{Illiq}^{12M}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+control_panel("log_illiq12").eap.show_table()
+```
+
+Fama–MacBeth Regression Analysis—$\mathit{Illiq}^{12M}$ and $\ln\mathit{Illiq}^{12M}$
+[I regress next month's excess return, in percent, on twelve-month illiquidity alone, with each control separately, and with all five controls.
+Panel A uses illiquidity in levels and Panel B uses the natural log of one plus illiquidity.
+Within the complete cases for each specification, I winsorize each regressor at the monthly 0.5th and 99.5th percentiles.
+Entries are time-series means of the monthly coefficients, with six-lag Newey–West $t$-statistics in parentheses.
+The last two rows give the mean adjusted $R^2$ and the mean number of stocks ($n$) per regression.]{.table-caption-note}
+
+:::
 
 ```{python}
 #| code-fold: true
@@ -451,21 +679,38 @@ with ptime():
         window_regressions.append(illiquidity_regressions(specifications, terms | controls))
 ```
 
+::: {#tbl-bem13-fm-windows .value-panels}
+
+[Panel A: $\mathit{Illiq}$]{.value-panel-heading}
+
 ```{python}
 #| code-fold: true
-#| label: tbl-bem13-fm-windows
-#| tbl-cap: Fama–MacBeth regressions by illiquidity window (BEM Table 13.11)
-#| tbl-subcap:
-#|   - Raw illiquidity with and without controls
-#|   - Log-transformed illiquidity with and without controls
 
-for table in window_regressions:
-    table.eap.show_table()
+window_regressions[0].eap.show_table()
 ```
+
+[Panel B: $\ln\mathit{Illiq}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+window_regressions[1].eap.show_table()
+```
+
+Fama–MacBeth Regression Analysis—$\mathit{Illiq}$ and $\ln\mathit{Illiq}$
+[Each pair of columns gives monthly regressions of next month's excess return, in percent, on the indicated illiquidity measure alone and with all five controls.
+The superscript gives the number of months used to measure illiquidity.
+Panel A uses illiquidity in levels and Panel B uses the natural log of one plus illiquidity.
+Within the complete cases for each specification, I winsorize each regressor at the monthly 0.5th and 99.5th percentiles.
+Entries are time-series means of the monthly coefficients, with six-lag Newey–West $t$-statistics in parentheses.
+The last two rows give the mean adjusted $R^2$ and the mean number of stocks ($n$) per regression.]{.table-caption-note}
+
+:::
 
 ## Liquidity Factors
 
-The stock-level liquidity measure of @pastorStambaugh2003 captures the following day's reversal after trading pressure. For each stock and month they estimate
+The stock-level liquidity measure of @pastorStambaugh2003 captures the following day's reversal after trading pressure.
+For each stock and month they estimate
 
 $$
 r_{i,d+1}-r_{M,d+1}
@@ -474,7 +719,9 @@ r_{i,d+1}-r_{M,d+1}
 +\varepsilon_{i,d+1},
 $$ {#eq-bem13-stock-liquidity}
 
-where $V_{i,d}$ is dollar volume in millions and both days fall in month $m$. The fit requires at least 15 usable pairs. A more negative $\widehat{\gamma}_{i,m}$ associates signed volume with a larger subsequent reversal.
+where $V_{i,d}$ is dollar volume in millions and both days fall in month $m$.
+The fit requires at least 15 usable pairs.
+A more negative $\widehat{\gamma}_{i,m}$ associates signed volume with a larger subsequent reversal.
 
 The aggregate measure averages the estimated stock coefficients for the eligible stocks.
 
@@ -547,7 +794,8 @@ $$ {#eq-bem13-innovation}
 plot_liquidity("innovation", "Liquidity innovation")
 ```
 
-The traded factor compares stocks with high and low historical exposure to liquidity innovations. Pástor and Stambaugh estimate the exposure $\beta_{i,L}$ from up to five years of monthly excess returns, requiring at least 36 observations.
+The traded factor compares stocks with high and low historical exposure to liquidity innovations.
+Pástor and Stambaugh estimate the exposure $\beta_{i,L}$ from up to five years of monthly excess returns, requiring at least 36 observations.
 
 $$
 r_{i,m}^{e}=\alpha_i+\beta_{i,M}\mathrm{MKT}_m+
@@ -555,7 +803,10 @@ r_{i,m}^{e}=\alpha_i+\beta_{i,M}\mathrm{MKT}_m+
 \beta_{i,L}L_m+\varepsilon_{i,m}.
 $$ {#eq-bem13-liquidity-beta}
 
-At portfolio formation, the innovations used in this regression are estimated with data available at that date. The liquidity betas are updated at year-end and used during the following calendar year. The factor is the value-weighted return on the highest liquidity-beta decile minus the return on the lowest. I compound the published monthly factor returns beginning in January 1968 and also sum their log returns as in @eq-bem12-cumulative.
+At portfolio formation, the innovations used in this regression are estimated with data available at that date.
+The liquidity betas are updated at year-end and used during the following calendar year.
+The factor is the value-weighted return on the highest liquidity-beta decile minus the return on the lowest.
+I compound the published monthly factor returns beginning in January 1968 and also sum their log returns as in @eq-bem12-cumulative.
 
 ```{python}
 #| code-fold: true

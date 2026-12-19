@@ -8,7 +8,8 @@ aliases:
 
 {{< include _draft-warning.qmd >}}
 
-Following Chapter 14 of @bali2016, I measure the asymmetry of past stock returns and ask whether it predicts next month's return. I examine total skewness, exposure to large market moves, and skewness in the residuals from a factor model.
+Following Chapter 14 of @bali2016, I measure the asymmetry of past stock returns and ask whether it predicts next month's return.
+I examine total skewness, exposure to large market moves, and skewness in the residuals from a factor model.
 
 ```{python}
 from itertools import combinations
@@ -27,7 +28,8 @@ from eap_pl import (
 
 ## Measuring Skewness
 
-Total skewness is the third central moment of raw stock returns divided by the second central moment raised to the power $3/2$. If $R_{i,s}$ is a return for stock $i$ and $\bar R_i$ is its mean in the estimation window, then
+Total skewness is the third central moment of raw stock returns divided by the second central moment raised to the power $3/2$.
+If $R_{i,s}$ is a return for stock $i$ and $\bar R_i$ is its mean in the estimation window, then
 
 $$
 \operatorname{Skew}_i=
@@ -35,7 +37,8 @@ $$
 {\left[n^{-1}\sum_{s=1}^{n}(R_{i,s}-\bar R_i)^2\right]^{3/2}}.
 $$ {#eq-bem14-skew}
 
-I use the moment formula as written. A constant return series has no defined total skewness.
+I use the moment formula as written.
+A constant return series has no defined total skewness.
 
 Co-skewness is the coefficient on the squared market excess return in a regression of stock excess returns.
 
@@ -44,7 +47,8 @@ r_{i,s}=\alpha_i+\beta_i\mathrm{MKT}_s+
 \operatorname{CoSkew}_i\mathrm{MKT}_s^2+\varepsilon_{i,s}.
 $$ {#eq-bem14-coskew}
 
-The coefficient depends on the units of return. I fit the regression with decimal returns throughout.
+The coefficient depends on the units of return.
+I fit the regression with decimal returns throughout.
 
 Idiosyncratic skewness applies the same moment ratio to mean-zero residuals.
 
@@ -61,7 +65,12 @@ r_{i,s}=\alpha_i+\beta_{i,M}\mathrm{MKT}_s+
 \beta_{i,S}\mathrm{SMB}_s+\beta_{i,H}\mathrm{HML}_s+\varepsilon_{i,s}.
 $$ {#eq-bem14-three-factor}
 
-The formation months are June 1963 through November 2012. The daily windows cover 1, 3, 6, or 12 calendar months and require 15, 50, 100, or 200 observations, respectively. The monthly windows cover 1, 2, 3, or 5 years and require 10, 20, 24, or 24 observations. All windows end in the formation month. The factor regressions match returns to factors at the same frequency and use observations with all the inputs required for that regression. I use the June 2014 archive for the daily and monthly Fama–French factors and the monthly momentum factor.
+The formation months are June 1963 through November 2012.
+The daily windows cover 1, 3, 6, or 12 calendar months and require 15, 50, 100, or 200 observations, respectively.
+The monthly windows cover 1, 2, 3, or 5 years and require 10, 20, 24, or 24 observations.
+All windows end in the formation month.
+The factor regressions match returns to factors at the same frequency and use observations with all the inputs required for that regression.
+I use the June 2014 archive for the daily and monthly Fama–French factors and the monthly momentum factor.
 
 ```{python}
 first = pl.date(1963, 6, 1)
@@ -115,7 +124,8 @@ with ptime():
     monthly_measures = rolling_skewness(anchors, monthly_stocks, monthly_factors, monthly_windows)
 ```
 
-I also need the one-month Amihud illiquidity control from @sec-liquidity-replication. It averages absolute returns per million dollars traded across at least 15 valid days.
+I also need the one-month Amihud illiquidity control from @sec-liquidity-replication.
+It averages absolute returns per million dollars traded across at least 15 valid days.
 
 ```{python}
 illiq = (
@@ -146,41 +156,79 @@ panel = (
     .join(illiq, on=keys, how="left", validate="1:1")
 )
 families = {"skew": "Total skewness", "coskew": "Co-skewness", "idioskew": "Idiosyncratic skewness"}
+names = {"skew": "Skew", "coskew": "CoSkew", "idioskew": "IdioSkew"}
 labels = {
-    family: {f"{family}_{horizon}": f"`{family}_{horizon}`" for horizon in windows}
-    for family in families
+    family: {
+        f"{family}_{window}": rf"$\mathit{{{name}}}^{{{window.upper()}}}$"
+        for window in windows
+    }
+    for family, name in names.items()
 }
-controls = {"beta": "Beta", "log_cap": "Size", "bm": "`bm`",
-            "mom": "`mom`", "rev": "`rev`", "illiq": "`illiq`"}
+controls = {
+    "beta": r"$\beta$", "log_cap": r"$\mathit{Size}$", "bm": r"$\mathit{BM}$",
+    "mom": r"$\mathit{Mom}$", "rev": r"$\mathit{Rev}$", "illiq": r"$\mathit{Illiq}$",
+}
 ```
 
 ## Summary Statistics
 
-I calculate the distribution across stocks in each formation month, then average each statistic over months. The observation count can differ across measures because total skewness requires variation in raw returns and the other measures require an identified regression.
+I calculate the distribution across stocks in each formation month, then average each statistic over months.
+The observation count can differ across measures because total skewness requires variation in raw returns and the other measures require an identified regression.
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem14-summary
-#| tbl-cap: Cross-sectional summary statistics for the skewness measures (BEM Table 14.1)
-#| tbl-subcap:
-#|   - Total skewness
-#|   - Co-skewness
-#|   - Idiosyncratic skewness
 
-summaries = {family: mean_cross_sections(panel, terms) for family, terms in labels.items()}
-for summary in summaries.values():
-    summary.eap.show_table(decimals={"n": 0})
+def summary_panel(family):
+    return (
+        mean_cross_sections(panel, labels[family])
+        .rename({"Measure": "", "n": "$n$"})
+    )
 ```
 
+::: {#tbl-bem14-summary .value-panels .stock-summary}
+
+[Panel A: $\mathit{Skew}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+summary_panel("skew").eap.show_table(decimals={"$n$": 0})
+```
+
+[Panel B: $\mathit{CoSkew}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+summary_panel("coskew").eap.show_table(decimals={"$n$": 0})
+```
+
+[Panel C: $\mathit{IdioSkew}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+summary_panel("idioskew").eap.show_table(decimals={"$n$": 0})
+```
+
+Summary Statistics
+[Each entry is the average of a monthly cross-sectional statistic for CRSP common stocks from June 1963 through November 2012.
+Panel A measures skewness of stock returns, Panel B the coefficient on squared market excess returns, and Panel C skewness of residuals from the Fama–French three-factor model.
+A superscript ending in $M$ gives the number of months of daily returns and one ending in $Y$ gives the number of years of monthly returns.
+SD denotes the standard deviation, Skew the skewness, Kurt the excess kurtosis, and $n$ the number of stocks with a valid observation.]{.table-caption-note}
+
+:::
 
 ## Correlations
 
-I calculate Pearson and Spearman correlations within each month on observations where both measures are available. For Pearson correlations I winsorize each variable at the 0.5th and 99.5th percentiles. Spearman correlations use the original ranks.
+I calculate Pearson and Spearman correlations within each month on observations where both measures are available.
+For Pearson correlations I winsorize each variable at the 0.5th and 99.5th percentiles.
+Spearman correlations use the original ranks.
+
+::: {#tbl-bem14-skew-correlations .size-matrix .rotate-table-headings}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem14-skew-correlations
-#| tbl-cap: Correlations among total skewness measures (BEM Table 14.2)
 
 def within_family(family):
     terms = labels[family]
@@ -188,36 +236,58 @@ def within_family(family):
         period_correlations(panel, terms, "month")
         .select(pl.exclude("month").mean())
     )
-    return correlation_matrix(means, terms)
+    return correlation_matrix(means, terms).rename({"Measure": ""})
 
 within_family("skew").eap.show_table()
 ```
 
+Correlations—Total Skewness
+[Each entry is the average monthly cross-sectional correlation between two estimates of total skewness.
+Pearson correlations appear below the diagonal and Spearman correlations above it.
+A superscript ending in $M$ gives the number of months of daily returns and one ending in $Y$ gives the number of years of monthly returns.
+I winsorize both variables at the 0.5th and 99.5th percentiles of each monthly paired sample for Pearson correlations.
+Spearman correlations use the original ranks.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem14-coskew-correlations .size-matrix .rotate-table-headings}
+
 ```{python}
 #| code-fold: true
-#| label: tbl-bem14-coskew-correlations
-#| tbl-cap: Correlations among co-skewness measures (BEM Table 14.3)
 
 within_family("coskew").eap.show_table()
 ```
 
+Correlations—Co-Skewness
+[Each entry is the average monthly cross-sectional correlation between two estimates of co-skewness.
+Pearson correlations appear below the diagonal and Spearman correlations above it.
+A superscript ending in $M$ gives the number of months of daily returns and one ending in $Y$ gives the number of years of monthly returns.
+I winsorize both variables at the 0.5th and 99.5th percentiles of each monthly paired sample for Pearson correlations.
+Spearman correlations use the original ranks.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem14-idioskew-correlations .size-matrix .rotate-table-headings}
+
 ```{python}
 #| code-fold: true
-#| label: tbl-bem14-idioskew-correlations
-#| tbl-cap: Correlations among idiosyncratic skewness measures (BEM Table 14.4)
 
 within_family("idioskew").eap.show_table()
 ```
+
+Correlations—Idiosyncratic Skewness
+[Each entry is the average monthly cross-sectional correlation between two estimates of idiosyncratic skewness.
+Pearson correlations appear below the diagonal and Spearman correlations above it.
+A superscript ending in $M$ gives the number of months of daily returns and one ending in $Y$ gives the number of years of monthly returns.
+I winsorize both variables at the 0.5th and 99.5th percentiles of each monthly paired sample for Pearson correlations.
+Spearman correlations use the original ranks.]{.table-caption-note}
+
+:::
 
 The next two tables compare different types of skewness over the same window, then relate each measure to beta, size, book-to-market, momentum, reversal, and illiquidity.
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem14-cross-correlations
-#| tbl-cap: Correlations between the three types of skewness (BEM Table 14.5)
-#| tbl-subcap:
-#|   - Pearson
-#|   - Spearman
 
 def average_pairs(pairs):
     expressions = []
@@ -239,45 +309,108 @@ def average_pairs(pairs):
 family_pairs = list(combinations(families, 2))
 matched = [(f"{a}_{window}", f"{b}_{window}") for a, b in family_pairs for window in windows]
 averages = average_pairs(matched)
-for method in ("Pearson", "Spearman"):
-    pl.DataFrame([
-        {"Pair": f"{families[a]} and {families[b]}",
-         **{window: averages[f"{method} {a}_{window} {b}_{window}"] for window in windows}}
+
+def pair_panel(method):
+    return pl.DataFrame([
+        {
+            "Correlation Between": f"*{names[a]}* and *{names[b]}*",
+            **{window.upper(): averages[f"{method} {a}_{window} {b}_{window}"]
+               for window in windows},
+        }
         for a, b in family_pairs
-    ]).eap.show_table()
+    ])
 ```
+
+::: {#tbl-bem14-cross-correlations .value-panels}
+
+[Panel A: Pearson Correlations]{.value-panel-heading}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem14-controls-correlations
-#| tbl-cap: Skewness and other stock characteristics (BEM Table 14.6)
-#| tbl-subcap:
-#|   - Total skewness
-#|   - Co-skewness
-#|   - Idiosyncratic skewness
 
-for terms in labels.values():
-    averages = average_pairs([(term, control) for term in terms for control in controls])
-    pl.DataFrame([
-        {"Measure": label,
-         **{f"{method} {name}": averages[f"{method} {term} {control}"]
-            for method in ("Pearson", "Spearman") for control, name in controls.items()}}
-        for term, label in terms.items()
-    ]).eap.show_table()
+pair_panel("Pearson").eap.show_table()
 ```
+
+[Panel B: Spearman Correlations]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+pair_panel("Spearman").eap.show_table()
+```
+
+Correlations—Total, Co-, and Idiosyncratic Skewness
+[I average monthly cross-sectional correlations between pairs of skewness measures estimated over the same window.
+Columns 1M through 12M use daily returns and columns 1Y through 5Y use monthly returns.
+I winsorize both variables at the 0.5th and 99.5th percentiles of each monthly paired sample for Pearson correlations.
+Spearman correlations use the original ranks.]{.table-caption-note}
+
+:::
+
+```{python}
+#| code-fold: true
+
+def control_panel(family):
+    terms = labels[family]
+    averages = average_pairs([(term, control) for term in terms for control in controls])
+    return pl.DataFrame([
+        {
+            "": label,
+            **{rf"$\text{{{method} }}{name.strip('$')}$": averages[f"{method} {term} {control}"]
+               for method in ("Pearson", "Spearman") for control, name in controls.items()},
+        }
+        for term, label in terms.items()
+    ])
+```
+
+::: {#tbl-bem14-controls-correlations .value-panels .size-matrix .rotate-table-headings .stock-deciles}
+
+[Panel A: $\mathit{Skew}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+control_panel("skew").eap.show_table()
+```
+
+[Panel B: $\mathit{CoSkew}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+control_panel("coskew").eap.show_table()
+```
+
+[Panel C: $\mathit{IdioSkew}$]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+control_panel("idioskew").eap.show_table()
+```
+
+Correlations—Skewness and Other Variables
+[For each skewness measure I average its monthly cross-sectional correlations with market beta, log market capitalization, book-to-market, momentum, reversal, and one-month illiquidity.
+The first six columns give Pearson correlations and the last six give Spearman correlations.
+I winsorize both variables at the 0.5th and 99.5th percentiles of each monthly paired sample for Pearson correlations.
+Spearman correlations use the original ranks.]{.table-caption-note}
+
+:::
 
 ## Persistence
 
-I pair a stock's current measure with its value an exact number of months later. I compute the winsorized Pearson correlation across those paired stocks each month, then average across months. I omit lags shorter than the estimation window because the two measures would share returns.
+I pair a stock's current measure with its value an exact number of months later.
+I compute the winsorized Pearson correlation across those paired stocks each month, then average across months.
+I omit lags shorter than the estimation window because the two measures would share returns.
 
 ```{python}
 lags = [1, 3, 6, 12, 24, 36, 48, 60, 120]
 ```
 
+::: {#tbl-bem14-coskew-persistence .size-matrix .rotate-table-headings .persistence-table}
+
 ```{python}
 #| code-fold: true
-#| label: tbl-bem14-coskew-persistence
-#| tbl-cap: Persistence of co-skewness (BEM Table 14.7)
 
 def nonoverlapping_persistence(family):
     terms = labels[family]
@@ -285,34 +418,62 @@ def nonoverlapping_persistence(family):
         pl.when(pl.col("Lag (months)") >= months)
         .then(pl.col(terms[f"{family}_{window}"])).alias(terms[f"{family}_{window}"])
         for window, (months, _) in windows.items()
-    )
+    ).rename({"Lag (months)": r"$\tau$"})
 
 nonoverlapping_persistence("coskew").eap.show_table(decimals=3)
 ```
 
+Persistence—Co-Skewness
+[For each stock I match estimates of co-skewness in months $t$ and $t+\tau$.
+Entries are time-series averages of monthly cross-sectional Pearson correlations after winsorizing both variables at the 0.5th and 99.5th percentiles of each paired sample.
+Blank cells indicate overlapping estimation windows.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem14-idioskew-persistence .size-matrix .rotate-table-headings .persistence-table}
+
 ```{python}
 #| code-fold: true
-#| label: tbl-bem14-idioskew-persistence
-#| tbl-cap: Persistence of idiosyncratic skewness (BEM Table 14.8)
 
 nonoverlapping_persistence("idioskew").eap.show_table(decimals=3)
 ```
 
+Persistence—Idiosyncratic Skewness
+[For each stock I match estimates of idiosyncratic skewness in months $t$ and $t+\tau$.
+Entries are time-series averages of monthly cross-sectional Pearson correlations after winsorizing both variables at the 0.5th and 99.5th percentiles of each paired sample.
+Blank cells indicate overlapping estimation windows.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem14-skew-persistence .size-matrix .rotate-table-headings .persistence-table}
+
 ```{python}
 #| code-fold: true
-#| label: tbl-bem14-skew-persistence
-#| tbl-cap: Persistence of total skewness (BEM Table 14.9)
 
 nonoverlapping_persistence("skew").eap.show_table(decimals=3)
 ```
+
+Persistence—Total Skewness
+[For each stock I match estimates of total skewness in months $t$ and $t+\tau$.
+Entries are time-series averages of monthly cross-sectional Pearson correlations after winsorizing both variables at the 0.5th and 99.5th percentiles of each paired sample.
+Blank cells indicate overlapping estimation windows.]{.table-caption-note}
+
+:::
 
 ## Skewness and Stock Returns
 
 ### Univariate Portfolio Analysis
 
-For each measure I form deciles using all eligible stocks with that measure. I compute next-month excess returns, including the delisting adjustments in @sec-bem-returns. Value weights use formation-month market capitalization.
+For each measure I form deciles using all eligible stocks with that measure.
+I compute next-month excess returns, including the delisting adjustments in @sec-bem-returns.
+Value weights use formation-month market capitalization.
 
-The high-minus-low spread buys the highest-skewness decile and sells the lowest. The four-factor model in @eq-bem11-ffc adds momentum to the three Fama–French factors. FFCPS also includes the traded liquidity factor from @sec-liquidity-replication. It uses January 1968 through December 2012 because the liquidity factor starts in January 1968. The other models use July 1963 through December 2012. Parentheses show six-lag Newey–West $t$-statistics [@neweywest1987].
+The high-minus-low spread buys the highest-skewness decile and sells the lowest.
+The four-factor model in @eq-bem11-ffc adds momentum to the three Fama–French factors.
+FFCPS also includes the traded liquidity factor from @sec-liquidity-replication.
+It uses January 1968 through December 2012 because the liquidity factor starts in January 1968.
+The other models use July 1963 through December 2012.
+Parentheses show six-lag Newey–West $t$-statistics [@neweywest1987].
 
 ```{python}
 momentum_factor = get_ff_factors("momentum", vintage=vintage).select(
@@ -335,7 +496,8 @@ specifications = {
 }
 ```
 
-For each skewness measure and window, I form deciles and estimate the spread under both weighting schemes. I save the fitted spread and its standard error for the figure.
+For each skewness measure and window, I form deciles and estimate the spread under both weighting schemes.
+I save the fitted spread and its standard error for the figure.
 
 ```{python}
 portfolio_tables = {}
@@ -358,7 +520,7 @@ for family, terms in labels.items():
                 for name, rhs in specifications.items()
             }
             rows[weight].append({
-                "Sort variable": label,
+                "Sort Variable": label,
                 **{str(decile): value for decile, value in means.iter_rows()},
                 **{name: format_fit(fit, "Intercept") for name, fit in fits.items()},
             })
@@ -367,44 +529,97 @@ for family, terms in labels.items():
                 "measure": families[family], "window": window, "weight": weight,
                 "estimate": fit.params["Intercept"], "se": fit.std_errors["Intercept"],
             })
-    portfolio_tables[family] = {weight: pl.DataFrame(values) for weight, values in rows.items()}
+    portfolio_tables[family] = {
+        weight: pl.DataFrame(values).rename({
+            "FFC α": r"$\mathrm{FFC}\ \alpha$", "FFCPS α": r"$\mathrm{FFCPS}\ \alpha$",
+        })
+        for weight, values in rows.items()
+    }
 ```
+
+::: {#tbl-bem14-skew-portfolio .value-panels .stock-deciles}
+
+[Panel A: Equal-Weighted Portfolios]{.value-panel-heading}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem14-skew-portfolio
-#| tbl-cap: Portfolios sorted on total skewness (BEM Table 14.10)
-#| tbl-subcap:
-#|   - Equal-weighted portfolios
-#|   - Value-weighted portfolios
 
-for table in portfolio_tables["skew"].values():
-    table.eap.show_table()
+portfolio_tables["skew"]["EW"].eap.show_table()
 ```
+
+[Panel B: Value-Weighted Portfolios]{.value-panel-heading}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem14-coskew-portfolio
-#| tbl-cap: Portfolios sorted on co-skewness (BEM Table 14.11)
-#| tbl-subcap:
-#|   - Equal-weighted portfolios
-#|   - Value-weighted portfolios
 
-for table in portfolio_tables["coskew"].values():
-    table.eap.show_table()
+portfolio_tables["skew"]["VW"].eap.show_table()
 ```
+
+Univariate Portfolio Analysis—Total Skewness
+[I sort all eligible stocks into deciles of total skewness each month for each estimation window.
+The first ten columns give mean next-month excess returns.
+The last three give the mean return and alphas of the high-minus-low portfolio (10–1), in percent per month.
+Returns and four-factor (FFC) alphas cover July 1963 through December 2012.
+FFCPS adds the traded liquidity factor and starts in January 1968.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem14-coskew-portfolio .value-panels .stock-deciles}
+
+[Panel A: Equal-Weighted Portfolios]{.value-panel-heading}
 
 ```{python}
 #| code-fold: true
-#| label: tbl-bem14-idioskew-portfolio
-#| tbl-cap: Portfolios sorted on idiosyncratic skewness (BEM Table 14.12)
-#| tbl-subcap:
-#|   - Equal-weighted portfolios
-#|   - Value-weighted portfolios
 
-for table in portfolio_tables["idioskew"].values():
-    table.eap.show_table()
+portfolio_tables["coskew"]["EW"].eap.show_table()
 ```
+
+[Panel B: Value-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+portfolio_tables["coskew"]["VW"].eap.show_table()
+```
+
+Univariate Portfolio Analysis—Co-Skewness
+[I sort all eligible stocks into deciles of co-skewness each month for each estimation window.
+The first ten columns give mean next-month excess returns.
+The last three give the mean return and alphas of the high-minus-low portfolio (10–1), in percent per month.
+Returns and four-factor (FFC) alphas cover July 1963 through December 2012.
+FFCPS adds the traded liquidity factor and starts in January 1968.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
+
+::: {#tbl-bem14-idioskew-portfolio .value-panels .stock-deciles}
+
+[Panel A: Equal-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+portfolio_tables["idioskew"]["EW"].eap.show_table()
+```
+
+[Panel B: Value-Weighted Portfolios]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+portfolio_tables["idioskew"]["VW"].eap.show_table()
+```
+
+Univariate Portfolio Analysis—Idiosyncratic Skewness
+[I sort all eligible stocks into deciles of idiosyncratic skewness each month for each estimation window.
+The first ten columns give mean next-month excess returns.
+The last three give the mean return and alphas of the high-minus-low portfolio (10–1), in percent per month.
+Returns and four-factor (FFC) alphas cover July 1963 through December 2012.
+FFCPS adds the traded liquidity factor and starts in January 1968.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean return or alpha.]{.table-caption-note}
+
+:::
 
 ```{python}
 #| code-fold: true
@@ -441,7 +656,9 @@ dodge = position_dodge(width=0.48)
 
 ### Fama–MacBeth Regressions
 
-For each measure $X_{i,t}$, I estimate a monthly cross-sectional regression of next-month excess returns. The univariate specification includes only skewness. The full specification is
+For each measure $X_{i,t}$, I estimate a monthly cross-sectional regression of next-month excess returns.
+The univariate specification includes only skewness.
+The full specification is
 
 $$
 \begin{aligned}
@@ -466,23 +683,43 @@ def fm_panel(family, controls):
         fit = fama_macbeth_table(sample, [regressors], {term: label} | controls, digits=3)
         values = dict(fit.iter_rows())
         result[f"({index})"] = [values.get(name, "") for name in result["Term"]]
-    return pl.DataFrame(result)
+    return (
+        pl.DataFrame(result)
+        .with_columns(pl.col("Term").replace({"Adjusted R²": r"$\text{Adj. }R^2$", "n": "$n$"}))
+        .rename({"Term": ""})
+    )
 
 with ptime():
     skew_regressions = [fm_panel("skew", terms) for terms in ({}, controls)]
 ```
 
+::: {#tbl-bem14-skew-fm .value-panels}
+
+[Panel A: Univariate Regressions]{.value-panel-heading}
+
 ```{python}
 #| code-fold: true
-#| label: tbl-bem14-skew-fm
-#| tbl-cap: Fama–MacBeth regressions of returns on total skewness (BEM Table 14.13)
-#| tbl-subcap:
-#|   - Univariate regressions
-#|   - Regressions with controls
 
-for table in skew_regressions:
-    table.eap.show_table()
+skew_regressions[0].eap.show_table()
 ```
+
+[Panel B: Multivariate Regressions]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+skew_regressions[1].eap.show_table()
+```
+
+Fama–MacBeth Regression Analysis—$\mathit{Skew}$
+[Each column reports a monthly cross-sectional regression of next month's excess return, in percent, on total skewness measured over the indicated window.
+Panel A uses only this measure and an intercept.
+Panel B adds market beta, log market capitalization, book-to-market, momentum, reversal, and one-month illiquidity.
+I winsorize each regressor at the 0.5th and 99.5th percentiles each month.
+Entries are time-series means of the monthly coefficients, with six-lag Newey–West $t$-statistics in parentheses.
+The last two rows give the mean adjusted $R^2$ and the mean number of stocks ($n$) per regression.]{.table-caption-note}
+
+:::
 
 ```{python}
 #| code-fold: true
@@ -491,17 +728,33 @@ with ptime():
     coskew_regressions = [fm_panel("coskew", terms) for terms in ({}, controls)]
 ```
 
+::: {#tbl-bem14-coskew-fm .value-panels}
+
+[Panel A: Univariate Regressions]{.value-panel-heading}
+
 ```{python}
 #| code-fold: true
-#| label: tbl-bem14-coskew-fm
-#| tbl-cap: Fama–MacBeth regressions of returns on co-skewness (BEM Table 14.14)
-#| tbl-subcap:
-#|   - Univariate regressions
-#|   - Regressions with controls
 
-for table in coskew_regressions:
-    table.eap.show_table()
+coskew_regressions[0].eap.show_table()
 ```
+
+[Panel B: Multivariate Regressions]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+coskew_regressions[1].eap.show_table()
+```
+
+Fama–MacBeth Regression Analysis—$\mathit{CoSkew}$
+[Each column reports a monthly cross-sectional regression of next month's excess return, in percent, on co-skewness measured over the indicated window.
+Panel A uses only this measure and an intercept.
+Panel B adds market beta, log market capitalization, book-to-market, momentum, reversal, and one-month illiquidity.
+I winsorize each regressor at the 0.5th and 99.5th percentiles each month.
+Entries are time-series means of the monthly coefficients, with six-lag Newey–West $t$-statistics in parentheses.
+The last two rows give the mean adjusted $R^2$ and the mean number of stocks ($n$) per regression.]{.table-caption-note}
+
+:::
 
 ```{python}
 #| code-fold: true
@@ -510,14 +763,30 @@ with ptime():
     idioskew_regressions = [fm_panel("idioskew", terms) for terms in ({}, controls)]
 ```
 
+::: {#tbl-bem14-idioskew-fm .value-panels}
+
+[Panel A: Univariate Regressions]{.value-panel-heading}
+
 ```{python}
 #| code-fold: true
-#| label: tbl-bem14-idioskew-fm
-#| tbl-cap: Fama–MacBeth regressions of returns on idiosyncratic skewness (BEM Table 14.15)
-#| tbl-subcap:
-#|   - Univariate regressions
-#|   - Regressions with controls
 
-for table in idioskew_regressions:
-    table.eap.show_table()
+idioskew_regressions[0].eap.show_table()
 ```
+
+[Panel B: Multivariate Regressions]{.value-panel-heading}
+
+```{python}
+#| code-fold: true
+
+idioskew_regressions[1].eap.show_table()
+```
+
+Fama–MacBeth Regression Analysis—$\mathit{IdioSkew}$
+[Each column reports a monthly cross-sectional regression of next month's excess return, in percent, on idiosyncratic skewness measured over the indicated window.
+Panel A uses only this measure and an intercept.
+Panel B adds market beta, log market capitalization, book-to-market, momentum, reversal, and one-month illiquidity.
+I winsorize each regressor at the 0.5th and 99.5th percentiles each month.
+Entries are time-series means of the monthly coefficients, with six-lag Newey–West $t$-statistics in parentheses.
+The last two rows give the mean adjusted $R^2$ and the mean number of stocks ($n$) per regression.]{.table-caption-note}
+
+:::
