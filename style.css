@@ -97,7 +97,13 @@ main .gt_table .gt_row.gt_right {
   margin-top: 1rem;
 }
 
-.value-panels p:has(.value-panel-heading) {
+.specification-heading {
+  display: block;
+  text-align: center;
+  margin-top: 0.5rem;
+}
+
+.value-panels p:has(.value-panel-heading, .specification-heading) {
   margin-bottom: 0;
 }
 
@@ -105,12 +111,22 @@ main .gt_table .gt_row.gt_right {
   vertical-align: top;
 }
 
-#quarto-document-content :is(#tbl-bem9-summary, .size-deciles, #tbl-bem10-deciles) .gt_table :is(th, td) {
+#quarto-document-content :is(#tbl-bem9-summary, .size-deciles, #tbl-bem10-deciles,
+    .stock-summary, .stock-deciles, .spread-table) .gt_table :is(th, td) {
   padding-inline: 0.2rem;
 }
 
-#tbl-bem9-summary .gt_col_heading {
+:is(#tbl-bem9-summary, .stock-summary) .gt_col_heading {
   font-style: italic;
+}
+
+#quarto-document-content :is(.spread-table, .volatility-spreads) .gt_table tbody td {
+  vertical-align: top;
+}
+
+#quarto-document-content .spread-table .gt_table tr > :nth-child(-n+3),
+#quarto-document-content .volatility-spreads .gt_table tr > :nth-child(2) {
+  text-align: left;
 }
 
 #quarto-document-content .size-matrix .gt_table tr > :first-child {
@@ -121,8 +137,12 @@ main .gt_table .gt_row.gt_right {
   text-align: center;
 }
 
-.size-matrix.value-panels.rotate-table-headings thead th {
+.size-matrix:is(.value-panels, .persistence-table).rotate-table-headings thead th {
   height: 8.5rem;
+}
+
+.size-matrix.small-stocks.rotate-table-headings thead th {
+  height: 11rem;
 }
 
 @media (max-width: 420px) {
@@ -161,4 +181,9 @@ main .gt_table .gt_row.gt_right {
   white-space: nowrap;
   transform: rotate(-90deg) translateY(50%);
   transform-origin: bottom left;
+}
+
+.persistence-table thead th:first-child .math {
+  position: static;
+  transform: none;
 }
