@@ -12,11 +12,10 @@ from polars.testing import assert_frame_equal
 from eap_pl import (
     add_anchors, adjusted_window, assign_portfolio, bivariate_months, bivariate_panel, bivariate_sort,
     compound_trailing_return, correlation_matrix, daily_betas, decile_estimates, factor_path,
-    fama_macbeth, fama_macbeth_table, format_deciles, format_fama_macbeth, format_quintiles, hac,
-    mean_cross_sections, monthly_moments, period_correlations, persistence, portfolio_months,
-    plot_cumulative_returns, quintile_estimates, rolling_daily_beta, rolling_ols, rolling_skewness,
-    rolling_volatility,
-    spread, univariate_panel, write_eap_table,
+    fama_macbeth, fama_macbeth_table, format_deciles, format_fama_macbeth, format_fit,
+    format_quintiles, hac, mean_cross_sections, monthly_moments, period_correlations, persistence,
+    plot_cumulative_returns, portfolio_months, quintile_estimates, rolling_daily_beta, rolling_ols,
+    rolling_skewness, rolling_volatility, spread, univariate_panel, write_eap_table,
 )
 
 
@@ -210,6 +209,13 @@ class TestTableHelpers(TestCase):
             html = display.call_args.args[0].as_raw_html()
             self.assertIn(f">{corr['signal'][0]:.3f}</td>", html)
             self.assertIn("></td>", html)
+
+    def test_format_fit_scales_only_the_estimate(self):
+        returns = pl.DataFrame({"excess": [0.01, 0.03, 0.06] * 8})
+        fit = hac("excess ~ 1", returns)
+        t_stat = fit.tvalues["Intercept"]
+        self.assertEqual(format_fit(fit, "Intercept", scale=100), f"3.33<br>({t_stat:.2f})")
+        self.assertEqual(format_fit(fit, "Intercept", digits=4), f"0.0333<br>({t_stat:.2f})")
 
     def test_decile_estimates(self):
         members = assign_portfolio(self.panel, "signal", 10, "month")

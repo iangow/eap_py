@@ -40,11 +40,13 @@ class TestPanelFrames(TestCase):
     def test_annual_panel_follows_betas_and_defaults_to_eager(self):
         betas = self.sizes.select("permno", year=pl.col("month").dt.year(), Beta=pl.lit(1.0))
         book = self.sizes.select("permno", "month", bm_raw=pl.lit(0.5))
-        returns = self.sizes.select("permno", date="month", ret=pl.lit(0.03))
+        months = pl.date_range(date(2002, 1, 1), date(2002, 12, 1), "1mo", eager=True)
+        returns = pl.DataFrame({"permno": 10, "date": months, "ret": 0.03})
+        factors = pl.DataFrame({"date": months, "rf": 0.01})
         build = self.enterContext(patch("eap_pl._data.build_bm", return_value=book.lazy()))
         for loader, table in [
             ("build_sizes", self.sizes), ("load_annual_betas", betas),
-            ("load_parquet", returns), ("load_ff3", self.factors),
+            ("load_parquet", returns), ("load_ff3", factors),
         ]:
             self.enterContext(patch(f"eap_pl._data.{loader}", return_value=table.lazy()))
 
@@ -52,6 +54,7 @@ class TestPanelFrames(TestCase):
         self.assertTrue(build.call_args.kwargs["require_txdb"])
         self.assertIsInstance(expected, pl.DataFrame)
         self.assertEqual(expected["BM"].item(), 0.5)
+        self.assertAlmostEqual(expected["excess"].item(), 1.03**12 - 1.01**12)
         for source in (betas, betas.lazy()):
             with self.subTest(betas=type(source)):
                 result = build_annual_panel(

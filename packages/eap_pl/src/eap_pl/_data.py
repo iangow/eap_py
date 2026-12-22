@@ -105,7 +105,7 @@ def build_annual_panel(
         (polars.DataFrame or polars.LazyFrame): Stock-year observations with `permno`, `year`,
             `Beta`, market capitalization in millions (`MktCap`), its log
             (`Size`), signed book-to-market (`BM`), and next-year excess
-            return in percentage points (`excess`). The result has the same
+            return in decimal form (`excess`, e.g., 0.05 for 5%). The result has the same
             frame type as `annual_betas` and defaults to a DataFrame when omitted.
     """
     if start_year > end_year:
@@ -155,7 +155,7 @@ def build_annual_panel(
         .select(
             "permno",
             year=pl.col("year") - 1,
-            excess=100 * (pl.col("gross_stock") - pl.col("gross_rf")),
+            excess=pl.col("gross_stock") - pl.col("gross_rf"),
         )
     )
     panel = (

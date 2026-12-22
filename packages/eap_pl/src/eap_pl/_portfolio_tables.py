@@ -13,7 +13,7 @@ def _cell(estimate, t_stat, digits=2):
     return f"{estimate:.{digits}f}<br>({t_stat:.2f})"
 
 
-def format_fit(fit, term, *, digits=2):
+def format_fit(fit, term, *, digits=2, scale=1):
     """Format a coefficient and its t statistic for a book table.
 
     Args:
@@ -21,12 +21,15 @@ def format_fit(fit, term, *, digits=2):
             by term.
         term (str): Coefficient name in the fit.
         digits (int): Decimal places for the coefficient.
+        scale (float): Multiply the coefficient by this value before rounding.
+            Use 100 to display a decimal return in percent.
+            The t statistic is unchanged.
 
     Returns:
         (str): Coefficient and parenthesized t statistic separated by an HTML
             line break. The t statistic uses two decimal places.
     """
-    return _cell(fit.params[term], fit.tvalues[term], digits)
+    return _cell(fit.params[term] * scale, fit.tvalues[term], digits)
 
 
 def univariate_panel(

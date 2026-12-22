@@ -29,7 +29,7 @@ annual_panel = build_annual_panel(vintage="201406")
 ### Periodic Cross-Sectional Regressions
 
 Compare three univariate regressions with a regression that includes beta, size, and book-to-market together.
-The outcome is the next year's excess return in percent.
+The outcome is the next year's excess return in decimal form.
 
 ```{python}
 specifications = [["Beta"], ["Size"], ["BM"], ["Beta", "Size", "BM"]]
@@ -54,6 +54,10 @@ for terms in specifications:
                                data=sample, time="year", lags=6))
 ```
 
+Each slope gives the change in expected excess return for a one-unit increase in the corresponding characteristic, holding the other regressors fixed.
+I multiply the intercepts, slopes, and their standard errors by 100 to report them in percentage points in the tables below.
+This leaves the $t$-statistics and $R^2$ unchanged.
+
 ```{python}
 #| label: tbl-bem6-periodic
 #| tbl-cap: Annual cross-sectional regressions (BEM Table 6.1)
@@ -65,11 +69,19 @@ def periodic_results(fit, terms):
         adj_r2=1 - (1 - pl.col("r2")) * (pl.col("nobs") - 1) / (pl.col("nobs") - len(terms) - 1)
     )
 
-periodic = [periodic_results(fit, terms) for fit, terms in zip(fits, specifications)]
-pl.concat([
-    frame.with_columns(pl.lit(str(i)).alias("Model"))
-    for i, frame in enumerate(periodic, 1)
-], how="diagonal").select("Model", pl.exclude("Model")).rename(term_labels).eap.show_table()
+periodic = [
+    periodic_results(fit, terms) for fit, terms in zip(fits, specifications)
+]
+(
+    pl.concat([
+        frame.with_columns(pl.lit(str(i)).alias("Model"))
+        for i, frame in enumerate(periodic, 1)
+    ], how="diagonal")
+    .select("Model", pl.exclude("Model"))
+    .with_columns(pl.col("Intercept", "Beta", "Size", "BM").mul(100))
+    .rename(term_labels)
+    .eap.show_table()
+)
 ```
 
 ### Average Cross-Sectional Regression Results
@@ -84,7 +96,13 @@ rows = [
      fit.tvalues[term], f"{fit.pvalues[term]:.3f}"]
     for i, fit in enumerate(fits, 1) for term in fit.params.index
 ]
-pl.DataFrame(rows, schema=["Model", "Term", "Average", "SE", "t", "p"], orient="row").eap.show_table()
+(
+    pl.DataFrame(
+        rows, schema=["Model", "Term", "Average", "SE", "t", "p"], orient="row",
+    )
+    .with_columns(pl.col("Average", "SE").mul(100))
+    .eap.show_table()
+)
 ```
 
 ## Interpreting FM Regressions {#sec-annual-fm-inference}
@@ -116,7 +134,8 @@ labels = [term_labels.get(term, term) for term in terms]
 columns = {"Term": [*labels, "R²", "Adjusted R²", "n"]}
 for i, (fit, frame) in enumerate(zip(fits, periodic), 1):
     columns[f"({i})"] = [
-        format_fit(fit, term) if term in fit.params else "" for term in terms
+        format_fit(fit, term, scale=100) if term in fit.params else ""
+        for term in terms
     ] + [f"{frame['r2'].mean():.3f}", f"{frame['adj_r2'].mean():.3f}", f"{frame['nobs'].mean():.0f}"]
 pl.DataFrame(columns).eap.show_table()
 ```

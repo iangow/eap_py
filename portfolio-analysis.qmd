@@ -14,38 +14,39 @@ from plotnine_polars import aes, element_blank
 from eap_pl import build_annual_panel, format_fit, get_ff_factors, hac
 ```
 
-In Chapter 5, @bali2016 use portfolio sorts to study how next year's excess return varies with beta, market capitalization, and book-to-market.
-I form portfolios at each December year-end from 1988 to 2012.
-Holding returns run from 1989 to 2012.
+In Chapter 5 of @bali2016, portfolio sorts are used to study how next year's excess return varies with beta, market capitalization, and book-to-market.
+Following BEM's approach, I form portfolios at each December year-end from 1988 to 2012 with holding returns running from 1989 to 2012.
 
-I use [`build_annual_panel()`](eap_pl/reference/build_annual_panel.html) to assemble the data for BEM's methodologies sample, as described in @sec-summary-characteristics.
-For each stock-year with a December beta estimate, the panel includes that beta, market capitalization and its log, the signed book-to-market ratio, and the following calendar year's excess return when available.
+To [adjust portfolio returns for risk](#risk-adjusted-returns) later in the chapter, I need factor returns for the same holding periods.
+I use the June 2014 vintage of the French data both here and in assembling the stock-year panel below.
 
 ```{python}
 vintage = "201406"
-annual_panel = build_annual_panel(vintage=vintage)
 ```
 
-I use [`get_ff_factors()`](eap_pl/reference/get_ff_factors.html) to download the June 2014 releases of the monthly three-factor and momentum series from the Kenneth French Data Library.
+I use [`get_ff_factors()`](eap_pl/reference/get_ff_factors.html) to download two files of monthly returns from the Kenneth French Data Library.
+The first data frame, `ff3`, contains the market excess return (`mktrf`), the size and value factors (`smb` and `hml`), and the risk-free rate (`rf`).
+The second, `momentum`, supplies the fourth factor (`mom`).
 
 ```{python}
 ff3 = get_ff_factors("monthly", vintage=vintage)
 momentum = get_ff_factors("momentum", vintage=vintage)
 ```
 
-I join the series by month and keep calendar years with 12 months of data for all four factors.
-For each factor with monthly return $f_m$ in decimal units, the annual value in percent is $100[\prod_{m=1}^{12}(1+f_m)-1]$.
+In both data frames, `date` is the first day of the month.
+The inner join keeps months that appear in both data frames, and `validate="1:1"` checks that neither has more than one row per month.
+I use the keys of `factor_columns` to select the four factors to compound and the values to name the resulting columns.
+After dropping months with a missing value for any of the four factors, I keep only calendar years with 12 observations.
+
+For a factor with monthly returns $f_m$ in decimal form, the annual return is $\prod_{m=1}^{12}(1+f_m)-1$.
 Compounding the monthly factors gives a closer match to the four-factor alphas in BEM Table 5.9.^[
     Using the annual portfolio returns printed in BEM Table 5.3, the June 2014 compounded factors give a spread alpha of $-5.65\%$ per year, compared with $-5.66\%$ in BEM Table 5.9.
     Across all eight alphas, the mean absolute error is $0.05$ percentage points, compared with $0.35$ percentage points using the published annual factors from July 2016 for the three factors and December 2024 for momentum.
 ]
 
-We could write `((pl.col(factor_columns) + 1).product() - 1) * 100` in the call to `.agg()` below.
-I find the method chain easier to read because I can follow the calculation from left to right without keeping track of nested parentheses.
+We could write `(pl.col(factor_columns) + 1).product() - 1` in the call to `.agg()` below.
+I find the method chain easier to read because I can follow the calculation from left to right.
 For each factor, `.add(1)` converts the monthly returns to gross returns, `.product()` multiplies them together, and `.sub(1)` gives the annual return in decimal form.
-
-I use `.mul(100)` to put the factor returns in the same units as the portfolio excess returns, which are already in percentage points.
-If I left the factor returns in decimal form, the estimated factor loadings in @tbl-bem5-risk-adjusted would be 100 times as large.
 
 ```{python}
 factor_columns = {"mktrf": "MKT", "smb": "SMB", "hml": "HML", "mom": "MOM"}
@@ -55,7 +56,7 @@ factors = (
     .drop_nulls(factor_columns)
     .group_by(pl.col("date").dt.year().alias("Holding year"))
     .agg(
-        pl.col(factor_columns).add(1).product().sub(1).mul(100),
+        pl.col(factor_columns).add(1).product().sub(1),
         months=pl.len(),
     )
     .filter(pl.col("months") == 12)
@@ -63,6 +64,17 @@ factors = (
     .rename(factor_columns)
     .sort("Holding year")
 )
+```
+
+Each row of `factors` now gives the four returns for one holding year.
+For example, I use the row for 1989 with the returns on portfolios formed at the end of December 1988.
+
+I use [`build_annual_panel()`](eap_pl/reference/build_annual_panel.html) to assemble the data for BEM's methodologies sample, as described in @sec-summary-characteristics.
+For each stock-year with a December beta estimate, the panel includes that beta, market capitalization and its log, the signed book-to-market ratio, and the following calendar year's excess return when available.
+I keep both the stock excess returns (`excess`) and the factor returns in decimal form throughout the analysis.
+
+```{python}
+annual_panel = build_annual_panel(vintage=vintage)
 ```
 
 ## Univariate Portfolio Analysis {#univariate-sorts}
@@ -350,12 +362,15 @@ beta_returns = (
 ```
 
 Each row of `beta_returns` represents one formation year and beta portfolio.
-The columns `EW` and `VW` give the equal- and value-weighted excess returns for the following year, in percentage points.
+The columns `EW` and `VW` give the equal- and value-weighted excess returns for the following year.
 The first seven rows in year and portfolio order show all seven portfolios formed at the end of 1988.
 
 ```{python}
-beta_returns.sort("year", "portfolio").show(7, float_precision=2)
+beta_returns.sort("year", "portfolio").show(7, float_precision=4)
 ```
+
+For example, the equal-weighted excess return on portfolio 1 in 1989 was −0.0097, or −0.97%.
+I multiply returns by 100 when displaying them in the tables and figures below.
 
 Each point in @fig-bem5-beta-weights pairs an equal-weighted return from @tbl-bem5-equal with the value-weighted return for the same portfolio and holding year in @tbl-bem5-value.
 Points below the dashed line have higher equal-weighted returns.
@@ -368,7 +383,10 @@ Points below the dashed line have higher equal-weighted returns.
 
 (
     beta_returns
-    .with_columns(pl.col("portfolio").cast(pl.String))
+    .with_columns(
+        pl.col("portfolio").cast(pl.String),
+        pl.col("EW", "VW").mul(100),
+    )
     .ggplot(aes(x="EW", y="VW", color="portfolio"))
     .geom_abline(slope=1, intercept=0, color="gray", linetype="dashed")
     .geom_point(alpha=0.8)
@@ -416,7 +434,7 @@ def univariate_series(cells, outcome):
     )
 
 def show_holding_year(returns):
-    """Display annual outcomes with separate formation and holding years.
+    """Display annual returns in percent with formation and holding years.
 
     Use `year` as the formation year and add one for the holding year.
     """
@@ -424,7 +442,7 @@ def show_holding_year(returns):
         returns
         .select(pl.col("year").alias("$t$"),
                 pl.col("year").add(1).alias("$t+1$"),
-                pl.exclude("year"))
+                pl.exclude("year").mul(100))
         .eap.show_table()
     )
 
@@ -552,7 +570,7 @@ beta_means = fit_univariate_portfolios(beta_returns, outcome="EW")
 rows = {"": ["Average", "Standard error", "*t*-statistic", "*p*-value"]}
 for column, fit in beta_means.items():
     rows[column] = [
-        fit.params["Intercept"], fit.std_errors["Intercept"],
+        100 * fit.params["Intercept"], 100 * fit.std_errors["Intercept"],
         fit.tvalues["Intercept"], fit.pvalues["Intercept"],
     ]
 pl.DataFrame(rows).eap.show_table()
@@ -576,6 +594,7 @@ The high-beta portfolio underperforms by 6.05 percentage points per year on aver
 
 Given a mean return and its standard error, we can calculate the $t$-statistic for a test of zero mean return.
 BEM therefore summarize @tbl-bem5-inference more compactly in @tbl-bem5-beta-summary, retaining just the mean and its $t$-statistic for each column [-@bali2016, pp. 45–46].
+I use [`format_fit()`](eap_pl/reference/format_fit.html) with `scale=100` to display the mean in percent and leave the $t$-statistic unchanged.
 
 ::: {#tbl-bem5-beta-summary}
 
@@ -583,7 +602,7 @@ BEM therefore summarize @tbl-bem5-inference more compactly in @tbl-bem5-beta-sum
 #| code-fold: true
 
 pl.DataFrame({
-    column: [format_fit(fit, "Intercept")]
+    column: [format_fit(fit, "Intercept", scale=100)]
     for column, fit in beta_means.items()
 }).eap.show_table()
 ```
@@ -616,6 +635,7 @@ for portfolio in portfolio_columns:
     })
 (
     pl.DataFrame(return_intervals)
+    .with_columns(pl.col("mean", "lower", "upper").mul(100))
     .ggplot(aes(x="portfolio", y="mean"))
     .geom_hline(yintercept=0, linetype="dashed", color="gray")
     .geom_errorbar(
@@ -820,7 +840,7 @@ pl.DataFrame(
     [
         [
             variable_labels[variable],
-            *[format_fit(fit, "Intercept") for fit in fits.values()],
+            *[format_fit(fit, "Intercept", scale=100) for fit in fits.values()],
         ]
         for variable, fits in univariate_means.items()
     ],
@@ -849,7 +869,7 @@ sort_order = pl.col("sort_variable").cast(pl.Enum(sort_labels.values()))
 mean_sort_returns = (
     annual_sort_returns.group_by("sort_variable", "portfolio")
     .agg(pl.col("excess").mean())
-    .with_columns(sort_order)
+    .with_columns(sort_order, pl.col("excess").mul(100))
 )
 (
     mean_sort_returns
@@ -882,7 +902,7 @@ The line inside each box marks the median stock return, and the diamond marks th
 
 (
     stock_sort_returns
-    .with_columns(sort_order)
+    .with_columns(sort_order, pl.col("excess").mul(100))
     .ggplot(aes(x="portfolio", y="excess"))
     .geom_hline(yintercept=0, color="gray", linetype="dashed")
     .geom_boxplot(
@@ -962,8 +982,10 @@ for model, terms in factor_models.items():
         label = (
             intercept_label if term == "Intercept" else f"*β*<sub>{term}</sub>"
         )
+        scale = 100 if term == "Intercept" else 1
         rows.append([
-            model, label, *[format_fit(fit, term) for fit in fits.values()],
+            model, label,
+            *[format_fit(fit, term, scale=scale) for fit in fits.values()],
         ])
 
 (
@@ -1191,18 +1213,23 @@ def cap_label(group, *, spread="Diff"):
     return f"*MktCap* {suffix}"
 
 
-def show_beta_grid(grid, *, holding=False):
-    """Display market-cap quartiles in rows and beta groups in columns."""
+def show_beta_grid(grid, *, holding_returns=False):
+    """Display market-cap quartiles in rows and beta groups in columns.
+
+    For holding returns, show both years and express returns in percent.
+    """
     labels = {k: cap_label(k) for k in range(1, 7)}
     year_columns = []
     if "year" in grid.columns:
         year = pl.col("year")
-        period = pl.format("{}/{}", year, year + 1) if holding else year
-        heading = "$t/t+1$" if holding else "$t$"
+        period = pl.format("{}/{}", year, year + 1) if holding_returns else year
+        heading = "$t/t+1$" if holding_returns else "$t$"
         year_columns = [
             pl.when(pl.col("target") == 1).then(period).alias(heading)
         ]
     values = [name for name in grid.columns if name not in ("year", "target")]
+    if holding_returns:
+        grid = grid.with_columns(pl.col(values).mul(100))
     (
         grid.select(
             *year_columns, pl.col("target").replace_strict(labels).alias(""),
@@ -1353,7 +1380,7 @@ independent_returns = bivariate_returns(independent)
 ```{python}
 #| code-fold: true
 
-show_beta_grid(independent_returns, holding=True)
+show_beta_grid(independent_returns, holding_returns=True)
 ```
 
 Bivariate Independent-Sort Portfolio Excess Returns
@@ -1400,7 +1427,7 @@ def show_grid_fits(fits, *, dependent=False):
             cap_label(group) if model == "Excess return" else "",
             label,
             *[
-                format_fit(fits[group, model][column], "Intercept")
+                format_fit(fits[group, model][column], "Intercept", scale=100)
                 for column in columns
             ],
         ]
@@ -1438,8 +1465,9 @@ rows = []
 for group in range(1, 7):
     fits = independent_fits[group, "FFC"]
     row = [
-        format_fit(fits[c], "Intercept") if c in ["Diff", "Avg"] or group > 4
-        else f"{fits[c].params['Intercept']:.2f}"
+        format_fit(fits[c], "Intercept", scale=100)
+        if c in ["Diff", "Avg"] or group > 4
+        else f"{100 * fits[c].params['Intercept']:.2f}"
         for c in [*control_ports, "Diff", "Avg"]
     ]
     if group == 6:
@@ -1488,7 +1516,7 @@ def show_spreads(results, label):
             variable_labels[variable] if model == "Excess return" else "",
             statistic,
             *[
-                format_fit(fits[5, model][column], "Intercept")
+                format_fit(fits[5, model][column], "Intercept", scale=100)
                 for column in columns
             ],
         ]
@@ -1532,7 +1560,7 @@ def show_average_portfolios(results, label):
             variable_labels[variable] if model == "Excess return" else "",
             statistic,
             *[
-                format_fit(fits[group, model]["Avg"], "Intercept")
+                format_fit(fits[group, model]["Avg"], "Intercept", scale=100)
                 for group in range(1, 6)
             ],
         ]
@@ -1784,7 +1812,7 @@ dependent_returns = bivariate_returns(dependent, dependent=True)
 ```{python}
 #| code-fold: true
 
-show_beta_grid(dependent_returns.drop("Diff"), holding=True)
+show_beta_grid(dependent_returns.drop("Diff"), holding_returns=True)
 ```
 
 Bivariate Dependent-Sort Mean Values
@@ -1834,7 +1862,7 @@ rows = [
         cap_label(group),
         *[
             format(
-                dependent_fits[group, "Excess return"][column]
+                100 * dependent_fits[group, "Excess return"][column]
                 .params["Intercept"],
                 ".2f",
             )
@@ -1847,7 +1875,7 @@ rows += [
     [
         label,
         *[
-            format_fit(dependent_fits[5, model][column], "Intercept")
+            format_fit(dependent_fits[5, model][column], "Intercept", scale=100)
             for column in columns
         ],
     ]

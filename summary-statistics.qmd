@@ -251,7 +251,9 @@ risk_free = (
 )
 ```
 
-Subtract the annual risk-free return from the stock return and express the difference in percentage points.
+Subtract the annual risk-free return from the stock return.
+Both gross returns include the initial investment of one dollar, which cancels when we take the difference.
+I keep `excess` in decimal form, so a value of 0.05 represents an excess return of 5%.
 Subtracting one from the holding year aligns the return with the characteristics measured the preceding December.
 For example, the return earned in 1989 is joined to the stock's 1988 characteristics.
 
@@ -262,7 +264,7 @@ next_year = (
     .select(
         "permno",
         year=pl.col("year") - 1,
-        excess=100 * (pl.col("gross_stock") - pl.col("gross_rf")),
+        excess=pl.col("gross_stock") - pl.col("gross_rf"),
     )
 )
 ```
@@ -312,15 +314,22 @@ all_stats = (
 )
 ```
 
+In @tbl-bem2-characteristics, I multiply the mean, standard deviation, and quantiles of `excess` (including the minimum and maximum) by 100 to report them in percent.
+The units of measurement have no effect on skewness, kurtosis, or the observation count.
+
 ```{python}
 #| label: tbl-bem2-characteristics
 #| tbl-cap: Average annual summary statistics for stock characteristics and next-year returns (BEM Table 2.3)
 #| code-fold: true
 
+return_stats = pl.exclude("Measure", "Skew", "Kurt", "n")
 table_2_3 = (
     pl.DataFrame({"Measure": variables})
     .join(all_stats, on="Measure", maintain_order="left")
     .with_columns(
+        pl.when(pl.col("Measure") == "excess")
+        .then(return_stats.mul(100))
+        .otherwise(return_stats),
         pl.col("n").round().cast(pl.Int64),
         pl.col("Measure").replace({
             "MktCap": "Market cap",
