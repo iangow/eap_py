@@ -11,9 +11,7 @@ import numpy as np
 import polars as pl
 from plotnine_polars import aes, element_blank
 
-from eap_pl import (
-    as_eager, build_annual_panel, format_fit, frame_like, get_ff_factors, hac,
-)
+from eap_pl import build_annual_panel, format_fit, get_ff_factors, hac
 ```
 
 In Chapter 5, @bali2016 use portfolio sorts to study how next year's excess return varies with beta, market capitalization, and book-to-market.
@@ -43,7 +41,7 @@ Compounding the monthly factors gives a closer match to the four-factor alphas i
 ]
 
 ```{python}
-factor_columns = ["mktrf", "smb", "hml", "mom"]
+factor_columns = {"mktrf": "MKT", "smb": "SMB", "hml": "HML", "mom": "MOM"}
 factors = (
     ff3
     .join(momentum, on="date", validate="1:1")
@@ -52,7 +50,7 @@ factors = (
     .agg(((pl.col(factor_columns) + 1).product() - 1) * 100, months=pl.len())
     .filter(pl.col("months") == 12)
     .drop("months")
-    .rename({"mktrf": "MKT", "smb": "SMB", "hml": "HML", "mom": "MOM"})
+    .rename(factor_columns)
     .sort("Holding year")
 )
 ```
@@ -114,30 +112,16 @@ The `"averaged_inverted_cdf"` method rounds $np=5{,}927.4$ up to rank 5,928 and 
 At the two decimal places used in @tbl-bem5-breakpoints, both rules give $1.52$.
 
 BEM use $\operatorname{Pctl}$ for the sample percentile and leave the choice of rule unspecified [-@bali2016, p. 35].
-For Table 3 of *Charting by Machines*, Murray, Xia, and Xiao calculate monthly deciles of forecast returns using NYSE stocks as the reference sample.
-In Murray's [R package](https://data.mendeley.com/datasets/x63r376783/2), `MurrayFin`, the function `portbkpts.fun()` calls R's `quantile()` with its default type-7 rule, the same rule NumPy calls `"linear"`.
-
-In its online beta-sort example, Tidy Finance [@Scheuch2024] calculates monthly decile breakpoints from the lagged betas of all eligible stocks.
-The R code calls `quantile()` with its default method, and [the Python code](https://www.tidy-finance.org/chapters/univariate-portfolio-sorts.html#functional-programming-for-portfolio-sorts) uses the same linear interpolation in `qcut()` from Polars.
-
-Open Source Asset Pricing [@chenZimmermann2022] also uses R's default `quantile()` for continuous single sorts.
-By default, all stocks with an eligible signal enter the monthly breakpoint calculation.
-With `q_filt="NYSE"`, only NYSE stocks set the cutoffs.
-When several breakpoints are requested and the lowest and highest coincide, [the code](https://github.com/OpenSourceAP/CrossSection/blob/cf08eb9ad47e4a07466a966ad530ad24d57e7cb3/Portfolios/Code/01_PortfolioFunction.R#L121-L158) drops that month's breakpoint estimates.
-
-The `breakpoints()` function below accepts the same method names as `np.quantile()`.
-I use its default, `quantile_method="linear"`, for the beta breakpoints.
-To use type 2, pass `quantile_method="averaged_inverted_cdf"`.^[To reproduce Stata's `_pctile` cutoffs, use `quantile_method="stata"`.]
-The [`eap_pl` quantile reference](eap_pl/reference/EAPExprNamespace.quantile.html) lists the available methods.
+I use linear interpolation (type 7) to calculate the six beta breakpoints each December.^[
+    Murray's [`MurrayFin` package](https://data.mendeley.com/datasets/x63r376783/2), [Tidy Finance](https://www.tidy-finance.org/chapters/univariate-portfolio-sorts.html#functional-programming-for-portfolio-sorts) [@Scheuch2024], and [Open Source Asset Pricing](https://github.com/OpenSourceAP/CrossSection/blob/cf08eb9ad47e4a07466a966ad530ad24d57e7cb3/Portfolios/Code/01_PortfolioFunction.R#L121-L158) [@chenZimmermann2022] also use linear interpolation for univariate sorts.
+    The reference samples can differ.
+    For example, in Table 3 of *Charting by Machines*, Murray, Xia, and Xiao use only NYSE stocks to set the breakpoints.
+]
 
 ```{python}
-def breakpoints(
-    stocks, variable, probabilities, by, *, quantile_method="linear",
-):
+def breakpoints(stocks, variable, probabilities, by):
     return stocks.group_by(by).agg(
-        pl.col(variable)
-        .eap.quantile(p, method=quantile_method)
-        .alias(f"{p:.0%}")
+        pl.col(variable).quantile(p, interpolation="linear").alias(f"{p:.0%}")
         for p in probabilities
     )
 
@@ -145,6 +129,8 @@ seven_way = [.10, .20, .40, .60, .80, .90]
 beta_stocks = annual_panel.filter(pl.col("Beta").is_finite())
 beta_breaks = breakpoints(beta_stocks, "Beta", seven_way, ["year"])
 ```
+
+For other percentile rules, the `eap_pl` package provides [`.eap.quantile()`](eap_pl/reference/EAPExprNamespace.quantile.html), which accepts the same method names as `np.quantile()`.
 
 ::: {#tbl-bem5-breakpoints}
 
@@ -154,7 +140,12 @@ beta_breaks = breakpoints(beta_stocks, "Beta", seven_way, ["year"])
 break_labels = {
     f"{p:.0%}": f"$B_{{{k},t}}$" for k, p in enumerate(seven_way, 1)
 }
-beta_breaks.sort("year").rename({"year": "$t$", **break_labels}).eap.show_table()
+(
+    beta_breaks
+    .sort("year")
+    .rename({"year": "$t$", **break_labels})
+    .eap.show_table()
+)
 ```
 
 Univariate Breakpoints for $\beta$-Sorted Portfolios
@@ -182,24 +173,11 @@ $$ {#eq-bem5-membership}
 BEM include both endpoints because two consecutive breakpoints can coincide [-@bali2016, sec. 5.1.2].
 For example, if the 30th and 40th percentiles of past returns are both zero, sending stocks at the breakpoint only up or only down leaves the fourth decile empty.
 With inclusive endpoints, stocks with zero past returns enter the fourth decile and can also enter neighboring deciles.
-BEM recommend checking whether the overlapping memberships affect the conclusions.
-
-The *Charting by Machines* sort also includes both endpoints.
-Its call to `ports.fun()` uses the defaults `tiesbelow=TRUE` and `tiesabove=TRUE`, so `portnums.fun()` puts a stock exactly on a cutoff in both adjacent portfolios.
-Here I use `assign_ties="both"` in `assign_portfolio()` to follow BEM's stated membership rule.
-The function defaults to `assign_ties="lower"`.
-
-The Tidy Finance median split sends stocks at the median to the lower portfolio in both languages.
-For the general sort, the Python example keeps stocks at a breakpoint in the lower portfolio (`qcut()`), while the R example assigns them to the higher portfolio (`findInterval()`).
-The `tidyfinance` R package follows the latter convention.
-[Book discussion](https://www.tidy-finance.org/chapters/univariate-portfolio-sorts.html) and [R package vignette](https://cran.r-project.org/web/packages/tidyfinance/vignettes/tidyfinance.html#construction-conventions).
-
-Open Source Asset Pricing assigns stocks from all eligible exchanges even when the cutoffs come from NYSE stocks alone.
-Its continuous single-sort code assigns a stock exactly on the lowest breakpoint to the bottom portfolio.
-At each distinct higher breakpoint, it assigns the stock to the higher portfolio.
-`assign_ties="lower"` reproduces this rule for a single breakpoint.
-For several breakpoints, use `assign_ties="upper"` and move stocks exactly on the lowest breakpoint back to the bottom portfolio.
-[Portfolio assignment code](https://github.com/OpenSourceAP/CrossSection/blob/cf08eb9ad47e4a07466a966ad530ad24d57e7cb3/Portfolios/Code/01_PortfolioFunction.R#L160-L184).
+BEM recommend checking whether the overlapping memberships affect the conclusions.^[
+    The sort in *Charting by Machines* also includes both endpoints.
+    In [Tidy Finance's general univariate sort](https://www.tidy-finance.org/chapters/univariate-portfolio-sorts.html), the Python example assigns a stock on a breakpoint to the lower portfolio and the R example assigns it to the higher one.
+    [Open Source Asset Pricing](https://github.com/OpenSourceAP/CrossSection/blob/cf08eb9ad47e4a07466a966ad530ad24d57e7cb3/Portfolios/Code/01_PortfolioFunction.R#L160-L184) assigns ties to the lower portfolio at the first breakpoint and to the higher portfolio at each distinct breakpoint above it.
+]
 
 Suppose we sort three stocks into three portfolios and both breakpoints equal 1.
 First join each stock to its formation year's breakpoints.
@@ -218,7 +196,6 @@ For each stock, compare its `beta` with each breakpoint.
 Casting the comparisons to integers turns each true result into 1 and each false result into 0, so `sum_horizontal()` counts the breakpoints that satisfy the comparison.
 Adding one to the count of breakpoints strictly below `beta` gives the first eligible portfolio.
 Including breakpoints equal to `beta` gives the last eligible portfolio.
-These are the portfolio numbers used by `assign_ties="lower"` and `assign_ties="upper"`, respectively.
 
 ```{python}
 x = pl.col("beta")
@@ -240,7 +217,7 @@ last_portfolio = 1 + pl.sum_horizontal(
 )
 ```
 
-With `assign_ties="both"`, keep every portfolio from the first to the last.
+To follow BEM's rule, keep every portfolio from the first to the last.
 Since `pl.int_ranges()` excludes its stop, add one to `last_portfolio`.
 Use `.explode()` to turn the list of portfolio numbers into one row per membership.
 The stock with a `beta` of 1 enters all three portfolios.
@@ -255,20 +232,12 @@ The stock with a `beta` of 1 enters all three portfolios.
 )
 ```
 
-The function below applies the same steps to each annual sort.
+The `assign_portfolio()` function applies the same steps to each annual sort.
 The `by` argument lists the columns that identify the group, and the remaining columns in `breaks` supply the cutoffs.
-The function selects the expression for the requested tie rule, drops the breakpoint columns after assignment, and expands the portfolio lists when the rule is `"both"`.^[
-    The chapter version expects complete sort values and precomputed breakpoints, with cutoff columns named separately from the stock columns.
-    Elsewhere in the book I use [`eap_pl.assign_portfolio()`](eap_pl/reference/assign_portfolio.html), which gives a null assignment when a sort value or breakpoint is missing.
-]
-The stocks and the breakpoints can each be supplied as a `DataFrame` or a `LazyFrame`.
-I use [`frame_like(breaks, stocks)`](eap_pl/reference/frame_like.html) to give the breakpoints the same frame type as the stocks before the join.
 
 ```{python}
-def assign_portfolio(
-    stocks, variable, breaks, by, *, label="portfolio", assign_ties="lower",
-):
-    cutoffs = [name for name in breaks.collect_schema().names() if name not in by]
+def assign_portfolio(stocks, variable, breaks, by, *, label="portfolio"):
+    cutoffs = [name for name in breaks.columns if name not in by]
     x = pl.col(variable)
     first_portfolio = 1 + pl.sum_horizontal(
         (x > pl.col(cutoff)).cast(pl.Int32) for cutoff in cutoffs
@@ -276,28 +245,27 @@ def assign_portfolio(
     last_portfolio = 1 + pl.sum_horizontal(
         (x >= pl.col(cutoff)).cast(pl.Int32) for cutoff in cutoffs
     )
-    assignments = {
-        "lower": first_portfolio,
-        "upper": last_portfolio,
-        "both": pl.int_ranges(
-            first_portfolio, last_portfolio + 1, dtype=pl.Int32,
-        ),
-    }
-    members = (
-        stocks
-        .join(frame_like(breaks, stocks), on=by, validate="m:1", maintain_order="left")
-        .with_columns(assignments[assign_ties].alias(label))
-        .drop(cutoffs)
+    portfolios = pl.int_ranges(
+        first_portfolio, last_portfolio + 1, dtype=pl.Int32,
     )
-    return members.explode(label) if assign_ties == "both" else members
+    return (
+        stocks
+        .join(breaks, on=by, validate="m:1", maintain_order="left")
+        .with_columns(portfolios.alias(label))
+        .drop(cutoffs)
+        .explode(label)
+    )
 ```
+
+The `eap_pl` package also provides [`assign_portfolio()`](eap_pl/reference/assign_portfolio.html).^[
+    To reproduce BEM's rule with the package function, use `assign_ties="both"`.
+    The default, `assign_ties="lower"`, assigns a stock on a breakpoint to the lower portfolio.
+]
 
 For the annual beta sort, I use the breakpoints from each stock's formation year.
 
 ```{python}
-beta_members = assign_portfolio(
-    beta_stocks, "Beta", beta_breaks, ["year"], assign_ties="both",
-)
+beta_members = assign_portfolio(beta_stocks, "Beta", beta_breaks, ["year"])
 ```
 
 A stock whose beta equals a breakpoint counts in both adjacent portfolios in @tbl-bem5-counts.^[
@@ -428,7 +396,7 @@ def univariate_series(cells, outcome):
     """
     return (
         cells
-        .pivot(on="portfolio", on_columns=range(1, 8), index="year", values=outcome)
+        .pivot(on="portfolio", index="year", values=outcome)
         .sort("year")
         .select(
             "year",
@@ -443,7 +411,7 @@ def show_holding_year(returns):
     Use `year` as the formation year and add one for the holding year.
     """
     (
-        as_eager(returns)
+        returns
         .select(pl.col("year").alias("$t$"),
                 pl.col("year").add(1).alias("$t+1$"),
                 pl.exclude("year"))
@@ -515,7 +483,7 @@ def fit_portfolios(returns, columns, model="Excess return"):
     Return the fits keyed by outcome column.
     """
     terms = factor_models[model]
-    sample = as_eager(returns.sort("year"))
+    sample = returns.sort("year")
     if terms:
         sample = (
             sample
@@ -545,7 +513,7 @@ def fit_univariate_portfolios(returns, outcome, model="Excess return"):
     Match portfolios 7 and 1 by year before subtracting their outcomes.
     Return the fits keyed by portfolio label and `7–1`.
     """
-    groups = as_eager(returns).partition_by("portfolio", as_dict=True)
+    groups = returns.partition_by("portfolio", as_dict=True)
     high = groups[(7,)].select("year", outcome)
     low = groups[(1,)].select("year", low=pl.col(outcome))
     spread = (
@@ -640,7 +608,9 @@ for portfolio in portfolio_columns:
     pl.DataFrame(return_intervals)
     .ggplot(aes(x="portfolio", y="mean"))
     .geom_hline(yintercept=0, linetype="dashed", color="gray")
-    .geom_errorbar(aes(ymin="lower", ymax="upper"), width=0.15, color="#6290a0")
+    .geom_errorbar(
+        aes(ymin="lower", ymax="upper"), width=0.15, color="#6290a0",
+    )
     .geom_line(aes(group=1), color="#15627c")
     .geom_point(color="#15627c", size=2.5)
     .labs(x="Beta portfolio (low to high)", y="Mean annual excess return (%)")
@@ -712,7 +682,10 @@ facet_labels = {
 (
     beta_characteristics
     .rename(facet_labels)
-    .unpivot(index=["year", "portfolio"], variable_name="characteristic", value_name="value")
+    .unpivot(
+        index=["year", "portfolio"],
+        variable_name="characteristic", value_name="value",
+    )
     .with_columns(
         pl.col("portfolio").cast(pl.String),
         pl.col("characteristic").cast(pl.Enum(facet_labels.values())),
@@ -721,7 +694,9 @@ facet_labels = {
     .geom_boxplot(
         fill="#c8e1e8", color="#15627c", outlier_size=1.4, outlier_alpha=0.55,
     )
-    .stat_summary(fun_y=lambda x: x.mean(), geom="point", shape="D", color="#753516")
+    .stat_summary(
+        fun_y=lambda x: x.mean(), geom="point", shape="D", color="#753516",
+    )
     .facet_wrap("characteristic", ncol=1, scales="free_y")
     .labs(x="Beta portfolio (low to high)", y="")
     .theme_minimal()
@@ -773,9 +748,7 @@ For book-to-market I use the signed ratio from @sec-summary-characteristics.
 def univariate_sort(variable):
     stocks = annual_panel.filter(pl.col(variable).is_finite())
     breaks = breakpoints(stocks, variable, seven_way, ["year"])
-    return assign_portfolio(
-        stocks, variable, breaks, ["year"], assign_ties="both",
-    )
+    return assign_portfolio(stocks, variable, breaks, ["year"])
 
 sort_labels = {"Beta": "Beta", "MktCap": "Market cap", "BM": "Book-to-market"}
 stock_returns = []
@@ -883,12 +856,16 @@ The line inside each box marks the median stock return, and the diamond marks th
     .ggplot(aes(x="portfolio", y="excess"))
     .geom_hline(yintercept=0, color="gray", linetype="dashed")
     .geom_boxplot(
-        aes(group="portfolio"), fill="#c8e1e8", color="#15627c", outlier_shape="",
+        aes(group="portfolio"), fill="#c8e1e8", color="#15627c",
+        outlier_shape="",
     )
     .geom_point(data=mean_sort_returns, shape="D", color="#753516")
     .facet_wrap("sort_variable", ncol=1)
     .scale_x_continuous(breaks=range(1, 8))
-    .labs(x="Portfolio (low to high within each sort)", y="Next-year excess return (%)")
+    .labs(
+        x="Portfolio (low to high within each sort)",
+        y="Next-year excess return (%)",
+    )
     .theme_minimal()
     .add_theme(figure_size=(7.5, 7.5), panel_grid_major_x=element_blank())
 )
@@ -952,7 +929,9 @@ for model, terms in factor_models.items():
     )
     intercept_label = "Excess return" if model == "Excess return" else "*α*"
     for term in ["Intercept", *terms]:
-        label = intercept_label if term == "Intercept" else f"*β*<sub>{term}</sub>"
+        label = (
+            intercept_label if term == "Intercept" else f"*β*<sub>{term}</sub>"
+        )
         rows.append([
             model, label, *[format_fit(fit, term) for fit in fits.values()],
         ])
@@ -1019,16 +998,14 @@ def bivariate_sort(first, second, *, dependent=False):
     )
     first_breaks = breakpoints(stocks, first, [.30, .70], ["year"])
     first_groups = assign_portfolio(
-        stocks, first, first_breaks, ["year"],
-        label="control", assign_ties="both",
+        stocks, first, first_breaks, ["year"], label="control",
     )
 
     by = ["year", "control"] if dependent else ["year"]
     breakpoint_sample = first_groups if dependent else stocks
     second_breaks = breakpoints(breakpoint_sample, second, [.25, .50, .75], by)
     members = assign_portfolio(
-        first_groups, second, second_breaks, by,
-        label="target", assign_ties="both",
+        first_groups, second, second_breaks, by, label="target",
     )
     return members, first_breaks, second_breaks
 
@@ -1076,7 +1053,7 @@ Pivot the portfolio cells so that the beta groups are columns and the market-cap
 def control_grid(cells, value):
     return (
         cells
-        .pivot(on="control", on_columns=[1, 2, 3], index=["year", "target"], values=value)
+        .pivot(on="control", index=["year", "target"], values=value)
         .sort("year", "target")
         .select("year", "target", *control_ports)
     )
@@ -1093,15 +1070,16 @@ def cap_label(group, *, spread="Diff"):
 
 
 def show_beta_grid(grid, *, holding=False):
-    """Display market-cap quartiles down the rows and beta groups across columns."""
-    grid = as_eager(grid)
+    """Display market-cap quartiles in rows and beta groups in columns."""
     labels = {k: cap_label(k) for k in range(1, 7)}
     year_columns = []
     if "year" in grid.columns:
         year = pl.col("year")
         period = pl.format("{}/{}", year, year + 1) if holding else year
         heading = "$t/t+1$" if holding else "$t$"
-        year_columns = [pl.when(pl.col("target") == 1).then(period).alias(heading)]
+        year_columns = [
+            pl.when(pl.col("target") == 1).then(period).alias(heading)
+        ]
     values = [name for name in grid.columns if name not in ("year", "target")]
     (
         grid.select(
@@ -1187,7 +1165,8 @@ pl.DataFrame({
     r"$\cdots$": [r"$\cdots$", r"$\ddots$", r"$\cdots$", r"$\cdots$"],
     r"$X1\ n_{P1}$": [
         r"$\bar{Y}_{n_{P1},1,t}=B$", r"$\vdots$",
-        r"$\bar{Y}_{n_{P1},n_{P2},t}=D$", r"$\bar{Y}_{n_{P1},\mathrm{Diff},t}=D-B$",
+        r"$\bar{Y}_{n_{P1},n_{P2},t}=D$",
+        r"$\bar{Y}_{n_{P1},\mathrm{Diff},t}=D-B$",
     ],
     r"$X1\ \mathrm{Diff}$": [
         r"$\bar{Y}_{\mathrm{Diff},1,t}=B-A$", r"$\vdots$",
@@ -1217,7 +1196,6 @@ def bivariate_returns(members, *, dependent=False):
     )
     grid = control_grid(cells, "excess")
     control_returns = pl.col(control_ports)
-    target_type = grid.collect_schema()["target"]
     spread = (
         grid
         .group_by("year")
@@ -1225,19 +1203,18 @@ def bivariate_returns(members, *, dependent=False):
             control_returns.filter(pl.col("target") == 4).first()
             - control_returns.filter(pl.col("target") == 1).first()
         )
-        .with_columns(target=pl.lit(5, dtype=target_type))
+        .with_columns(target=pl.lit(5))
     )
 
-    columns = ["year", "target", *control_ports]
-    rows = [grid, spread.select(columns)]
+    rows = [grid, spread.select(grid.columns)]
     if not dependent:
         average = (
             grid
             .group_by("year")
             .agg(pl.col(control_ports).mean())
-            .with_columns(target=pl.lit(6, dtype=target_type))
+            .with_columns(target=pl.lit(6))
         )
-        rows.append(average.select(columns))
+        rows.append(average.select(grid.columns))
     return (
         pl.concat(rows)
         .sort("year", "target")
@@ -1272,7 +1249,6 @@ For each market-cap group, fit the models to the portfolios in that row and to t
 
 ```{python}
 def grid_fits(returns):
-    returns = as_eager(returns)
     columns = [*control_ports, "Diff", "Avg"]
     return {
         (group, model): fit_portfolios(
@@ -1825,7 +1801,7 @@ def average_capitalization(members):
         .agg(pl.col("MktCap").mean())
         .group_by("control", "target")
         .agg(pl.col("MktCap").mean())
-        .pivot(on="control", on_columns=[1, 2, 3], index="target", values="MktCap")
+        .pivot(on="control", index="target", values="MktCap")
         .sort("target")
         .select("target", *control_ports)
     )
@@ -1839,7 +1815,9 @@ dependent_caps = average_capitalization(dependent)
 ```{python}
 #| code-fold: true
 
-show_beta_grid(independent_caps.with_columns(pl.col(control_ports).round().cast(pl.Int64)))
+show_beta_grid(
+    independent_caps.with_columns(pl.col(control_ports).round().cast(pl.Int64))
+)
 ```
 
 Bivariate Independent-Sort Portfolio Average *MktCap*
@@ -1853,7 +1831,9 @@ Entries average the annual mean market capitalization of stocks in each portfoli
 ```{python}
 #| code-fold: true
 
-show_beta_grid(dependent_caps.with_columns(pl.col(control_ports).round().cast(pl.Int64)))
+show_beta_grid(
+    dependent_caps.with_columns(pl.col(control_ports).round().cast(pl.Int64))
+)
 ```
 
 Bivariate Dependent-Sort Portfolio Average *MktCap*

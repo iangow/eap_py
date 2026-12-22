@@ -4,6 +4,9 @@ Put each sentence on its own source line in Markdown and Quarto prose.
 Use blank lines to separate paragraphs.
 Embed hyperlinks in the words of the sentence that the source supports.
 When introducing an `eap_pl` function, link its name to its documentation in `eap_pl/reference/`.
+When showing how a function works in the book, keep the example to the cases used in the chapter.
+If `eap_pl` provides a version of the function, mention it and link to it just after the example.
+Use a brief footnote for extra arguments or different defaults that readers need to reproduce the example.
 Use straight quotation marks and apostrophes in the source and let the renderer supply typographic quotes.
 
 # Polars functions
