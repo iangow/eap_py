@@ -43,6 +43,7 @@ from ._portfolio_tables import (
 from ._portfolios import (
     assign_portfolio,
     bivariate_months,
+    bivariate_sort,
     decile_estimates,
     fama_macbeth,
     hac,
@@ -71,6 +72,7 @@ __all__ = [
     "assign_portfolio",
     "bivariate_months",
     "bivariate_panel",
+    "bivariate_sort",
     "build_annual_panel",
     "build_bm",
     "build_book_to_market",

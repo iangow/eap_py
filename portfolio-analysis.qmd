@@ -985,32 +985,35 @@ $$ {#eq-bem5-second-breaks}
 
 I use the 30th and 70th percentiles for beta and the 25th, 50th, and 75th percentiles for market capitalization.
 
-Use the same percentile and membership functions as in the univariate sort.
-The second set of breakpoints is grouped only by year here.
-The dependent sort uses the same pipeline with an additional grouping key for the first portfolio.
+I start by keeping the stock-years for which we have both beta and market capitalization.
+We can form the portfolios without knowing next year's return, so I put no restriction on `excess`.
 
 ```{python}
-control_ports = ["1", "2", "3"]
-
-def bivariate_sort(first, second, *, dependent=False):
-    stocks = annual_panel.filter(
-        pl.all_horizontal(pl.col(first, second).is_finite())
-    )
-    first_breaks = breakpoints(stocks, first, [.30, .70], ["year"])
-    first_groups = assign_portfolio(
-        stocks, first, first_breaks, ["year"], label="control",
-    )
-
-    by = ["year", "control"] if dependent else ["year"]
-    breakpoint_sample = first_groups if dependent else stocks
-    second_breaks = breakpoints(breakpoint_sample, second, [.25, .50, .75], by)
-    members = assign_portfolio(
-        first_groups, second, second_breaks, by, label="target",
-    )
-    return members, first_breaks, second_breaks
-
-independent, first_breaks, second_breaks = bivariate_sort("Beta", "MktCap")
+stocks = annual_panel.filter(
+    pl.col("Beta").is_finite(), pl.col("MktCap").is_finite(),
+)
 ```
+
+I use the `breakpoints()` function from the [univariate sort](#breakpoints-and-membership) to calculate the two beta breakpoints each year.
+The result, `first_breaks`, has one row per year.
+Here is the row for 1988.
+
+```{python}
+first_breaks = breakpoints(stocks, "Beta", [.30, .70], ["year"])
+first_breaks.filter(year=1988).eap.show_table(decimals=3)
+```
+
+For the independent sort, I calculate the market-cap breakpoints using the same rows of `stocks`, again grouping only by `year`.
+Recall that we set `quartile_probs` to `[0.25, 0.50, 0.75]` earlier.
+Each row of `second_breaks` gives the three cutoffs, in millions of dollars, that apply to every stock in that year.
+
+```{python}
+second_breaks = breakpoints(stocks, "MktCap", quartile_probs, ["year"])
+second_breaks.filter(year=1988).eap.show_table()
+```
+
+Both `first_breaks` and `second_breaks` have one row per year.
+To produce @tbl-bem5-independent-breaks, I join the two data frames on `year`.
 
 ::: {#tbl-bem5-independent-breaks}
 
@@ -1047,9 +1050,88 @@ P_{j,k,t}=
 \{i:B_{2,k-1,t}\le X_{2i,t}\le B_{2k,t}\}.
 $$ {#eq-bem5-independent-membership}
 
-Pivot the portfolio cells so that the beta groups are columns and the market-cap groups are rows within each year.
+Consider three stocks with quite different betas, each with a market capitalization of about \$100 million in December 1988.
+Will all three stocks end up in the same market-cap quartile?
+
+To form the portfolios, I call `assign_portfolio()` twice, once for each characteristic.
+We saw [how this function works](#portfolio-formation) in the univariate sort.
+The first call matches each stock to the row of `first_breaks` for its formation year and puts the beta group number in a new column called `control`.
+
+To select the rows of `first_groups` to display, I put two conditions in a tuple called `three_stocks`.
+The call to `.filter(three_stocks)` keeps a row if the formation year is 1988 and the stock's CRSP identifier (`permno`) is one of the three listed below.
 
 ```{python}
+first_groups = assign_portfolio(
+    stocks, "Beta", first_breaks, ["year"], label="control",
+)
+
+three_stocks = (
+    pl.col("year") == 1988,
+    pl.col("permno").is_in([93009, 60660, 33603]),
+)
+
+(
+    first_groups
+    .filter(three_stocks)
+    .select("permno", "Beta", "MktCap", "control")
+    .sort("Beta")
+    .eap.show_table(decimals={"Beta": 3})
+)
+```
+
+For example, stock 60660 has a beta of 0.652, just below the 70th percentile (0.662).
+It falls in beta group 2, while stocks 93009 and 33603 fall in groups 1 and 3, respectively.
+
+For the second call, I pass `first_groups` to `assign_portfolio()` so that we keep each stock's beta group.
+I match on `year` alone because all three beta groups use the same market-cap breakpoints.
+The new column, `target`, gives the market-cap quartile.
+
+```{python}
+members = assign_portfolio(
+    first_groups, "MktCap", second_breaks, ["year"], label="target",
+)
+
+(
+    members
+    .filter(three_stocks)
+    .select("permno", "Beta", "MktCap", "control", "target")
+    .sort("Beta")
+    .eap.show_table(decimals={"Beta": 3})
+)
+```
+
+All three market capitalizations fall between the median (\$34.83 million) and the 75th percentile (\$159.51 million).
+So all three stocks are in market-cap quartile 3, but their different betas put them in portfolios $(1,3)$, $(2,3)$, and $(3,3)$.
+
+Each row of `members` represents one portfolio membership.
+A stock on a beta breakpoint appears twice in `first_groups`.
+Had I used `first_groups` to calculate the independent market-cap breakpoints, I would have counted that stock twice.
+
+The [`bivariate_sort()`](eap_pl/reference/bivariate_sort.html) function in `eap_pl` puts these steps together.
+It returns `members`, `first_breaks`, and `second_breaks`, in that order.
+I use the default, `dependent=False`, for the independent sort.
+As we already have both sets of breakpoints, I use `_` for each of those results and keep the memberships in `independent`.
+
+```{python}
+from eap_pl import bivariate_sort
+
+independent, _, _ = bivariate_sort(
+    annual_panel, "Beta", "MktCap", dependent=False,
+)
+```
+
+To count the stocks in each portfolio, I group the rows of `independent` by `year`, `control`, and `target` and use `.len()` to count the rows in each group.
+
+```{python}
+independent_counts = independent.group_by("year", "control", "target").len()
+```
+
+For @tbl-bem5-independent-counts, I pivot on `control` to put the beta groups in columns and the market-cap quartiles in rows.
+Our three stocks all contribute to the third row for 1988, one in each column.
+
+```{python}
+control_ports = ["1", "2", "3"]
+
 def control_grid(cells, value):
     return (
         cells
@@ -1090,7 +1172,6 @@ def show_beta_grid(grid, *, holding=False):
     )
 
 
-independent_counts = independent.group_by("year", "control", "target").len()
 show_beta_grid(control_grid(independent_counts, "len"))
 ```
 
@@ -1344,7 +1425,7 @@ To check the size effect with a different control, group on book-to-market first
 Both sets of breakpoints still use the entire cross-section of eligible stocks.
 
 ```{python}
-independent_bm_cap, _, _ = bivariate_sort("BM", "MktCap")
+independent_bm_cap, _, _ = bivariate_sort(annual_panel, "BM", "MktCap")
 bm_cap_fits = grid_fits(bivariate_returns(independent_bm_cap))
 cap_controls = {"Beta": independent_fits, "BM": bm_cap_fits}
 ```
@@ -1444,7 +1525,7 @@ Another comparison holds the control variable fixed and changes the characterist
 Here beta is the control in both sorts, and I compare the results for market capitalization and book-to-market.
 
 ```{python}
-independent_beta_bm, _, _ = bivariate_sort("Beta", "BM")
+independent_beta_bm, _, _ = bivariate_sort(annual_panel, "Beta", "BM")
 beta_bm_fits = grid_fits(bivariate_returns(independent_beta_bm))
 beta_controls = {"MktCap": independent_fits, "BM": beta_bm_fits}
 ```
@@ -1484,19 +1565,30 @@ Rows report mean excess returns and four-factor alphas in annual percent, with s
 
 ### Breakpoints {#breakpoints-within-control-groups}
 
-Start with the same beta groups.
-For each year and each beta group, calculate the market-cap quartiles within the group.
+What if we want to know how large a stock is relative to other stocks in its beta group?
+We already have the beta groups in `first_groups` from the [independent sort](#portfolio-formation-1).
+For the dependent sort, I calculate the market-cap quartiles separately within each of those groups each year.
 If $P^{(1)}_{j,t}$ is the set of stocks in beta group $j$, its market-cap breakpoint $k$ is
 
 $$
 B_{2j,k,t}=\operatorname{Pctl}_{p_{2k}}(\{X_{2i,t}:i\in P^{(1)}_{j,t}\}).
 $$ {#eq-bem5-conditional-breaks}
 
+This time I pass `first_groups` to `breakpoints()` because I need the `control` column as well as `year`.
+I use the same three probabilities as before.
+
 ```{python}
-dependent, beta_cutoffs, conditional_cutoffs = bivariate_sort(
-    "Beta", "MktCap", dependent=True,
-)
+by = ["year", "control"]
+second_breaks = breakpoints(first_groups, "MktCap", quartile_probs, by)
+second_breaks.filter(year=1988).sort("control").eap.show_table()
 ```
+
+The extra column, `control`, identifies the beta group to which each row of `second_breaks` applies.
+We now have three rows for 1988, one for each beta group.
+The median market capitalization was \$34.83 million across all eligible stocks, but ranged from \$12.38 million in the low-beta group to \$126.48 million in the high-beta group.
+
+For @tbl-bem5-dependent-breaks I put the three beta groups in separate columns, with one row for each market-cap percentile in a given year.
+I reuse `first_breaks` because the beta breakpoints are unchanged.
 
 ::: {#tbl-bem5-dependent-breaks}
 
@@ -1505,12 +1597,12 @@ dependent, beta_cutoffs, conditional_cutoffs = bivariate_sort(
 
 quartiles = {"25%": 1, "50%": 2, "75%": 3}
 (
-    conditional_cutoffs
+    second_breaks
     .unpivot(on=list(quartiles), index=["year", "control"],
              variable_name="percentile", value_name="cutoff")
     .with_columns(k=pl.col("percentile").replace_strict(quartiles))
     .pivot(on="control", index=["year", "k"], values="cutoff")
-    .join(beta_cutoffs, on="year", validate="m:1")
+    .join(first_breaks, on="year", validate="m:1")
     .sort("year", "k")
     .select(
         pl.when(pl.col("k") == 1).then(pl.col("year")).alias("$t$"),
@@ -1545,12 +1637,43 @@ $$ {#eq-bem5-dependent-membership}
 BEM's printed equation (5.21) leaves the upper endpoint open.
 The discussion of Table 5.21 assigns a stock on a breakpoint to both adjacent portfolios, so I use inclusive endpoints here as well.
 
+Which of the three rows of `second_breaks` for 1988 should we use for each of our three stocks?
+I pass the same list of columns, `by`, to `assign_portfolio()` so that each stock gets the breakpoints for its year *and* its beta group.
+
+```{python}
+members = assign_portfolio(
+    first_groups, "MktCap", second_breaks, by, label="target",
+)
+
+(
+    members
+    .filter(three_stocks)
+    .select("permno", "Beta", "MktCap", "control", "target")
+    .sort("Beta")
+    .eap.show_table(decimals={"Beta": 3})
+)
+```
+
+In the independent sort, all three stocks were in market-cap quartile 3.
+Among low-beta stocks, the \$99.76 million market capitalization of stock 93009 exceeds the 75th percentile (\$35.56 million), putting it in quartile 4.
+Stock 60660 remains in quartile 3 among stocks in the middle beta group.
+Among high-beta stocks, the \$100.15 million market capitalization of stock 33603 falls between the 25th percentile (\$25.18 million) and the median (\$126.48 million), putting it in quartile 2.
+
+To carry out the same sort using [`bivariate_sort()`](eap_pl/reference/bivariate_sort.html), I set `dependent=True`.
+I count stocks in exactly the same way as for the independent sort.
+
+```{python}
+dependent, _, _ = bivariate_sort(
+    annual_panel, "Beta", "MktCap", dependent=True,
+)
+dependent_counts = dependent.group_by("year", "control", "target").len()
+```
+
 ::: {#tbl-bem5-dependent-counts}
 
 ```{python}
 #| code-fold: true
 
-dependent_counts = dependent.group_by("year", "control", "target").len()
 show_beta_grid(control_grid(dependent_counts, "len"))
 ```
 
@@ -1710,8 +1833,12 @@ The same dependent sort can use book-to-market as the first variable or the seco
 The following tables keep the sort order explicit.
 
 ```{python}
-dependent_bm_cap, _, _ = bivariate_sort("BM", "MktCap", dependent=True)
-dependent_beta_bm, _, _ = bivariate_sort("Beta", "BM", dependent=True)
+dependent_bm_cap, _, _ = bivariate_sort(
+    annual_panel, "BM", "MktCap", dependent=True,
+)
+dependent_beta_bm, _, _ = bivariate_sort(
+    annual_panel, "Beta", "BM", dependent=True,
+)
 
 dependent_cap_controls = {
     "Beta": dependent_fits,

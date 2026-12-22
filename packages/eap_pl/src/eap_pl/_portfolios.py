@@ -89,6 +89,56 @@ def assign_portfolio(
     return members.drop(temporary) if temporary is not None else members
 
 
+def bivariate_sort(
+    panel: FrameT, first: str, second: str, *, dependent: bool = False,
+) -> tuple[FrameT, FrameT, FrameT]:
+    """Form the annual three-by-four portfolios in Chapter 5.
+
+    Keep stock-years with finite values of both characteristics.
+    Use linear interpolation for the breakpoints and include both endpoints
+    of each interval, as in [`assign_portfolio()`](assign_portfolio.html)
+    with `assign_ties="both"`.
+
+    Args:
+        panel (polars.DataFrame or polars.LazyFrame): Stock-year observations
+            with `year` and the two sort variables.
+        first (str): Characteristic used to form three control groups at
+            the 30th and 70th percentiles each year.
+        second (str): Characteristic used to form four target groups at
+            the 25th, 50th, and 75th percentiles.
+        dependent (bool): Calculate the second set of breakpoints within
+            each year's control groups when true or across all eligible
+            stocks in the year when false (the default).
+
+    Returns:
+        (tuple): Three tables of the same frame type as `panel`.
+            `members` retains the input columns and adds `control` (1 to 3)
+            and `target` (1 to 4), with one row per portfolio membership.
+            `first_breaks` has one row per year.
+            `second_breaks` has one row per year for independent sorts
+            or per year and control group for dependent sorts.
+    """
+    def breakpoints(stocks, variable, probabilities, by):
+        return stocks.group_by(by).agg(
+            pl.col(variable).quantile(p, interpolation="linear").alias(f"{p:.0%}")
+            for p in probabilities
+        )
+
+    stocks = panel.filter(pl.col(first).is_finite(), pl.col(second).is_finite())
+    first_breaks = breakpoints(stocks, first, [.30, .70], ["year"])
+    first_groups = assign_portfolio(
+        stocks, first, first_breaks, ["year"], label="control", assign_ties="both",
+    )
+
+    by = ["year", "control"] if dependent else ["year"]
+    breakpoint_sample = first_groups if dependent else stocks
+    second_breaks = breakpoints(breakpoint_sample, second, [.25, .50, .75], by)
+    members = assign_portfolio(
+        first_groups, second, second_breaks, by, label="target", assign_ties="both",
+    )
+    return members, first_breaks, second_breaks
+
+
 def portfolio_months(members: FrameT, groups, metrics=(), *, weight="cap") -> FrameT:
     """Aggregate equal- and value-weighted excess returns by portfolio-month.
 

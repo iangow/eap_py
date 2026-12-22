@@ -10,7 +10,7 @@ import polars as pl
 from polars.testing import assert_frame_equal
 
 from eap_pl import (
-    add_anchors, adjusted_window, assign_portfolio, bivariate_months, bivariate_panel,
+    add_anchors, adjusted_window, assign_portfolio, bivariate_months, bivariate_panel, bivariate_sort,
     compound_trailing_return, correlation_matrix, daily_betas, decile_estimates, factor_path,
     fama_macbeth, fama_macbeth_table, format_deciles, format_fama_macbeth, format_quintiles, hac,
     mean_cross_sections, monthly_moments, period_correlations, persistence, portfolio_months,
@@ -66,6 +66,43 @@ class TestTableHelpers(TestCase):
                     result = function(primary.lazy() if left else primary,
                                       secondary.lazy() if right else secondary)
                     self.check_result(result, expected, left, order)
+
+    def test_annual_bivariate_sort(self):
+        # Stocks 3 and 7 sit on the control breakpoints.
+        # Each counts only once in the independent target breakpoints.
+        panel = pl.DataFrame({
+            "year": [2000] * 13,
+            "permno": range(13),
+            "beta": [*range(12), None],
+            "cap": [10.0 * i for i in range(11)] + [float("inf"), 120.0],
+        })
+        members, first, second = bivariate_sort(panel, "beta", "cap")
+        self.assertEqual(first.rows(), [(2000, 3.0, 7.0)])
+        self.assertEqual(second.rows(), [(2000, 25.0, 50.0, 75.0)])
+        self.assertEqual(members["permno"].n_unique(), 11)
+        self.assertEqual(
+            members.filter(permno=3).select("control", "target").rows(), [(1, 2), (2, 2)],
+        )
+        self.assertEqual(members.filter(permno=5)["target"].to_list(), [2, 3])
+
+        conditional, same_first, by_group = bivariate_sort(panel, "beta", "cap", dependent=True)
+        assert_frame_equal(same_first, first)
+        self.assertEqual(by_group.sort("control").rows(), [
+            (2000, 1, 7.5, 15.0, 22.5),
+            (2000, 2, 40.0, 50.0, 60.0),
+            (2000, 3, 77.5, 85.0, 92.5),
+        ])
+        self.assertEqual(
+            conditional.filter(permno=3).select("control", "target").rows(), [(1, 4), (2, 1)],
+        )
+
+        for dependent, expected in [
+            (False, (members, first, second)),
+            (True, (conditional, same_first, by_group)),
+        ]:
+            lazy = bivariate_sort(panel.lazy(), "beta", "cap", dependent=dependent)
+            for result, table in zip(lazy, expected, strict=True):
+                self.check_result(result, table, True, table.columns)
 
     def test_rolling_estimators(self):
         anchors, returns, factors = self.anchors, self.returns, self.factors
