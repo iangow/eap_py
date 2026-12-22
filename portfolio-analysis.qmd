@@ -40,6 +40,13 @@ Compounding the monthly factors gives a closer match to the four-factor alphas i
     Across all eight alphas, the mean absolute error is $0.05$ percentage points, compared with $0.35$ percentage points using the published annual factors from July 2016 for the three factors and December 2024 for momentum.
 ]
 
+We could write `((pl.col(factor_columns) + 1).product() - 1) * 100` in the call to `.agg()` below.
+I find the method chain easier to read because I can follow the calculation from left to right without keeping track of nested parentheses.
+For each factor, `.add(1)` converts the monthly returns to gross returns, `.product()` multiplies them together, and `.sub(1)` gives the annual return in decimal form.
+
+I use `.mul(100)` to put the factor returns in the same units as the portfolio excess returns, which are already in percentage points.
+If I left the factor returns in decimal form, the estimated factor loadings in @tbl-bem5-risk-adjusted would be 100 times as large.
+
 ```{python}
 factor_columns = {"mktrf": "MKT", "smb": "SMB", "hml": "HML", "mom": "MOM"}
 factors = (
@@ -47,7 +54,10 @@ factors = (
     .join(momentum, on="date", validate="1:1")
     .drop_nulls(factor_columns)
     .group_by(pl.col("date").dt.year().alias("Holding year"))
-    .agg(((pl.col(factor_columns) + 1).product() - 1) * 100, months=pl.len())
+    .agg(
+        pl.col(factor_columns).add(1).product().sub(1).mul(100),
+        months=pl.len(),
+    )
     .filter(pl.col("months") == 12)
     .drop("months")
     .rename(factor_columns)
@@ -751,22 +761,30 @@ def univariate_sort(variable):
     return assign_portfolio(stocks, variable, breaks, ["year"])
 
 sort_labels = {"Beta": "Beta", "MktCap": "Market cap", "BM": "Book-to-market"}
-stock_returns = []
-for variable, label in sort_labels.items():
-    members = beta_members if variable == "Beta" else univariate_sort(variable)
-    stock_returns.append(
-        members.select(
-            "year", "portfolio", "excess",
-            sort_variable=pl.lit(label, dtype=pl.Enum(sort_labels.values())),
-        )
+
+stock_returns = [
+    univariate_sort(variable).select(
+        "year", "portfolio", "excess",
+        sort_variable=pl.lit(label),
     )
-stock_sort_returns = pl.concat(stock_returns).filter(
-    pl.col("year") < last_holding_year, pl.col("excess").is_finite(),
+    for variable, label in sort_labels.items()
+]
+```
+
+```{python}
+stock_sort_returns = (
+    pl.concat(stock_returns)
+    .filter(
+        pl.col("year") < last_holding_year,
+        pl.col("excess").is_finite(),
+    )
 )
 ```
 
-I keep the individual stock returns for the boxplots and average them within each formation year and portfolio for @tbl-bem5-sorts.
-The beta row uses the estimates already reported in @tbl-bem5-beta-summary.
+I keep the individual stock returns in `stock_sort_returns` for the boxplots.
+For @tbl-bem5-sorts, I first average the stocks' excess returns within each combination of sort variable, formation year, and portfolio.
+For example, consider the smallest stocks at the end of December 1988.
+Their average excess return in 1989 was −3.15%, which gives us one row of `annual_sort_returns` for the market-cap sort, formation year 1988, and portfolio 1.
 
 ```{python}
 annual_sort_returns = (
@@ -774,15 +792,24 @@ annual_sort_returns = (
     .group_by("sort_variable", "year", "portfolio")
     .agg(pl.col("excess").mean())
 )
-univariate_means = {"Beta": beta_means}
-for variable in ["MktCap", "BM"]:
-    returns = annual_sort_returns.filter(
-        pl.col("sort_variable") == sort_labels[variable]
-    )
-    univariate_means[variable] = fit_univariate_portfolios(
-        returns, outcome="excess",
-    )
 ```
+
+I then use `fit_univariate_portfolios()` to estimate the time-series mean and its Newey–West $t$-statistic for each of the seven portfolios and the 7–1 spread.
+The dictionary comprehension does this once for each sort.
+For the market-cap sort, I use the label `"Market cap"` to select the rows of `annual_sort_returns` and the variable name `"MktCap"` as the key in `univariate_means`.
+
+```{python}
+univariate_means = {
+    variable: fit_univariate_portfolios(
+        annual_sort_returns.filter(pl.col("sort_variable") == label),
+        outcome="excess",
+    )
+    for variable, label in sort_labels.items()
+}
+```
+
+The 29.10% reported for the smallest stocks in @tbl-bem5-sorts is the average of the −3.15% return for 1989 and the 23 annual returns that follow, giving each year equal weight.
+The beta row reproduces the estimates in @tbl-bem5-beta-summary.
 
 ::: {#tbl-bem5-sorts}
 
@@ -818,9 +845,11 @@ The steepest drop in the size sort is between the two smallest-stock portfolios,
 #| fig-alt: Three lines show average excess returns across seven portfolios. The smallest-cap portfolio and the highest book-to-market portfolio have the largest returns in their respective sorts.
 #| code-fold: true
 
+sort_order = pl.col("sort_variable").cast(pl.Enum(sort_labels.values()))
 mean_sort_returns = (
     annual_sort_returns.group_by("sort_variable", "portfolio")
     .agg(pl.col("excess").mean())
+    .with_columns(sort_order)
 )
 (
     mean_sort_returns
@@ -853,6 +882,7 @@ The line inside each box marks the median stock return, and the diamond marks th
 
 (
     stock_sort_returns
+    .with_columns(sort_order)
     .ggplot(aes(x="portfolio", y="excess"))
     .geom_hline(yintercept=0, color="gray", linetype="dashed")
     .geom_boxplot(
@@ -996,10 +1026,15 @@ stocks = annual_panel.filter(
 
 I use the `breakpoints()` function from the [univariate sort](#breakpoints-and-membership) to calculate the two beta breakpoints each year.
 The result, `first_breaks`, has one row per year.
-Here is the row for 1988.
+
 
 ```{python}
 first_breaks = breakpoints(stocks, "Beta", [.30, .70], ["year"])
+```
+
+Here is the row for 1988:
+
+```{python}
 first_breaks.filter(year=1988).eap.show_table(decimals=3)
 ```
 
@@ -1009,6 +1044,11 @@ Each row of `second_breaks` gives the three cutoffs, in millions of dollars, tha
 
 ```{python}
 second_breaks = breakpoints(stocks, "MktCap", quartile_probs, ["year"])
+```
+
+Here is the row for 1988:
+
+```{python}
 second_breaks.filter(year=1988).eap.show_table()
 ```
 
