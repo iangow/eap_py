@@ -45,11 +45,12 @@ Compounding the monthly factors gives a closer match to the four-factor alphas i
 ]
 
 We could write `(pl.col(factor_columns) + 1).product() - 1` in the call to `.agg()` below.
-I find the method chain easier to read because I can follow the calculation from left to right.
+I think the method chain is easier to read because you can follow the calculation from left to right.
 For each factor, `.add(1)` converts the monthly returns to gross returns, `.product()` multiplies them together, and `.sub(1)` gives the annual return in decimal form.
 
 ```{python}
 factor_columns = {"mktrf": "MKT", "smb": "SMB", "hml": "HML", "mom": "MOM"}
+
 factors = (
     ff3
     .join(momentum, on="date", validate="1:1")
