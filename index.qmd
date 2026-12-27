@@ -11,31 +11,31 @@ This book aims to provide a reader's companion to *Empirical Asset Pricing: The 
 While I purchased a copy of BEM in 2021, I had never managed to read it in much depth until recently.
 I think one reason for this is the tight connection between what is presented in the book and the detailed data analysis underlying it.
 This means one is inevitably thinking about the details of analysis as one is reading the book and, for me at least, wishing that one could run the code while reading the book.
-Unfortunately, the authors do not provide the source code they used to generate the tables and charts in the book.
+This reader's companion fills the gap left by BEM by providing the source code to generate every table and chart in their book.^[The current version of this book omits Chapter 17 of BEM because this requires the OptionMetrics database.]
 
-With this book, I aim to fill the gap left by BEM by providing code to reproduce every analysis contained in BEM.^[The current version of this book omits Chapter 17 of BEM because this requires the OptionMetrics database.]
-
-I closely follow the structure of @bali2016.
-For example, Chapter 11 of @bali2016 and @sec-momentum-replication both cover the momentum effect.
-I generally follow the table and figure numbers of @bali2016.
-Table 11.1 of @bali2016 corresponds to @tbl-bem11-summary here.
-
-@bali2016 is divided into two parts and I follow that division here.
+I follow the two-part structure of @bali2016.
 Part I introduces the core ideas using the 1988–2012 "methodologies sample" of @bali2016.
-However, I supplement the discussion of @bali2016 in a few respects.
-First, because I am providing code, I also discuss the software packages I used to run the analysis included herein, including the production of tables and charts.
-Second, I expand on some of BEM's discussions to explain assumed background knowledge or fill gaps in the original explanations.
-
 Part II provides the core empirical analyses of @bali2016 starting with the construction of the CRSP sample and estimation of market betas before moving on to examine various dimensions studied in prior research on the cross-section of stock returns.
 
-I also include more data visualization than BEM do.
+I also follow BEM's numbering of chapters, tables, and figures.
+For example, BEM's Table 11.1 on momentum corresponds to @tbl-bem11-summary in @sec-momentum-replication.
+
+However, I supplement the discussion of @bali2016 in a few respects.
+First, because I am providing code, I also discuss the software packages I used to run the analysis included herein, including the production of tables and charts.
+
+Second, I expand on some of BEM's discussions to explain assumed background knowledge or fill gaps in the original explanations.
+For example, in @sec-value I give more detailed accounts of how to calculate book-to-market ratios and how to match CRSP securities to Compustat firms.
+
+Third, while my focus is on reproducing BEM, a book published in 2016 using data through December 2012, I discuss more recent research where it helps explain BEM's approach.
+
+Fourth, as discussed in @sec-data-viz, I include more data visualization than BEM do.
+Modern software packages make it easy to produce high-quality plots, and I hope that the plots facilitate understanding of empirical asset pricing.
 
 ## Why Python Polars?
 
-My goal here is to allow readers to open the code behind a table, rerun it in a notebook, and change a breakpoint, a sample screen, or a factor model.
+My goal here is to make it easy for you to see and run the code behind a table or chart, change a breakpoint, use more recent data, or apply a different sample screen.
 My hope is that you can carry the workflow I use here into your own research using software that is freely available.^[
-    @bali2016 do not specify what software they use in writing their book.
-    However, they do mention obtaining SAS data files using SSH [@bali2016, p. 104], and it is plausible that they used SAS as the statistical programming language for their book.
+    While @bali2016 do not specify which statistical software they used, Scott Murray confirmed in private correspondence that they used R.
 ]
 To reproduce the results, you'll also need an internet connection and access to the relevant data from Wharton Research Data Services (WRDS, pronounced "words").
 
@@ -63,7 +63,7 @@ Even if you are using AI agents to run your analysis, you will appreciate the pe
 
 More information about how to set up your computer to run the analyses in this book is provided in @sec-data.
 
-## Data visualization
+## Data visualization {#sec-data-viz}
 
 Chapter 2 of @bali2016 is unusual in providing a detailed discussion of descriptive statistics.
 This topic is often skipped over in materials aimed at graduate students in finance and economics, even though experienced researchers will often extol the virtues of these kinds of nuts-and-bolts analyses of research data.
