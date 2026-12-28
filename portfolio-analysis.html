@@ -611,23 +611,24 @@ window.Quarto = {
 </div>
 <p>In both data frames, <code>date</code> is the first day of the month. The inner join keeps months that appear in both data frames, and <code>validate="1:1"</code> checks that neither has more than one row per month. I use the keys of <code>factor_columns</code> to select the four factors to compound and the values to name the resulting columns. After dropping months with a missing value for any of the four factors, I keep only calendar years with 12 observations.</p>
 <p>For a factor with monthly returns <span class="math inline">\(f_m\)</span> in decimal form, the annual return is <span class="math inline">\(\prod_{m=1}^{12}(1+f_m)-1\)</span>. Compounding the monthly factors gives a closer match to the four-factor alphas in BEM Table 5.9.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
-<p>We could write <code>(pl.col(factor_columns) + 1).product() - 1</code> in the call to <code>.agg()</code> below. I find the method chain easier to read because I can follow the calculation from left to right. For each factor, <code>.add(1)</code> converts the monthly returns to gross returns, <code>.product()</code> multiplies them together, and <code>.sub(1)</code> gives the annual return in decimal form.</p>
+<p>We could write <code>(pl.col(factor_columns) + 1).product() - 1</code> in the call to <code>.agg()</code> below. I think the method chain is easier to read because you can follow the calculation from left to right. For each factor, <code>.add(1)</code> converts the monthly returns to gross returns, <code>.product()</code> multiplies them together, and <code>.sub(1)</code> gives the annual return in decimal form.</p>
 <div id="d7a37c34" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>factor_columns <span class="op">=</span> {<span class="st">"mktrf"</span>: <span class="st">"MKT"</span>, <span class="st">"smb"</span>: <span class="st">"SMB"</span>, <span class="st">"hml"</span>: <span class="st">"HML"</span>, <span class="st">"mom"</span>: <span class="st">"MOM"</span>}</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>factors <span class="op">=</span> (</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    ff3</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    .join(momentum, on<span class="op">=</span><span class="st">"date"</span>, validate<span class="op">=</span><span class="st">"1:1"</span>)</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    .drop_nulls(factor_columns)</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    .group_by(pl.col(<span class="st">"date"</span>).dt.year().alias(<span class="st">"Holding year"</span>))</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    .agg(</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>        pl.col(factor_columns).add(<span class="dv">1</span>).product().sub(<span class="dv">1</span>),</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>        months<span class="op">=</span>pl.<span class="bu">len</span>(),</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    .<span class="bu">filter</span>(pl.col(<span class="st">"months"</span>) <span class="op">==</span> <span class="dv">12</span>)</span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    .drop(<span class="st">"months"</span>)</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    .rename(factor_columns)</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    .sort(<span class="st">"Holding year"</span>)</span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>factors <span class="op">=</span> (</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    ff3</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    .join(momentum, on<span class="op">=</span><span class="st">"date"</span>, validate<span class="op">=</span><span class="st">"1:1"</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    .drop_nulls(factor_columns)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    .group_by(pl.col(<span class="st">"date"</span>).dt.year().alias(<span class="st">"Holding year"</span>))</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    .agg(</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>        pl.col(factor_columns).add(<span class="dv">1</span>).product().sub(<span class="dv">1</span>),</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        months<span class="op">=</span>pl.<span class="bu">len</span>(),</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    .<span class="bu">filter</span>(pl.col(<span class="st">"months"</span>) <span class="op">==</span> <span class="dv">12</span>)</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    .drop(<span class="st">"months"</span>)</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    .rename(factor_columns)</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    .sort(<span class="st">"Holding year"</span>)</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Each row of <code>factors</code> now gives the four returns for one holding year. For example, I use the row for 1989 with the returns on portfolios formed at the end of December 1988.</p>
 <p>I use <a href="eap_pl/reference/build_annual_panel.html"><code>build_annual_panel()</code></a> to assemble the data for BEM’s methodologies sample, as described in <a href="summary-statistics.html#sec-summary-characteristics" class="quarto-xref"><span>Section 2.2</span></a>. For each stock-year with a December beta estimate, the panel includes that beta, market capitalization and its log, the signed book-to-market ratio, and the following calendar year’s excess return when available. I keep both the stock excess returns (<code>excess</code>) and the factor returns in decimal form throughout the analysis.</p>
