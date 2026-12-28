@@ -28,16 +28,17 @@ annual_panel = build_annual_panel(vintage="201406")
 
 ### Periodic Cross-Sectional Regressions
 
-Compare three univariate regressions with a regression that includes beta, size, and book-to-market together.
-The outcome is the next year's excess return in decimal form.
+In @tbl-bem6-periodic, I regress each stock's excess return in year $t+1$ on characteristics measured at the end of year $t$.
+The first three specifications use beta ($\beta$), log market capitalization ($\mathit{Size}$), and the book-to-market ratio ($\mathit{BM}$) in turn.
+The fourth includes all three.
+The outcome in `annual_panel` is a decimal return.
 
 ```{python}
 specifications = [["Beta"], ["Size"], ["BM"], ["Beta", "Size", "BM"]]
-term_labels = {"BM": "Book-to-market"}
 ```
 
-Following @bali2016 [chap. 6], winsorize the regressors at 0.5% in each year's regression sample.
-Use six Newey–West lags when estimating standard errors for the averages.
+Following @bali2016 [chap. 6], I winsorize the regressors at 0.5% in each tail of each year's regression sample.
+I use six Newey–West lags when estimating standard errors for the averages.
 
 ```{python}
 fits = []
@@ -50,65 +51,168 @@ for terms in specifications:
             pl.col(terms).eap.winsorize(prob=0.005).over("year")
         )
     )
-    fits.append(sp.fama_macbeth("excess ~ " + " + ".join(terms),
-                               data=sample, time="year", lags=6))
+    formula = "excess ~ " + " + ".join(terms)
+    fits.append(sp.fama_macbeth(formula, data=sample, time="year", lags=6))
 ```
 
 Each slope gives the change in expected excess return for a one-unit increase in the corresponding characteristic, holding the other regressors fixed.
 I multiply the intercepts, slopes, and their standard errors by 100 to report them in percentage points in the tables below.
 This leaves the $t$-statistics and $R^2$ unchanged.
 
+I use the same subscripts for the slopes throughout, following equation (6.2) in @bali2016 [p. 91].
+For example, $\delta_{2,t}$ is the slope on $\mathit{Size}$ in both Panels B and D.^[
+    In BEM's Table 6.1 the equations above Panels B and C use $\delta_{1,t}$ and $\delta_{2,t}$, respectively.
+    I follow the column headings in those panels, which use $\delta_{2,t}$ and $\delta_{3,t}$.
+]
+
 ```{python}
-#| label: tbl-bem6-periodic
-#| tbl-cap: Annual cross-sectional regressions (BEM Table 6.1)
 #| code-fold: true
 
 def periodic_results(fit, terms):
     result = pl.from_pandas(fit.model_info["period_coefs"].reset_index())
+    n = pl.col("nobs")
     return result.with_columns(
-        adj_r2=1 - (1 - pl.col("r2")) * (pl.col("nobs") - 1) / (pl.col("nobs") - len(terms) - 1)
+        adj_r2=1 - (1 - pl.col("r2")) * (n - 1) / (n - len(terms) - 1)
     )
 
 periodic = [
     periodic_results(fit, terms) for fit, terms in zip(fits, specifications)
 ]
-(
-    pl.concat([
-        frame.with_columns(pl.lit(str(i)).alias("Model"))
-        for i, frame in enumerate(periodic, 1)
-    ], how="diagonal")
-    .select("Model", pl.exclude("Model"))
-    .with_columns(pl.col("Intercept", "Beta", "Size", "BM").mul(100))
-    .rename(term_labels)
-    .eap.show_table()
-)
+term_labels = {
+    "Intercept": "Intercept",
+    "Beta": r"$\beta$",
+    "Size": r"$\mathit{Size}$",
+    "BM": r"$\mathit{BM}$",
+}
+
+def show_periodic(frame):
+    year = pl.col("year")
+    coefficients = [
+        pl.col(term).mul(100).alias(rf"$\delta_{{{j},t}}$")
+        for j, term in enumerate(term_labels) if term in frame
+    ]
+    r2, adj_r2 = "$R_t^2$", r"$\text{Adj. }R_t^2$"
+    (
+        frame.select(
+            pl.format("{}/{}", year, year + 1).alias("$t/t+1$"),
+            *coefficients,
+            pl.col("r2").alias(r2),
+            pl.col("adj_r2").alias(adj_r2),
+            pl.col("nobs").alias("$n_t$"),
+        )
+        .eap.show_table(decimals={r2: 3, adj_r2: 3})
+    )
 ```
+
+::: {#tbl-bem6-periodic .value-panels}
+
+[Panel A]{.value-panel-heading}
+
+[$r_{i,t+1} = \delta_{0,t} + \delta_{1,t}\beta_{i,t} + \epsilon_{i,t+1}$]{.specification-heading}
+
+```{python}
+#| echo: false
+show_periodic(periodic[0])
+```
+
+[Panel B]{.value-panel-heading}
+
+[$r_{i,t+1} = \delta_{0,t} + \delta_{2,t}\mathit{Size}_{i,t} + \epsilon_{i,t+1}$]{.specification-heading}
+
+```{python}
+#| echo: false
+show_periodic(periodic[1])
+```
+
+[Panel C]{.value-panel-heading}
+
+[$r_{i,t+1} = \delta_{0,t} + \delta_{3,t}\mathit{BM}_{i,t} + \epsilon_{i,t+1}$]{.specification-heading}
+
+```{python}
+#| echo: false
+show_periodic(periodic[2])
+```
+
+[Panel D]{.value-panel-heading}
+
+[$r_{i,t+1} = \delta_{0,t} + \delta_{1,t}\beta_{i,t} + \delta_{2,t}\mathit{Size}_{i,t} + \delta_{3,t}\mathit{BM}_{i,t} + \epsilon_{i,t+1}$]{.specification-heading}
+
+```{python}
+#| echo: false
+show_periodic(periodic[3])
+```
+
+Periodic FM Regression Results
+[Each row reports a cross-sectional regression of excess stock returns ($r_{i,t+1}$) in percent.
+The first column gives the formation year $t$ and the holding year $t+1$.
+Panels A, B, and C use $\beta$, $\mathit{Size}$, and $\mathit{BM}$ separately.
+Panel D includes all three.
+I winsorize each regressor at the 0.5th and 99.5th percentiles within each year's regression sample.
+The last three columns give $R^2$, adjusted $R^2$, and the number of stocks ($n_t$).]{.table-caption-note}
+
+:::
 
 ### Average Cross-Sectional Regression Results
 
+Each column of @tbl-bem6-summary summarizes one panel of @tbl-bem6-periodic.
+For example, the average of the 24 annual $\delta_{2,t}$ estimates in Panel B appears in the $\delta_2$ row of column (2).
+The standard error below it measures the uncertainty in that average.
+
+::: {#tbl-bem6-summary}
+
 ```{python}
-#| label: tbl-bem6-summary
-#| tbl-cap: Average coefficients and Newey–West inference (BEM Table 6.2)
 #| code-fold: true
 
-rows = [
-    [i, term_labels.get(term, term), fit.params[term], fit.std_errors[term],
-     fit.tvalues[term], f"{fit.pvalues[term]:.3f}"]
-    for i, fit in enumerate(fits, 1) for term in fit.params.index
-]
-(
-    pl.DataFrame(
-        rows, schema=["Model", "Term", "Average", "SE", "t", "p"], orient="row",
-    )
-    .with_columns(pl.col("Average", "SE").mul(100))
-    .eap.show_table()
-)
+def coefficient_stats(fit, term):
+    if term not in fit.params:
+        return [""] * 4
+    return [
+        f"{100 * fit.params[term]:.2f}",
+        f"{100 * fit.std_errors[term]:.2f}",
+        f"{fit.tvalues[term]:.2f}",
+        f"{fit.pvalues[term]:.2f}",
+    ]
+
+def fit_stats(frame):
+    return [
+        f"{frame['adj_r2'].mean():.3f}",
+        f"{frame['nobs'].mean():.0f}",
+    ]
+
+labels = []
+for j in range(len(term_labels)):
+    labels.extend([rf"$\delta_{j}$", "", "", ""])
+values = ["Average", "Standard error", "*t*-statistic", "*p*-value"]
+fit_labels = [r"$\text{Adj. }R^2$", "$n$"]
+summary = {
+    "Coefficient": [*labels, "$R^2$", *fit_labels],
+    "Value": values * len(term_labels) + ["", "", ""],
+}
+for i, (fit, frame) in enumerate(zip(fits, periodic), 1):
+    column = []
+    for term in term_labels:
+        column.extend(coefficient_stats(fit, term))
+    summary[f"({i})"] = [
+        *column, f"{frame['r2'].mean():.3f}", *fit_stats(frame),
+    ]
+pl.DataFrame(summary).eap.show_table()
 ```
+
+Summarized FM Regression Results
+[The dependent variable is next year's excess stock return in percent.
+Columns (1)–(3) use $\beta$, $\mathit{Size}$, and $\mathit{BM}$, respectively.
+Column (4) includes all three.
+The intercept is $\delta_0$ and the slopes on $\beta$, $\mathit{Size}$, and $\mathit{BM}$ are $\delta_1$, $\delta_2$, and $\delta_3$.
+I use Newey–West standard errors with six lags to test whether each mean coefficient is zero.
+The $p$-values are two-sided.
+The last three rows report averages across the annual regressions.]{.table-caption-note}
+
+:::
 
 ## Interpreting FM Regressions {#sec-annual-fm-inference}
 
 The ordinary Fama–MacBeth standard error is the standard deviation of the annual slopes divided by the square root of the number of years.
-For the size slope in the regression with all three characteristics, compare the ordinary $t$-statistic with the six-lag Newey–West $t$-statistic.
+For the slope on $\mathit{Size}$ in column (4) of @tbl-bem6-summary, compare the ordinary $t$-statistic with the six-lag Newey–West $t$-statistic.
 
 ```{python}
 #| code-fold: true
@@ -116,26 +220,36 @@ size_slopes = periodic[-1]["Size"]
 ordinary_se = size_slopes.std() / len(size_slopes)**0.5
 pl.DataFrame({
     "Standard error": ["Ordinary", "Newey–West (six lags)"],
-    "t": [size_slopes.mean() / ordinary_se, fits[-1].tvalues["Size"]],
-}).with_columns(pl.col("t").round(2))
+    "$t$": [size_slopes.mean() / ordinary_se, fits[-1].tvalues["Size"]],
+}).eap.show_table()
 ```
 
 The six-lag adjustment changes the significance decision at the 5% level in this example.
 
 ## Presenting FM Regressions
 
+In @tbl-bem6-compact I replace the coefficient symbols in @tbl-bem6-summary with the names of the regressors.
+I use [`format_fit()`](eap_pl/reference/format_fit.html) with `scale=100` to put each mean coefficient in percentage points and its $t$-statistic in parentheses below it.
+
+::: {#tbl-bem6-compact}
+
 ```{python}
-#| label: tbl-bem6-compact
-#| tbl-cap: Compact Fama–MacBeth regression table (BEM Table 6.3)
 #| code-fold: true
 
-terms = ["Beta", "Size", "BM", "Intercept"]
-labels = [term_labels.get(term, term) for term in terms]
-columns = {"Term": [*labels, "R²", "Adjusted R²", "n"]}
+columns = {"": [*term_labels.values(), *fit_labels]}
 for i, (fit, frame) in enumerate(zip(fits, periodic), 1):
     columns[f"({i})"] = [
         format_fit(fit, term, scale=100) if term in fit.params else ""
-        for term in terms
-    ] + [f"{frame['r2'].mean():.3f}", f"{frame['adj_r2'].mean():.3f}", f"{frame['nobs'].mean():.0f}"]
+        for term in term_labels
+    ] + fit_stats(frame)
 pl.DataFrame(columns).eap.show_table()
 ```
+
+FM Regression Results
+[Each column reports the mean coefficients from annual regressions of next year's excess stock return in percent.
+Columns (1)–(3) use beta ($\beta$), log market capitalization ($\mathit{Size}$), and the book-to-market ratio ($\mathit{BM}$) separately.
+Column (4) includes all three.
+Parentheses give six-lag Newey–West $t$-statistics for tests of zero mean coefficients.
+The last two rows give the average adjusted $R^2$ and the average number of stocks ($n$) per regression.]{.table-caption-note}
+
+:::
