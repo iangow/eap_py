@@ -63,9 +63,11 @@ Set `EAP_WRITE_BOOK_TO_MARKET=1` when rendering `value.qmd` to save the book-to-
 
 ## CIZ examples
 
-The original CIZ examples remain in `size-ciz.qmd`, `momentum-ciz.qmd`,
-`fama-macbeth.qmd`, and `illiquidity.qmd` outside the active book
-configuration. They use AnomalyLab as an optional numerical reference.
+The [original CRSP CIZ examples](examples/ciz/) are separate from the book.
+They cover [size portfolios](examples/ciz/size-ciz.qmd), [size and momentum](examples/ciz/momentum-ciz.qmd), [monthly Fama–MacBeth regressions](examples/ciz/fama-macbeth.qmd), and [size and illiquidity](examples/ciz/illiquidity.qmd).
+The book's [Chapter 6](annual-regressions.qmd) uses annual regressions.
+
+The CIZ examples use AnomalyLab as an optional numerical reference.
 The original comparisons used [commit ab045b8](https://github.com/FinPhD/AnomalyLab/commit/ab045b8e1aa4de8d4c2c854538013f00f420f2de).
 The 2000–2002 size check matched all 215,991 stock-month assignments,
 all 216 portfolio-months per weighting method, and all 12 three-factor
